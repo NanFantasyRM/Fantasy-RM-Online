@@ -267,58 +267,106 @@ body.rmGuildBattleMode .battle .heroTitle{bottom:345px!important;top:auto!import
 @media(max-width:650px){#raidArena .coopField{min-height:580px;background-position:center center!important}#raidArena #raidBoss{right:0!important;top:130px!important;width:55%!important;height:320px!important}#raidArena .coopBossInfo{bottom:10px!important}}
 .rmAssassinFx {
   position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:8;
-  --arrival:240ms; --impact-time:290ms; --blade-size:clamp(36px, 7vw, 60px);
+  --blade:clamp(72px, 14vw, 120px); --travel:500ms;
 }
-.rmAssassinFx.special { --arrival:310ms; --impact-time:340ms; --blade-size:clamp(54px, 10vw, 88px); }
-.rmAssassinBlade, .rmAssassinImpact, .rmAssassinParticle {
+.rmAssassinFx.shadow { --blade:clamp(94px, 17vw, 154px); --travel:420ms; }
+.rmAssassinFx.poison { --blade:clamp(54px, 11vw, 90px); --travel:360ms; }
+.rmAssassinFx > span {
   position:absolute; display:block; opacity:0;
+  left:var(--end-x); top:var(--end-y);
 }
-.rmAssassinBlade {
+.rmAssassinFx .rmAssassinBlade, .rmAssassinFx .rmAssassinTrail {
   left:var(--start-x); top:var(--start-y);
-  width:var(--blade-size); height:var(--blade-size);
-  border-radius:50%; border-right:5px solid #f2d0ff;
-  box-shadow:9px 0 13px -7px #e64dff, inset -6px 0 8px -4px #7627e2;
-  animation:rmAssassinTravel var(--arrival) ease-out forwards;
+  width:var(--blade); height:var(--blade);
+  border-radius:50%; border-right:clamp(5px, 1vw, 9px) solid #f3c4ff;
+  box-shadow:12px 0 18px -8px #d638ff, inset -11px 0 13px -6px #8a27ee;
+  animation:rmAssassinTravel var(--travel) linear forwards;
 }
-.rmAssassinFx.special .rmAssassinBlade {
-  border-right-width:7px;
-  box-shadow:10px 0 16px -4px #ae4aff, inset -10px 0 13px -4px #751aeb;
+.rmAssassinFx .rmAssassinTrail {
+  border-right-color:#b650ff; --strength:.36; --scale:.82; animation-delay:45ms;
 }
-.rmAssassinBlade.echo {
-  --slant:32deg;
-  border-right-color:#b17aff;
-  animation-delay:45ms;
+.rmAssassinFx.shadow .rmAssassinBlade {
+  border-right-color:#cb85ff;
+  background:radial-gradient(ellipse at 82% 50%,#0b0318 10%,#23083e 43%,transparent 68%);
+  box-shadow:14px 0 19px -6px #a736ff, inset -14px 0 10px -6px #260342;
+}
+.rmAssassinFx.poison .rmAssassinBlade {
+  border:0; background:radial-gradient(ellipse,#142915 12%,#294f22 39%,#6bb146 52%,transparent 69%);
+  box-shadow:none;
 }
 @keyframes rmAssassinTravel {
-  0% { transform:translate(-50%,-50%) rotate(calc(var(--angle) + var(--slant,-28deg))) scale(.5); opacity:.65; }
-  45% { opacity:1; }
-  100% { transform:translate(calc(var(--dx) - 50%),calc(var(--dy) - 50%)) rotate(calc(var(--angle) + var(--slant,-28deg))) scale(1); opacity:0; }
+  0% { transform:translate(-50%,-50%) rotate(calc(var(--angle) - 24deg)) scale(.61); opacity:.65; }
+  15%, 85% { opacity:var(--strength,1); }
+  100% { transform:translate(calc(var(--dx) - 50%),calc(var(--dy) - 50%)) rotate(calc(var(--angle) - 24deg)) scale(var(--scale,1)); opacity:0; }
 }
 .rmAssassinImpact {
-  left:var(--end-x); top:var(--end-y); width:30px; height:30px;
-  border:2px solid #c98aff; border-radius:50%;
-  background:radial-gradient(circle,#e4adff99,transparent 65%);
-  box-shadow:0 0 12px #9819f6;
-  animation:rmAssassinImpact var(--impact-time) ease-out var(--arrival) forwards;
+  width:clamp(34px, 7vw, 52px); aspect-ratio:1; border:2px solid #dc9aff;
+  border-radius:50%; box-shadow:0 0 16px #aa4eff;
+  animation:rmAssassinImpact 340ms ease-out var(--travel) forwards;
 }
-.rmAssassinFx.special .rmAssassinImpact { width:48px; height:48px; }
+.rmAssassinFx.shadow .rmAssassinImpact { width:clamp(62px, 12vw, 90px); background:#22033e88; }
+.rmAssassinFx.poison .rmAssassinImpact { border-color:#82c34f; box-shadow:0 0 15px #214d1a; background:#284222aa; }
+.rmAssassinFx:where(.double, .ambush) .rmAssassinImpact {
+  animation-delay:var(--delay); border-radius:45%; border-color:var(--color,#e2b2ff);
+}
 @keyframes rmAssassinImpact {
-  0% { transform:translate(-50%,-50%) scale(.45); opacity:.85; }
-  100% { transform:translate(-50%,-50%) scale(1.5); opacity:0; }
+  from { transform:translate(-50%,-50%) scale(.42); opacity:.9; }
+  to { transform:translate(-50%,-50%) scale(1.65); opacity:0; }
+}
+.rmAssassinStrike {
+  width:clamp(90px, 16vw, 145px); height:clamp(13px, 2vw, 22px);
+  border-radius:70% 10% 70% 10%;
+  background:linear-gradient(transparent,var(--color) 40%,#fff1ff 52%,transparent 79%);
+  box-shadow:0 3px 10px -4px var(--color);
+  animation:rmAssassinStrike 360ms ease-out var(--delay) forwards;
+}
+@keyframes rmAssassinStrike {
+  0% { transform:translate(-50%,-50%) rotate(var(--tilt)) scaleX(.15); opacity:.8; }
+  38% { transform:translate(-50%,-50%) rotate(var(--tilt)) scaleX(1); opacity:1; }
+  100% { transform:translate(-50%,-50%) rotate(var(--tilt)) scaleX(.86); opacity:0; }
 }
 .rmAssassinParticle {
-  left:var(--end-x); top:var(--end-y); width:5px; height:5px;
-  border-radius:1px; background:#231034; box-shadow:0 0 5px #bd6dff;
-  animation:rmAssassinScatter var(--impact-time) ease-out var(--arrival) forwards;
+  width:6px; height:6px; border-radius:2px; background:#200c33; box-shadow:0 0 6px #b461ff;
+  animation:rmAssassinScatter 390ms ease-out var(--travel) forwards;
 }
+.rmAssassinFx.poison .rmAssassinParticle { background:#345923; box-shadow:0 0 7px #93d452; }
 @keyframes rmAssassinScatter {
-  0% { transform:rotate(45deg); opacity:1; }
-  100% { transform:translate(var(--scatter-x),var(--scatter-y)) rotate(135deg) scale(.3); opacity:0; }
+  from { transform:rotate(45deg); opacity:1; }
+  to { transform:translate(var(--scatter-x),var(--scatter-y)) rotate(135deg) scale(.3); opacity:0; }
+}
+.rmAssassinFx .rmAssassinGhost {
+  left:var(--ghost-x); top:var(--ghost-y);
+  width:var(--ghost-w); height:var(--ghost-h);
+  background:var(--portrait) center bottom / contain no-repeat;
+  filter:brightness(.2) saturate(.3) drop-shadow(0 0 7px #a543ff);
+  animation:rmAssassinGhost 590ms ease-out var(--delay,0ms) forwards;
+}
+@keyframes rmAssassinGhost {
+  0% { transform:translate(-50%,-50%) scale(.88); opacity:0; }
+  25%, 50% { opacity:.8; }
+  100% { transform:translate(calc(-50% + var(--drift)), -50%) scale(1.06); opacity:0; }
+}
+.battle:has(> .rmAssassinFx.evade) #runner,
+.coopField:has(> .rmAssassinFx.evade) .coopPlayer.me .coopAvatar { opacity:.46; }
+.mob.rmAssassinPoison::before {
+  content:""; position:absolute; inset:12% 4%; pointer-events:none;
+  background:
+    radial-gradient(circle at 24% 52%,#99c751 0 3px,transparent 6px),
+    radial-gradient(circle at 70% 45%,#6eac39 0 2px,transparent 6px),
+    radial-gradient(circle at 44% 77%,#81b344 0 3px,transparent 7px),
+    radial-gradient(ellipse at 50% 68%,#173e26bb,transparent 67%);
+  animation:rmAssassinToxin 1.25s ease-in-out infinite alternate;
+}
+@keyframes rmAssassinToxin {
+  from { opacity:.46; transform:translateY(5px); }
+  to { opacity:.9; transform:translateY(-9px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rmAssassinBlade, .rmAssassinParticle { display:none; }
-  .rmAssassinImpact { animation:rmAssassinFade 160ms ease-out both; transform:translate(-50%,-50%); }
-  @keyframes rmAssassinFade { from { opacity:.6; } to { opacity:0; } }
+  .rmAssassinFx .rmAssassinBlade, .rmAssassinFx .rmAssassinTrail, .rmAssassinStrike,
+  .rmAssassinParticle, .rmAssassinFx .rmAssassinGhost { display:none; }
+  .rmAssassinFx .rmAssassinImpact { animation:rmAssassinFade 175ms ease-out forwards; transform:translate(-50%,-50%); }
+  .mob.rmAssassinPoison::before { animation:none; opacity:.63; }
+  @keyframes rmAssassinFade { from { opacity:.65; } to { opacity:0; } }
 }
 
 </style>
@@ -2653,6 +2701,11 @@ let raidArenaSessionId=null,raidArenaRoster=[];function renderRaidArena(s){if(!s
 function renderRaidSkillBook(){let book=document.getElementById('raidSkillBook');if(!book||book.classList.contains('hidden'))return;let skills=enabledCombatSkills();book.innerHTML='<div class="itemhead"><b>📖 Livro de Habilidades • '+skills.length+'/6</b><button type="button" class="smallbtn" onclick="toggleRaidSkillBook()">✕ Fechar</button></div><p style="color:#a8c0e3;font-size:12px;margin:6px 0 12px">Toque em uma habilidade para usar manualmente contra Azrathor.</p><div class="coopBookGrid">'+skills.map((name,i)=>{let rem=skillCooldownRemaining(name),cost=skillManaCost(name,i),noMana=P.mp<cost;return '<div class="coopBookSkill"><b>'+escapeHtml(name)+'</b><div style="color:#9cb6d6;margin-top:5px">💧 '+cost+' MP'+(rem?' • ⏳ '+(rem/1000).toFixed(1)+'s':'')+'</div><button type="button" class="smallbtn '+(rem||noMana?'':'primary')+'" onclick="raidCastSkill('+JSON.stringify(name).replaceAll('"','&quot;')+')">'+(rem?'⏳ Em recarga':noMana?'💧 Sem mana':'⚔️ Usar habilidade')+'</button></div>'}).join('')+'</div>'}
 function renderRaidSkillBar(){let box=document.getElementById('raidSkillBar');if(!box)return;let skills=enabledCombatSkills();box.innerHTML=skills.map((s,i)=>{let rem=skillCooldownRemaining(s),cost=skillManaCost(s,i),off=rem>0||P.mp<cost;return '<button type="button" class="coopSkillBtn '+(off?'rmSkillWaiting':'rmSkillReady')+'" onclick="raidCastSkill(\''+s.replaceAll("'","\\'")+'\')"><b>'+escapeHtml(s)+'</b><small>'+(rem?'⏳ '+(rem/1000).toFixed(1)+'s':'💧 '+cost+' MP')+'</small></button>'}).join('');renderRaidSkillBook()}async function raidCastSkill(name){let id=raidArenaSessionId;if(!id||raidAttackLocked||!enabledCombatSkills().includes(name))return;let idx=Math.max(0,enabledCombatSkills().indexOf(name)),rem=skillCooldownRemaining(name),cost=skillManaCost(name,idx);if(rem>0)return toast('⏳ '+name+' em recarga.');let life=getOnlineLife('raid',id);P.mp=Math.max(0,Number(life.mp??P.mp));if(P.mp<cost)return toast('💧 Mana insuficiente.');P.mp=Math.max(0,P.mp-cost);life.mp=P.mp;P.skillCooldowns=P.skillCooldowns||{};P.skillCooldowns[name]=Date.now()+skillCooldownSeconds(name,idx)*1000;let fx=skillEffectFor(name),S=calcStats(),mult=['heal','groupHeal','buff','groupBuff'].includes(fx.type)?.2:1.35+(P.skillLv[name]||1)*.035,isCrit=Math.random()*100<S.crit,dmg=Math.max(1,Math.round(S.atk*mult*(.9+Math.random()*.2)*(isCrit?S.critDmg/100:1)));if(fx.type==='heal'||fx.type==='groupHeal'){let heal=Math.round(P.hpMax*(fx.type==='groupHeal'?.18:.28));life.hp=Math.min(P.hpMax,life.hp+heal);P.hp=life.hp;toast('💚 '+name+' recuperou '+heal+' HP');dmg=1}else if(fx.type==='buff'||fx.type==='groupBuff'){supportBuffUntil=Math.max(supportBuffUntil,Date.now()+12000);toast('✨ '+name+' ativada!');dmg=1}raidPlayerAttackFx(name,true);raidArenaHit(dmg);let mt=document.getElementById('raidManaText'),mb=document.getElementById('raidManaBar');if(mt)mt.textContent='💧 Sua Mana: '+Math.round(P.mp)+' / '+Math.round(P.mpMax);if(mb)mb.style.width=Math.max(0,Math.min(100,P.mp/P.mpMax*100))+'%';let me=document.querySelector('#raidParty .coopPlayer.me');if(me){let bars=me.querySelectorAll('.coopMpBar>i');bars.forEach(b=>b.style.width=Math.max(0,Math.min(100,P.mp/P.mpMax*100))+'%')}renderRaidSkillBar();let {error}=await sb.rpc('attack_world_boss',{p_session_id:id,p_damage:dmg,p_character_name:P.name||P.cls,p_class_name:currentClassName()});if(error)toast('Skill falhou: '+error.message);else toast('✨ '+name+' • '+dmg+' de dano')} async function exitRaidBattle(){let id=raidArenaSessionId;raidArenaSessionId=null;document.getElementById('raidArena')?.classList.add('hidden');if(raidTimer){clearInterval(raidTimer);raidTimer=null}if(id)delete onlineBattleState[onlineBattleKey('raid',id)];P.hp=P.hpMax;P.mp=P.mpMax;if(!timer)timer=setInterval(tick,900);spawn();await renderWorld();update();toast('🚪 Você saiu da luta do Boss Mundial.')}function raidPlayerAttackFx(name='',skill=false){
 let field=document.querySelector('#raidArena .coopField'),me=document.querySelector('#raidParty .coopPlayer.me'),boss=document.getElementById('raidBoss');if(!field||!boss)return;
+const assassinKind = assassinVisualKind(skill ? name : '');
+if (assassinKind) {
+  renderAssassinAttack(field, me, boss, assassinKind);
+  return;
+}
 let fx=skill&&name?skillEffectFor(name):null,n=String(name||'').toLowerCase(),type=fx?.type||'';
 let style=type==='poison'||n.includes('veneno')?'poison':type==='burn'||n.includes('fogo')?'fire':type==='freeze'?'ice':type==='heal'||type==='groupHeal'?'heal':n.includes('evas')?'dodge':n.includes('duplo')?'double':n.includes('embosc')||n.includes('sombr')||n.includes('furtiv')?'shadow':P.cls==='Arqueiro'?'arrow':P.cls==='Mago'?'arcane':'slash';
 let selfEffect=['heal','dodge'].includes(style),source=me||field,target=selfEffect?(me||field):boss;
@@ -2714,7 +2767,13 @@ function renderCoopSkillBar(){let box=document.getElementById('coopSkillBar');if
 function rmCoopBots(members){const real=(members||[]).filter(m=>!m.is_bot),used=new Set(real.map(m=>coopBaseClassFromName(m.class_name))),classes=['Guerreiro','Mago','Arqueiro','Assassino'],bots=[];while(real.length+bots.length<4){let cls=classes.find(c=>!used.has(c))||classes[bots.length%classes.length];used.add(cls);bots.push({user_id:'bot-'+(bots.length+1),character_name:['Aegis','Lyra','Kael','Nyx'][classes.indexOf(cls)],class_name:cls,level:P?.level||20,role:'bot',is_bot:true})}return real.concat(bots)}
 function rmCoopStopBots(){if(rmCoopBotTimer)clearInterval(rmCoopBotTimer);rmCoopBotTimer=null;rmCoopBotBusy=false}
 function rmCoopStartBots(id){rmCoopStopBots();rmCoopBotTimer=setInterval(async()=>{if(rmCoopBotBusy||coopDungeonViewing!==id||!coopArenaSession||coopArenaSession.status!=='active'||coopArenaSession.leader_id!==onlineUser?.id)return;let bots=(coopDungeonRoster||[]).filter(m=>m.is_bot);if(!bots.length||Number(coopArenaSession.boss_hp)<=0)return;rmCoopBotBusy=true;try{let damage=0;for(const bot of bots){let power=Math.max(12,Math.round((P?.level||20)*2.2));damage+=Math.round(power*(.8+Math.random()*.4))}let {error}=await sb.rpc('attack_dungeon_boss',{p_session_id:id,p_damage:damage,p_character_name:'Aliados IA',p_class_name:'Bots'});if(error)console.warn('Bot attack:',error)}catch(e){console.warn('Bot combat:',e)}finally{rmCoopBotBusy=false}},3500)}
-function renderCoopArena(){let s=coopArenaSession;if(!s)return;let b=dungeonBosses[s.boss_index]||dungeonBosses[0],map=new Map((coopArenaStates||[]).map(x=>[x.user_id,x]));let party=document.getElementById('coopParty');if(party)party.innerHTML=(coopDungeonRoster||[]).slice(0,4).map(m=>{let st=map.get(m.user_id),me=m.user_id===onlineUser.id,hp=m.is_bot?Math.max(1,Math.round((m.level||20)*18)):st?Number(st.hp):P.hpMax,max=m.is_bot?Math.max(1,Math.round((m.level||20)*18)):st?Math.max(1,Number(st.hp_max)):P.hpMax,pct=Math.max(0,Math.min(100,hp/max*100)),sprite=coopDetailedAvatar(m.class_name,me);return '<div id="coopP_'+m.user_id+'" class="coopPlayer '+(me?'me':'')+'"><div class="coopAvatar"><span class="charSprite">'+sprite+'</span></div><b class="coopPlayerName">'+(m.role==='leader'?'👑 ':'')+escapeHtml(m.character_name)+(me?' • Você':'')+'</b><div class="coopPlayerClass">'+escapeHtml(m.class_name)+'</div><div class="coopPlayerStats"><div class="coopStatLine">❤️ '+Math.round(hp)+' / '+Math.round(max)+'</div><div class="coopMiniBar"><i style="width:'+pct+'%"></i></div><div class="coopStatLine">💧 '+Math.round(st?Number(st.mp):(me?P.mp:0))+' / '+Math.round(st?Math.max(1,Number(st.mp_max)):(me?P.mpMax:1))+'</div><div class="coopMpBar"><i style="width:'+Math.max(0,Math.min(100,(st?Number(st.mp):(me?P.mp:0))/Math.max(1,(st?Number(st.mp_max):(me?P.mpMax:1)))*100))+'%"></i></div></div></div>'}).join('');let arena=document.getElementById('coopArena'),isAbyssGolem=Number(s.boss_index)===0,isCrimsonDragon=Number(s.boss_index)===1;if(arena){arena.classList.toggle('golemAbyssArena',isAbyssGolem);arena.classList.toggle('crimsonDragonArena',isCrimsonDragon);arena.classList.toggle('expChamberArena',!!b.expDungeon)}let boss=document.getElementById('coopBoss');if(boss){boss.classList.toggle('golemAbyssBoss',isAbyssGolem);boss.classList.toggle('crimsonDragonBoss',isCrimsonDragon);boss.innerHTML=(isAbyssGolem||isCrimsonDragon)?'':coopBossSprite(s.boss_index)};let pct=Math.max(0,Math.min(100,Number(s.boss_hp)/Math.max(1,Number(s.boss_max_hp))*100));let n=document.getElementById('coopBossName');if(n)n.innerHTML='<b>'+escapeHtml(s.boss_name)+'</b> • Fase '+s.phase+'/'+s.max_phases;let h=document.getElementById('coopBossHpText');if(h)h.textContent='❤️ Barra '+Math.max(1,Math.min(5,Number(s.phase)||1))+'/5 • '+Math.max(0,s.boss_hp)+' / '+s.boss_max_hp;let lives=document.getElementById('coopBossLives');if(lives){let phase=Math.max(1,Math.min(5,Number(s.phase)||1));lives.innerHTML=Array.from({length:5},(_,i)=>'<span class="coopBossLifePip '+(i<phase-1?'dead':'')+'"></span>').join('')};let bar=document.getElementById('coopBossHpBar');if(bar)bar.style.width=pct+'%';renderCoopSkillBar();renderCoopManaPotion();let book=document.getElementById('coopSkillBook');if(book&&!book.classList.contains('hidden'))renderCoopSkillBook()}function coopArenaFx(skill,name=''){let field=document.querySelector('#coopArena .coopField');if(!field)return;let me=document.getElementById('coopP_'+onlineUser.id);me?.classList.add('casting');setTimeout(()=>me?.classList.remove('casting'),520);let p=document.createElement('div');p.className='coopProjectile';let fx=name?skillEffectFor(name):null;p.textContent=!skill?(P.cls==='Arqueiro'?'➶':P.cls==='Mago'?'🔹':'⚔️'):fx?.type==='burn'?'🔥':fx?.type==='freeze'?'❄️':fx?.type==='poison'?'☠️':fx?.type==='heal'||fx?.type==='groupHeal'?'💚':fx?.type==='shock'?'⚡':'✨';field.appendChild(p);setTimeout(()=>{p.remove();let boss=document.getElementById('coopBoss');boss?.classList.add('hit');let field=document.querySelector('#coopArena .coopField');if(field){let flash=document.createElement('div');flash.className='coopHitFlash';field.appendChild(flash);setTimeout(()=>flash.remove(),380)}if(navigator.vibrate)navigator.vibrate(18);setTimeout(()=>boss?.classList.remove('hit'),180)},520)}function coopSkillVisual(name){let field=document.querySelector('#coopArena .coopField');if(!field)return;let n=String(name||'').toLowerCase(),kind='slash',icon='⚔️';if(n.includes('fogo')||n.includes('meteoro')||n.includes('explos')||n.includes('carm')){kind='fire';icon='🔥'}else if(n.includes('gelo')||n.includes('nevasca')||n.includes('zero')){kind='ice';icon='❄️'}else if(n.includes('raio')||n.includes('relâmp')||n.includes('arcano')){kind='lightning';icon='⚡'}else if(n.includes('veneno')||n.includes('tóxic')){kind='poison';icon='☠️'}else if(n.includes('cura')||n.includes('bênção')||n.includes('santu')||n.includes('sagrada')||n.includes('divina')){kind='holy';icon='✨'}else if(P.cls==='Arqueiro'||n.includes('flecha')||n.includes('tiro')||n.includes('disparo')){kind='arrow';icon='➶'}let e=document.createElement('div');e.className='skillVfx '+kind;e.textContent=icon;field.appendChild(e);let t=document.createElement('div');t.className='skillNameFx';t.textContent=name;field.appendChild(t);setTimeout(()=>e.remove(),800);setTimeout(()=>t.remove(),850)} function coopArenaDamageFx(dmg,label=''){let field=document.querySelector('#coopArena .coopField');if(!field)return;let f=document.createElement('div');f.className='coopFloat';f.textContent=(label?label+' ':'')+'-'+dmg;field.appendChild(f);setTimeout(()=>f.remove(),900)}function coopArenaLog(t){let l=document.getElementById('coopBattleLog');if(l)l.innerHTML='<div>'+t+'</div>'+l.innerHTML.slice(0,900)}async function coopCastNamedSkill(name,auto=false){if(!coopDungeonViewing||!coopArenaSession||coopAttackLocked||!enabledCombatSkills().includes(name))return;let idx=Math.max(0,coopSkillIndex(name)),rem=skillCooldownRemaining(name),cost=skillManaCost(name,idx);if(rem>0){if(!auto)toast('⏳ '+name+' em recarga: '+(rem/1000).toFixed(1)+'s');return}if(P.mp<cost){if(!auto)toast('💧 Mana insuficiente.');return}let life=getOnlineLife('dungeon',coopDungeonViewing);life.mp=Math.max(0,Number(life.mp??P.mp)-cost);P.mp=life.mp;P.skillCooldowns=P.skillCooldowns||{};let cd=skillCooldownSeconds(name,idx);P.skillCooldowns[name]=Date.now()+cd*1000;coopSkillVisual(name);let fx=skillEffectFor(name),S=calcStats(),mult=['heal','groupHeal','buff','groupBuff'].includes(fx.type)?.25:1.35+(P.skillLv[name]||1)*.035,isCrit=Math.random()*100<S.crit,dmg=Math.max(1,Math.round(S.atk*mult*(.9+Math.random()*.2)*(isCrit?S.critDmg/100:1)));coopArenaFx(true,name);if(fx.type==='heal'){let heal=Math.round(P.hpMax*(.22+(P.skillLv[name]||1)*.03));life=getOnlineLife('dungeon',coopDungeonViewing);life.hp=Math.min(P.hpMax,life.hp+heal);P.hp=life.hp;coopArenaLog('💚 '+escapeHtml(name)+' recuperou '+heal+' HP');dmg=1}else if(fx.type==='groupHeal'){coopArenaLog('✨ '+escapeHtml(name)+' restaurou 30% do HP da equipe');try{for(let st of coopArenaStates||[]){if(st.is_dead)continue;let heal=Math.max(1,Math.round(Number(st.hp_max||P.hpMax)*.30));await sb.rpc('heal_dungeon_player',{p_session_id:coopDungeonViewing,p_target:st.user_id,p_amount:heal});if(st.user_id===onlineUser.id){life=getOnlineLife('dungeon',coopDungeonViewing);life.hp=Math.min(P.hpMax,life.hp+heal);P.hp=life.hp}}}catch(e){}dmg=1}else{coopArenaDamageFx(dmg,name);coopArenaLog('✨ '+escapeHtml(name)+' • '+dmg+' dano')}renderCoopArena();renderCoopSkillBar();await syncDungeonPresence(coopDungeonViewing);await attackCoopDungeon(coopDungeonViewing,true,dmg)}async function coopArenaTick(forceSkill=false){if(!coopDungeonViewing||!coopArenaSession||coopAttackLocked)return;let life=getOnlineLife('dungeon',coopDungeonViewing),now=Date.now();if(life.deadUntil>now)return;let s=coopArenaSession;onlineBossStrike('dungeon',coopDungeonViewing,s.phase,E?.atk||10,s.boss_index);renderCoopBossCharge();P.hp=Math.round(getOnlineLife('dungeon',coopDungeonViewing).hp);let skill=forceSkill?chooseCoopSkill():(Math.random()<.48?chooseCoopSkill():null);if(skill)return coopCastNamedSkill(skill,true);let S=calcStats(),isCrit=Math.random()*100<S.crit,dmg=adminInstaKill&&isAdmin?100000000:Math.max(1,Math.round(S.atk*(.85+Math.random()*.3)*(isCrit?S.critDmg/100:1)));coopArenaFx(false);coopArenaDamageFx(dmg);coopArenaLog('⚔️ Ataque básico • '+dmg+' dano');await attackCoopDungeon(coopDungeonViewing,true,dmg);P.hp=Math.round(getOnlineLife('dungeon',coopDungeonViewing).hp);P.mp=Math.min(P.mpMax,P.mp+2);let lifeAfter=getOnlineLife('dungeon',coopDungeonViewing);lifeAfter.mp=P.mp;await syncDungeonPresence(coopDungeonViewing);renderCoopSkillBar();renderCoopManaPotion();let qp=document.getElementById('quickSkillsPanel');if(qp&&!qp.classList.contains('hidden'))renderQuickSkills();update()}function renderCoopBossCharge(){let field=document.querySelector('#coopArena .coopField');if(!field||!coopDungeonViewing)return;let life=getOnlineLife('dungeon',coopDungeonViewing),now=Date.now(),el=document.getElementById('coopBossCharge');if(life.telegraphUntil>now){if(!el){el=document.createElement('div');el.id='coopBossCharge';el.className='coopBossCharge';field.appendChild(el)}let total=4000,remain=Math.max(0,life.telegraphUntil-now),pct=Math.max(0,Math.min(100,(1-remain/total)*100));el.innerHTML='<b>⚠️ '+escapeHtml(life.telegraphType)+'</b><div class="coopBossChargeBar"><i style="width:'+pct+'%"></i></div>';document.getElementById('coopBoss')?.classList.add('charging')}else{el?.remove();document.getElementById('coopBoss')?.classList.remove('charging')}}function normalizeCoopManaPotionUse(){if(!P)return 0;P.coopManaPotionUses=P.coopManaPotionUses&&typeof P.coopManaPotionUses==='object'?P.coopManaPotionUses:{};let id=String(coopDungeonViewing||'');return Number(P.coopManaPotionUses[id]||0)}
+function renderCoopArena(){let s=coopArenaSession;if(!s)return;let b=dungeonBosses[s.boss_index]||dungeonBosses[0],map=new Map((coopArenaStates||[]).map(x=>[x.user_id,x]));let party=document.getElementById('coopParty');if(party)party.innerHTML=(coopDungeonRoster||[]).slice(0,4).map(m=>{let st=map.get(m.user_id),me=m.user_id===onlineUser.id,hp=m.is_bot?Math.max(1,Math.round((m.level||20)*18)):st?Number(st.hp):P.hpMax,max=m.is_bot?Math.max(1,Math.round((m.level||20)*18)):st?Math.max(1,Number(st.hp_max)):P.hpMax,pct=Math.max(0,Math.min(100,hp/max*100)),sprite=coopDetailedAvatar(m.class_name,me);return '<div id="coopP_'+m.user_id+'" class="coopPlayer '+(me?'me':'')+'"><div class="coopAvatar"><span class="charSprite">'+sprite+'</span></div><b class="coopPlayerName">'+(m.role==='leader'?'👑 ':'')+escapeHtml(m.character_name)+(me?' • Você':'')+'</b><div class="coopPlayerClass">'+escapeHtml(m.class_name)+'</div><div class="coopPlayerStats"><div class="coopStatLine">❤️ '+Math.round(hp)+' / '+Math.round(max)+'</div><div class="coopMiniBar"><i style="width:'+pct+'%"></i></div><div class="coopStatLine">💧 '+Math.round(st?Number(st.mp):(me?P.mp:0))+' / '+Math.round(st?Math.max(1,Number(st.mp_max)):(me?P.mpMax:1))+'</div><div class="coopMpBar"><i style="width:'+Math.max(0,Math.min(100,(st?Number(st.mp):(me?P.mp:0))/Math.max(1,(st?Number(st.mp_max):(me?P.mpMax:1)))*100))+'%"></i></div></div></div>'}).join('');let arena=document.getElementById('coopArena'),isAbyssGolem=Number(s.boss_index)===0,isCrimsonDragon=Number(s.boss_index)===1;if(arena){arena.classList.toggle('golemAbyssArena',isAbyssGolem);arena.classList.toggle('crimsonDragonArena',isCrimsonDragon);arena.classList.toggle('expChamberArena',!!b.expDungeon)}let boss=document.getElementById('coopBoss');if(boss){boss.classList.toggle('golemAbyssBoss',isAbyssGolem);boss.classList.toggle('crimsonDragonBoss',isCrimsonDragon);boss.innerHTML=(isAbyssGolem||isCrimsonDragon)?'':coopBossSprite(s.boss_index)};let pct=Math.max(0,Math.min(100,Number(s.boss_hp)/Math.max(1,Number(s.boss_max_hp))*100));let n=document.getElementById('coopBossName');if(n)n.innerHTML='<b>'+escapeHtml(s.boss_name)+'</b> • Fase '+s.phase+'/'+s.max_phases;let h=document.getElementById('coopBossHpText');if(h)h.textContent='❤️ Barra '+Math.max(1,Math.min(5,Number(s.phase)||1))+'/5 • '+Math.max(0,s.boss_hp)+' / '+s.boss_max_hp;let lives=document.getElementById('coopBossLives');if(lives){let phase=Math.max(1,Math.min(5,Number(s.phase)||1));lives.innerHTML=Array.from({length:5},(_,i)=>'<span class="coopBossLifePip '+(i<phase-1?'dead':'')+'"></span>').join('')};let bar=document.getElementById('coopBossHpBar');if(bar)bar.style.width=pct+'%';renderCoopSkillBar();renderCoopManaPotion();let book=document.getElementById('coopSkillBook');if(book&&!book.classList.contains('hidden'))renderCoopSkillBook()}function coopArenaFx(skill,name=''){let field=document.querySelector('#coopArena .coopField');if(!field)return;let me=document.getElementById('coopP_'+onlineUser.id);
+const assassinKind = assassinVisualKind(skill ? name : '');
+if (assassinKind) {
+  renderAssassinAttack(field, me, document.getElementById('coopBoss'), assassinKind);
+  return;
+}
+me?.classList.add('casting');setTimeout(()=>me?.classList.remove('casting'),520);let p=document.createElement('div');p.className='coopProjectile';let fx=name?skillEffectFor(name):null;p.textContent=!skill?(P.cls==='Arqueiro'?'➶':P.cls==='Mago'?'🔹':'⚔️'):fx?.type==='burn'?'🔥':fx?.type==='freeze'?'❄️':fx?.type==='poison'?'☠️':fx?.type==='heal'||fx?.type==='groupHeal'?'💚':fx?.type==='shock'?'⚡':'✨';field.appendChild(p);setTimeout(()=>{p.remove();let boss=document.getElementById('coopBoss');boss?.classList.add('hit');let field=document.querySelector('#coopArena .coopField');if(field){let flash=document.createElement('div');flash.className='coopHitFlash';field.appendChild(flash);setTimeout(()=>flash.remove(),380)}if(navigator.vibrate)navigator.vibrate(18);setTimeout(()=>boss?.classList.remove('hit'),180)},520)}function coopSkillVisual(name){if(assassinVisualKind(name))return;let field=document.querySelector('#coopArena .coopField');if(!field)return;let n=String(name||'').toLowerCase(),kind='slash',icon='⚔️';if(n.includes('fogo')||n.includes('meteoro')||n.includes('explos')||n.includes('carm')){kind='fire';icon='🔥'}else if(n.includes('gelo')||n.includes('nevasca')||n.includes('zero')){kind='ice';icon='❄️'}else if(n.includes('raio')||n.includes('relâmp')||n.includes('arcano')){kind='lightning';icon='⚡'}else if(n.includes('veneno')||n.includes('tóxic')){kind='poison';icon='☠️'}else if(n.includes('cura')||n.includes('bênção')||n.includes('santu')||n.includes('sagrada')||n.includes('divina')){kind='holy';icon='✨'}else if(P.cls==='Arqueiro'||n.includes('flecha')||n.includes('tiro')||n.includes('disparo')){kind='arrow';icon='➶'}let e=document.createElement('div');e.className='skillVfx '+kind;e.textContent=icon;field.appendChild(e);let t=document.createElement('div');t.className='skillNameFx';t.textContent=name;field.appendChild(t);setTimeout(()=>e.remove(),800);setTimeout(()=>t.remove(),850)} function coopArenaDamageFx(dmg,label=''){let field=document.querySelector('#coopArena .coopField');if(!field)return;let f=document.createElement('div');f.className='coopFloat';f.textContent=(label?label+' ':'')+'-'+dmg;field.appendChild(f);setTimeout(()=>f.remove(),900)}function coopArenaLog(t){let l=document.getElementById('coopBattleLog');if(l)l.innerHTML='<div>'+t+'</div>'+l.innerHTML.slice(0,900)}async function coopCastNamedSkill(name,auto=false){if(!coopDungeonViewing||!coopArenaSession||coopAttackLocked||!enabledCombatSkills().includes(name))return;let idx=Math.max(0,coopSkillIndex(name)),rem=skillCooldownRemaining(name),cost=skillManaCost(name,idx);if(rem>0){if(!auto)toast('⏳ '+name+' em recarga: '+(rem/1000).toFixed(1)+'s');return}if(P.mp<cost){if(!auto)toast('💧 Mana insuficiente.');return}let life=getOnlineLife('dungeon',coopDungeonViewing);life.mp=Math.max(0,Number(life.mp??P.mp)-cost);P.mp=life.mp;P.skillCooldowns=P.skillCooldowns||{};let cd=skillCooldownSeconds(name,idx);P.skillCooldowns[name]=Date.now()+cd*1000;coopSkillVisual(name);let fx=skillEffectFor(name),S=calcStats(),mult=['heal','groupHeal','buff','groupBuff'].includes(fx.type)?.25:1.35+(P.skillLv[name]||1)*.035,isCrit=Math.random()*100<S.crit,dmg=Math.max(1,Math.round(S.atk*mult*(.9+Math.random()*.2)*(isCrit?S.critDmg/100:1)));coopArenaFx(true,name);if(fx.type==='heal'){let heal=Math.round(P.hpMax*(.22+(P.skillLv[name]||1)*.03));life=getOnlineLife('dungeon',coopDungeonViewing);life.hp=Math.min(P.hpMax,life.hp+heal);P.hp=life.hp;coopArenaLog('💚 '+escapeHtml(name)+' recuperou '+heal+' HP');dmg=1}else if(fx.type==='groupHeal'){coopArenaLog('✨ '+escapeHtml(name)+' restaurou 30% do HP da equipe');try{for(let st of coopArenaStates||[]){if(st.is_dead)continue;let heal=Math.max(1,Math.round(Number(st.hp_max||P.hpMax)*.30));await sb.rpc('heal_dungeon_player',{p_session_id:coopDungeonViewing,p_target:st.user_id,p_amount:heal});if(st.user_id===onlineUser.id){life=getOnlineLife('dungeon',coopDungeonViewing);life.hp=Math.min(P.hpMax,life.hp+heal);P.hp=life.hp}}}catch(e){}dmg=1}else{coopArenaDamageFx(dmg,name);coopArenaLog('✨ '+escapeHtml(name)+' • '+dmg+' dano')}renderCoopArena();renderCoopSkillBar();await syncDungeonPresence(coopDungeonViewing);await attackCoopDungeon(coopDungeonViewing,true,dmg)}async function coopArenaTick(forceSkill=false){if(!coopDungeonViewing||!coopArenaSession||coopAttackLocked)return;let life=getOnlineLife('dungeon',coopDungeonViewing),now=Date.now();if(life.deadUntil>now)return;let s=coopArenaSession;onlineBossStrike('dungeon',coopDungeonViewing,s.phase,E?.atk||10,s.boss_index);renderCoopBossCharge();P.hp=Math.round(getOnlineLife('dungeon',coopDungeonViewing).hp);let skill=forceSkill?chooseCoopSkill():(Math.random()<.48?chooseCoopSkill():null);if(skill)return coopCastNamedSkill(skill,true);let S=calcStats(),isCrit=Math.random()*100<S.crit,dmg=adminInstaKill&&isAdmin?100000000:Math.max(1,Math.round(S.atk*(.85+Math.random()*.3)*(isCrit?S.critDmg/100:1)));coopArenaFx(false);coopArenaDamageFx(dmg);coopArenaLog('⚔️ Ataque básico • '+dmg+' dano');await attackCoopDungeon(coopDungeonViewing,true,dmg);P.hp=Math.round(getOnlineLife('dungeon',coopDungeonViewing).hp);P.mp=Math.min(P.mpMax,P.mp+2);let lifeAfter=getOnlineLife('dungeon',coopDungeonViewing);lifeAfter.mp=P.mp;await syncDungeonPresence(coopDungeonViewing);renderCoopSkillBar();renderCoopManaPotion();let qp=document.getElementById('quickSkillsPanel');if(qp&&!qp.classList.contains('hidden'))renderQuickSkills();update()}function renderCoopBossCharge(){let field=document.querySelector('#coopArena .coopField');if(!field||!coopDungeonViewing)return;let life=getOnlineLife('dungeon',coopDungeonViewing),now=Date.now(),el=document.getElementById('coopBossCharge');if(life.telegraphUntil>now){if(!el){el=document.createElement('div');el.id='coopBossCharge';el.className='coopBossCharge';field.appendChild(el)}let total=4000,remain=Math.max(0,life.telegraphUntil-now),pct=Math.max(0,Math.min(100,(1-remain/total)*100));el.innerHTML='<b>⚠️ '+escapeHtml(life.telegraphType)+'</b><div class="coopBossChargeBar"><i style="width:'+pct+'%"></i></div>';document.getElementById('coopBoss')?.classList.add('charging')}else{el?.remove();document.getElementById('coopBoss')?.classList.remove('charging')}}function normalizeCoopManaPotionUse(){if(!P)return 0;P.coopManaPotionUses=P.coopManaPotionUses&&typeof P.coopManaPotionUses==='object'?P.coopManaPotionUses:{};let id=String(coopDungeonViewing||'');return Number(P.coopManaPotionUses[id]||0)}
 function renderCoopManaPotion(){let b=document.getElementById('coopManaPotionBtn');if(!b||!P)return;normalizeConsumables();let used=normalizeCoopManaPotionUse(),stock=Number(P.consumables.stock.dungeonManaPotion||0);b.textContent='💧 Mana '+used+'/3 • x'+stock;b.disabled=!coopDungeonViewing||used>=3||stock<1||P.mp>=P.mpMax}
 async function useCoopManaPotion(){if(!coopDungeonViewing||!P)return;normalizeConsumables();let id=String(coopDungeonViewing),used=normalizeCoopManaPotionUse(),stock=Number(P.consumables.stock.dungeonManaPotion||0);if(used>=3)return toast('💧 Limite de 3 Poções de Mana atingido nesta DG.');if(stock<1)return toast('Você não possui Poção de Mana. Compre na Loja por 1.000 ouro.');if(P.mp>=P.mpMax)return toast('Sua Mana já está cheia.');let gain=Math.max(1,Math.round(P.mpMax*.5));P.consumables.stock.dungeonManaPotion=stock-1;P.coopManaPotionUses[id]=used+1;let life=getOnlineLife('dungeon',coopDungeonViewing);life.mp=Math.min(P.mpMax,Number(life.mp??P.mp)+gain);P.mp=life.mp;saveGame(false);await syncDungeonPresence(coopDungeonViewing);renderCoopManaPotion();let book=document.getElementById('coopSkillBook');if(book&&!book.classList.contains('hidden'))renderCoopSkillBook();toast('💧 Poção usada! +'+gain+' MP • '+P.coopManaPotionUses[id]+'/3 nesta DG.')}
 function coopManualAttack(){coopArenaTick(false)}function coopManualSkill(){let s=chooseCoopSkill();if(s)coopCastNamedSkill(s,false);else toast('Nenhuma skill disponível agora.')} async function syncDungeonPresence(id){if(!sb||!onlineUser||!P)return;let life=getOnlineLife('dungeon',id),S=calcStats();try{let {error}=await sb.rpc('sync_dungeon_player_state',{p_session_id:id,p_character_name:P.name||P.cls,p_class_name:currentClassName(),p_level:P.level,p_hp:Math.max(0,Math.round(life.hp)),p_hp_max:Math.max(1,Math.round(P.hpMax)),p_mp:Math.max(0,Math.round(life.mp)),p_mp_max:Math.max(1,Math.round(P.mpMax)),p_power:partyPower(),p_is_dead:life.deadUntil>Date.now()});if(error){coopStateReady=false;console.warn('Dungeon state sync:',error)}else coopStateReady=true}catch(e){coopStateReady=false}}async function getDungeonStates(id){if(!sb)return[];try{let {data,error}=await sb.rpc('get_dungeon_player_states',{p_session_id:id});if(error){coopStateReady=false;return[]}coopStateReady=true;return data||[]}catch(e){coopStateReady=false;return[]}}function coopStateHtml(states,members){if(!coopStateReady)return '<div class="item"><b>⚠️ Sincronização avançada pendente</b><p style="color:var(--muted)">Execute o SQL da nova etapa no Supabase. A Dungeon antiga continua funcionando.</p></div>';let map=new Map((states||[]).map(s=>[s.user_id,s]));return '<div class="sectionTitle">❤️ Estado da Party</div><div class="grid2">'+(members||[]).map(m=>{let s=map.get(m.user_id),hp=s?Number(s.hp):0,max=s?Math.max(1,Number(s.hp_max)):1,pct=s?Math.max(0,Math.min(100,hp/max*100)):0,online=s&&Date.now()-new Date(s.last_seen).getTime()<8000;return '<div class="item"><div class="itemhead"><b>'+partyClassIcon(m.class_name)+' '+escapeHtml(m.character_name)+'</b><span>'+(online?(s.is_dead?'💀 Caído':'🟢 Ativo'):'⚫ Fora')+'</span></div><div style="font-size:12px">❤️ '+(s?hp:'--')+' / '+(s?max:'--')+'</div><div class="dungeonHp"><div style="width:'+pct+'%"></div></div><div style="font-size:12px;margin-top:5px">💧 '+(s?Number(s.mp):'--')+' / '+(s?Number(s.mp_max):'--')+'</div></div>'}).join('')+'</div>'}async function clericHealDungeonTarget(id,target){if(!isClericBranch())return toast('Apenas Cleric/High Priest pode usar cura direcionada.');let S=calcStats(),amount=Math.max(20,Math.round(S.atk*2.2+P.int*2));let {data,error}=await sb.rpc('heal_dungeon_player',{p_session_id:id,p_target:target,p_amount:amount});if(error)return toast('Cura falhou: '+error.message);toast('💚 Cura enviada: +'+Number(data||amount)+' HP');await refreshCoopDungeon(id)}function dungeonHealControls(id,states){if(!isClericBranch()||!coopStateReady)return'';return '<div class="item"><b>✨ Cura direcionada</b><p style="color:var(--muted);font-size:12px">Escolha um companheiro da Dungeon.</p>'+(states||[]).filter(s=>s.user_id!==onlineUser.id).map(s=>'<button class="smallbtn good" style="margin:3px" onclick="clericHealDungeonTarget(\''+id+'\',\''+s.user_id+'\')">💚 '+escapeHtml(s.character_name)+'</button>').join('')+'</div>'}function partyClassIcon(n){let s=String(n||'').toLowerCase();if(s.includes('cleric')||s.includes('priest'))return '✨';if(s.includes('knight'))return '🛡️';if(s.includes('berserker'))return '🪓';if(s.includes('ranger')||s.includes('sniper')||s.includes('deadeye'))return '🏹';if(s.includes('wizard'))return '🔮';if(s.includes('rogue')||s.includes('thief')||s.includes('shadow'))return '🗡️';return '⚔️'}function coopRosterHtml(members){return '<div class="sectionTitle">👥 Equipe na Dungeon ('+members.length+'/4)</div><div class="grid2">'+members.map(m=>{let me=m.user_id===onlineUser.id;return '<div class="item" style="text-align:center"><div style="font-size:28px">'+partyClassIcon(m.class_name)+'</div><b>'+(m.role==='leader'?'👑 ':'')+escapeHtml(m.character_name)+(me?' (Você)':'')+'</b><div style="color:var(--muted);font-size:12px">'+escapeHtml(m.class_name)+' • Nv.'+m.level+'</div><div style="font-size:11px;margin-top:5px">🟢 Na equipe</div></div>'}).join('')+'</div>'}async function exitCoopDungeon(id){if(!id)return;rmCoopStopBots();document.getElementById('coopArena')?.classList.add('hidden');document.getElementById('coopExitFloat')?.classList.add('hidden');if(coopArenaTimer){clearInterval(coopArenaTimer);coopArenaTimer=null}if(coopBossCombatTimer){clearInterval(coopBossCombatTimer);coopBossCombatTimer=null}coopArenaSession=null;if(P?.coopManaPotionUses&&coopDungeonViewing)delete P.coopManaPotionUses[String(coopDungeonViewing)];coopDungeonViewing=null;if(coopDungeonTimer){clearInterval(coopDungeonTimer);coopDungeonTimer=null}if(coopAutoAttackTimer){clearInterval(coopAutoAttackTimer);coopAutoAttackTimer=null}let reset=false;if(sb&&onlineUser){try{await sb.rpc('leave_dungeon_player_state',{p_session_id:id})}catch(e){console.warn('Dungeon leave state:',e)}try{let {data:sess,error:readErr}=await sb.from('dungeon_sessions').select('id,party_id').eq('id',id).maybeSingle();if(readErr)throw readErr;if(sess){let {error:delErr}=await sb.from('dungeon_sessions').delete().eq('id',id);if(delErr)throw delErr;reset=true}}catch(e){console.warn('Dungeon reset:',e);try{let {error:uErr}=await sb.from('dungeon_sessions').update({status:'cancelled',finished_at:new Date().toISOString()}).eq('id',id);if(uErr)throw uErr;reset=true}catch(e2){console.warn('Dungeon cancel fallback:',e2);toast('Falha ao resetar a Dungeon: '+(e2.message||e2))}}}delete onlineBattleState[onlineBattleKey('dungeon',id)];D.active=false;if(timer)clearInterval(timer);timer=setInterval(tick,900);P.hp=P.hpMax;P.mp=P.mpMax;spawn();await renderDungeon();update();if(reset)toast('🔄 Você saiu. A Dungeon foi resetada para a Party.')} async function refreshCoopDungeon(id){if(!onlineUser||!sb||coopDungeonViewing!==id)return;let {data:sess,error}=await sb.from('dungeon_sessions').select('*').eq('id',id).maybeSingle();if(error||!sess){document.getElementById('coopArena')?.classList.add('hidden');coopDungeonViewing=null;if(coopDungeonTimer){clearInterval(coopDungeonTimer);coopDungeonTimer=null}if(coopArenaTimer){clearInterval(coopArenaTimer);coopArenaTimer=null}if(!timer)timer=setInterval(tick,900);return}if(sess.status==='finished'){await claimCoopDungeonReward(id);return exitCoopDungeon(id)}coopArenaSession=sess;let {data:members}=await sb.from('party_members').select('*').eq('party_id',sess.party_id).order('role',{ascending:true}).order('joined_at',{ascending:true});coopDungeonRoster=rmCoopBots(members||[]);let prevStates=new Map((coopArenaStates||[]).map(x=>[x.user_id,x]));coopArenaStates=await getDungeonStates(id);let myCoopState=(coopArenaStates||[]).find(x=>x.user_id===onlineUser.id);if(myCoopState&&(myCoopState.is_dead||Number(myCoopState.hp)<=0))setCoopSpectatorMode(true);let allDead=(coopDungeonRoster||[]).length>0&&(coopArenaStates||[]).filter(x=>x.is_dead||Number(x.hp)<=0).length>=(coopDungeonRoster||[]).length;if(allDead){toast('☠️ Toda a equipe foi derrotada. Dungeon encerrada.');return exitCoopDungeon(id)}for(let st of coopArenaStates||[]){if(st.user_id===onlineUser.id)continue;let prev=prevStates.get(st.user_id);if(prev&&(Number(st.mp)<Number(prev.mp)||Number(st.hp)!==Number(prev.hp))){let el=document.getElementById('coopP_'+st.user_id);el?.classList.add('remoteCast');setTimeout(()=>el?.classList.remove('remoteCast'),520)}}let b=dungeonBosses[sess.boss_index]||dungeonBosses[0];E={boss:true,dungeon:true,coop:true,name:sess.boss_name,hpMax:sess.boss_max_hp,hp:sess.boss_hp,atk:Math.round(b.atk*(1+(sess.phase-1)*.15)),effects:E?.effects||{}};renderCoopArena();if(sess.boss_hp<=0)await finishCoopPhase(sess)}let coopAttackLocked=false;async function attackCoopDungeon(id,auto=false,forcedDmg=null){if(coopAttackLocked||!canOnlineAttack('dungeon',id))return;coopAttackLocked=true;try{if(!auto)attackVisual();let S=calcStats(),dmg=forcedDmg??(adminInstaKill&&isAdmin?100000000:Math.max(1,Math.round(S.atk*(.85+Math.random()*.35))));let attackPromise=sb.rpc('attack_dungeon_boss',{p_session_id:id,p_damage:dmg,p_character_name:P.name||P.cls,p_class_name:currentClassName()});let timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error('TIMEOUT_DUNGEON_ATTACK')),2500));let {error}=await Promise.race([attackPromise,timeout]);if(error)throw error;if(E?.coop&&coopDungeonViewing===id){E.hp=Math.max(0,E.hp-dmg);renderDungeonHud()}if(!auto)toast('⚔️ '+dmg+' de dano!')}catch(e){console.error('Dungeon attack:',e);if(e?.message==='TIMEOUT_DUNGEON_ATTACK')console.warn('Servidor demorou no ataque da Dungeon');else if(!auto)toast('Ataque online falhou: '+(e.message||e))}finally{coopAttackLocked=false}}
@@ -2850,54 +2909,112 @@ applyAudioLevels();
 document.addEventListener('pointerdown',()=>{if(audioEnabled){try{getAudioCtx()}catch(e){}setMusicMode()}},{once:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMusic();else setMusicMode()});
 setInterval(()=>{if(audioEnabled&&!document.hidden)setMusicMode()},1200);
-function renderAssassinAttack(battle, attacker, target, special) {
-  if (!attacker || !target || document.hidden) return;
+const assassinVisuals = new Map([
+  ['', 'basic'], ['Corte Sombrio', 'shadow'], ['Ataque Duplo', 'double'],
+  ['Emboscada', 'ambush'], ['Veneno', 'poison'], ['Evasão', 'evade']
+]);
+const assassinPoisons = new WeakSet();
+
+function assassinVisualKind(name) {
+  return P?.cls === 'Assassino' ? assassinVisuals.get(name || '') : undefined;
+}
+
+function renderAssassinAttack(battle, attacker, target, kind) {
+  if (!battle || !attacker || !target || document.hidden) return;
   const field = battle.getBoundingClientRect();
   const hero = attacker.getBoundingClientRect();
   const enemy = target.getBoundingClientRect();
   if (!field.width || !hero.width || !enemy.width) return;
 
-  const right = enemy.left + enemy.width / 2 >= hero.left + hero.width / 2;
-  const left = field.left + battle.clientLeft;
-  const top = field.top + battle.clientTop;
-  const startX = hero.left - left + hero.width * (right ? .76 : .24);
-  const startY = hero.top - top + hero.height * .56;
-  const endX = enemy.left - left + enemy.width * (right ? .36 : .64);
-  const endY = enemy.top - top + enemy.height * .52;
+  const borderX = field.left + battle.clientLeft;
+  const borderY = field.top + battle.clientTop;
+  const direction = enemy.left + enemy.width / 2 >= hero.left + hero.width / 2 ? 1 : -1;
+  const startX = hero.left - borderX + hero.width * (.5 + .23 * direction);
+  const startY = hero.top - borderY + hero.height * .53;
+  const endX = enemy.left - borderX + enemy.width * .5;
+  const endY = enemy.top - borderY + enemy.height * .52;
   const dx = endX - startX;
   const dy = endY - startY;
 
   const effect = document.createElement('div');
-  effect.className = special ? 'rmAssassinFx special' : 'rmAssassinFx';
+  effect.className = 'rmAssassinFx ' + kind;
   effect.setAttribute('aria-hidden', 'true');
   const coordinates = { 'start-x': startX, 'start-y': startY, 'end-x': endX, 'end-y': endY, dx, dy };
   for (const [name, value] of Object.entries(coordinates)) {
     effect.style.setProperty('--' + name, value + 'px');
   }
   effect.style.setProperty('--angle', Math.atan2(dy, dx) + 'rad');
-  effect.innerHTML = '<span class="rmAssassinBlade"></span><span class="rmAssassinImpact"></span>';
-  if (special) {
-    effect.insertAdjacentHTML('afterbegin', '<span class="rmAssassinBlade echo"></span>');
+
+  function add(className, values = {}) {
+    const node = document.createElement('span');
+    node.className = className;
+    for (const [name, value] of Object.entries(values)) node.style.setProperty('--' + name, value);
+    effect.appendChild(node);
   }
-  const count = special ? 10 : 6;
-  for (let i = 0; i < count; i++) {
-    const particle = document.createElement('span');
-    const angle = i * Math.PI * 2 / count;
-    const distance = (special ? 35 : 21) + i % 3 * 6;
-    particle.className = 'rmAssassinParticle';
-    particle.style.setProperty('--scatter-x', Math.cos(angle) * distance + 'px');
-    particle.style.setProperty('--scatter-y', Math.sin(angle) * distance + 'px');
-    effect.appendChild(particle);
+
+  if (kind === 'double' || kind === 'ambush') {
+    const first = { tilt: '-41deg', delay: kind === 'double' ? '70ms' : '220ms', color: '#e09aff' };
+    add('rmAssassinStrike', first);
+    add('rmAssassinImpact', first);
+    if (kind === 'double') {
+      const second = { tilt: '41deg', delay: '225ms', color: '#a971ff' };
+      add('rmAssassinStrike', second);
+      add('rmAssassinImpact', second);
+    }
+  } else if (kind !== 'evade') {
+    if (kind === 'basic' || kind === 'shadow') add('rmAssassinTrail');
+    add('rmAssassinBlade');
+    add('rmAssassinImpact');
+    const count = kind === 'shadow' ? 10 : 6;
+    for (let i = 0; i < count; i++) {
+      const angle = i * Math.PI * 2 / count;
+      const distance = (kind === 'shadow' ? 40 : 24) + i % 3 * 7;
+      add('rmAssassinParticle', {
+        'scatter-x': Math.cos(angle) * distance + 'px',
+        'scatter-y': Math.sin(angle) * distance + 'px'
+      });
+    }
   }
-  const impact = effect.querySelector('.rmAssassinImpact');
-  impact.addEventListener('animationend', () => effect.remove(), { once: true });
+
+  if (kind === 'ambush' || kind === 'evade') {
+    const sprite = attacker.querySelector('.subclassArt, .assassinArt, .coopAvatar img') || attacker.querySelector('.coopAvatar');
+    const art = sprite?.getBoundingClientRect();
+    const width = Math.min(art?.width || hero.width, 152);
+    const height = Math.min(art?.height || hero.height, 170);
+    const portrait = sprite?.src ? 'url(' + JSON.stringify(sprite.src) + ')' :
+      sprite && getComputedStyle(sprite).backgroundImage;
+    const ghost = {
+      'ghost-w': width + 'px', 'ghost-h': height + 'px',
+      portrait: portrait && portrait !== 'none' ? portrait : 'url("assets/assassin-transparent.png")'
+    };
+    if (kind === 'ambush') {
+      const behind = endX + enemy.width * .36 * direction;
+      add('rmAssassinGhost', {
+        ...ghost, 'ghost-x': Math.max(width / 3, Math.min(field.width - width / 3, behind)) + 'px',
+        'ghost-y': (enemy.bottom - borderY - height * .5) + 'px', drift: -20 * direction + 'px'
+      });
+    } else {
+      const heroX = hero.left - borderX + hero.width / 2;
+      const heroY = (art?.bottom || hero.bottom) - borderY - height * .5;
+      for (const offset of [-1, 1]) {
+        add('rmAssassinGhost', {
+          ...ghost, 'ghost-x': heroX + offset * 14 + 'px', 'ghost-y': heroY + 'px',
+          delay: offset === 1 ? '65ms' : '0ms', drift: offset * 36 + 'px'
+        });
+      }
+    }
+  }
+
+  const selector = kind === 'basic' ? '.rmAssassinFx.basic' : '.rmAssassinFx:not(.basic)';
+  battle.querySelector(':scope > ' + selector)?.remove();
   battle.appendChild(effect);
-  setTimeout(() => effect.remove(), 750);
+  setTimeout(() => effect.remove(), kind === 'basic' ? 900 : kind === 'shadow' ? 825 : 760);
 }
 
 function attackVisual(skillName){playAttackSound(skillName);let battle=document.querySelector('.battle');if(!battle||!P)return;
-if (P.cls === 'Assassino' && (!skillName || skillName === 'Corte Sombrio')) {
-  renderAssassinAttack(battle, runner, mob, skillName === 'Corte Sombrio');
+const assassinKind = assassinVisualKind(skillName);
+if (assassinKind) {
+  renderAssassinAttack(battle, runner, mob, assassinKind);
   return;
 }
 let cls=P.cls||'',name=(skillName||'').toLowerCase(),icon='💥',kind='magic',color='#ffd45d';if(cls==='Arqueiro'){icon='➶';kind='arrow';color='#8dffbd'}else if(cls==='Mago'){icon=name.includes('gelo')||name.includes('zero')?'❄️':name.includes('raio')?'⚡':'🔥';kind='magic';color=name.includes('gelo')||name.includes('zero')?'#7ee7ff':name.includes('raio')?'#b77cff':'#ff713d'}else if(cls==='Assassino'){icon='⚔️';kind='melee';color='#d58cff'}else if(cls==='Guerreiro'){icon='⚔️';kind='melee';color='#ffd45d'}if(name.includes('cura')||name.includes('bênção')||name.includes('santuário')||name.includes('purificação')){icon='✨';kind='magic';color='#8dffbd'}let p=document.createElement('div');p.className='attackProjectile '+kind;p.textContent=icon;p.style.setProperty('--pc',color);battle.appendChild(p);
@@ -3278,15 +3395,23 @@ function renderPlayerDebuffs(){let b=document.getElementById('playerStatus');if(
 function showSkillGuide(){if(!P)return;let rows=allSkills().map(s=>{let f=skillEffectFor(s),counter=f.type==='stun'||f.type==='freeze';return '<div class="item"><div class="itemhead"><b>'+escapeHtml(s)+'</b><span class="tag" style="color:'+f.color+';border-color:'+f.color+'">'+f.label+'</span></div><small style="color:'+(counter?'#72ff9b':'var(--muted)')+'">'+(counter?'🛡️ COUNTER: interrompe ataques carregados.':'⚔️ Efeito: '+f.label)+'</small></div>'}).join('');socialOpen('<div class="itemhead"><h2>✨ Habilidades & Counters</h2><button class="smallbtn" onclick="closeSocial()">✕</button></div><p class="sub">Quando aparecer ATAQUE CARREGADO, use uma habilidade marcada como COUNTER antes da barra completar.</p>'+rows)}
 function skillEffectFor(s){let n=s.toLowerCase();if(n.includes('cura divina'))return{type:'heal',label:'CURA DIVINA',color:'#62ff9b',duration:1};if(n.includes('santuário'))return{type:'groupHeal',label:'CURA EM ÁREA 30%',color:'#8dffbd',duration:1};if(n.includes('cura maior'))return{type:'heal',label:'CURA',color:'#62ff9b',duration:1};if(n.includes('cura em grupo'))return{type:'groupHeal',label:'CURA EM GRUPO',color:'#8dffbd',duration:1};if(n.includes('bênção do grupo'))return{type:'groupBuff',label:'ATK DO GRUPO ↑',color:'#ffd76b',duration:4};if(n.includes('luz sagrada'))return{type:'holy',label:'LUZ SAGRADA',color:'#ffe98a',duration:2};if(n.includes('maldição')||n.includes('roubar defesa'))return{type:'armorBreak',label:'DEFESA ↓',color:'#c48cff',duration:4};if(n.includes('fogo')||n.includes('explosão'))return{type:'burn',label:'QUEIMADURA',color:'#ff6a2f',duration:4};if(n.includes('gelo'))return{type:'freeze',label:'CONGELADO',color:'#7ee7ff',duration:3};if(n.includes('veneno')||n.includes('venenosa'))return{type:'poison',label:'VENENO',color:'#62ff72',duration:5};if(n.includes('armadilha')||n.includes('investida')||n.includes('impacto')||n.includes('emboscada'))return{type:'stun',label:'STUN',color:'#ffe56b',duration:2};if(n.includes('corte')||n.includes('duplo')||n.includes('rajada'))return{type:'bleed',label:'SANGRAMENTO',color:'#ff3155',duration:4};if(n.includes('raio'))return{type:'shock',label:'CHOQUE',color:'#b77cff',duration:3};if(n.includes('preciso')||n.includes('rápido'))return{type:'armorBreak',label:'DEFESA ↓',color:'#ff9f43',duration:4};if(n.includes('provocar')||n.includes('ferro')||n.includes('escudo')||n.includes('evasão'))return{type:'buff',label:'BUFF',color:'#66d9ff',duration:4};let types=[['burn','QUEIMADURA','#ff6a2f'],['freeze','CONGELADO','#7ee7ff'],['poison','VENENO','#62ff72'],['stun','STUN','#ffe56b'],['bleed','SANGRAMENTO','#ff3155'],['armorBreak','DEFESA ↓','#ff9f43']];let z=types[Math.abs(hashSkill(s))%types.length];return{type:z[0],label:z[1],color:z[2],duration:z[0]==='stun'?2:4}}
 function hashSkill(s){let h=0;for(let i=0;i<s.length;i++)h=((h<<5)-h)+s.charCodeAt(i);return h|0}
-function applySkillEffect(s){let fx=skillEffectFor(s),lv=P.skillLv[s]||1,pow=skillPowerMultiplier(s),dur=skillScaledDuration(s,fx);interruptEnemyCast(fx);if(fx.type==='heal'){let h=Math.round(P.hpMax*(.22+lv*.03)*pow);P.hp=Math.min(P.hpMax,P.hp+h);floatText('💚 +'+h,fx.color,25,28);return fx}if(fx.type==='groupHeal'){let h=Math.round(P.hpMax*(.16+lv*.025)*pow);P.hp=Math.min(P.hpMax,P.hp+h);floatText('✨ GRUPO +'+h,fx.color,25,28);return fx}if(fx.type==='holy'){let d=Math.max(3,Math.round(calcStats().atk*(.45+lv*.05)*pow));E.hp-=d;floatText('✨ -'+d,fx.color,70,29);return fx}if(fx.type==='buff'){P.buff.def=true;floatText('DEFESA ↑',fx.color,25,28);return fx}let tick=Math.max(2,Math.round(calcStats().atk*(.16+lv*.025)*pow));E.effects[fx.type]={...fx,left:dur,tick,slow:fx.type==='freeze'?Math.min(.8,.55+(lv-1)*.015):fx.type==='shock'?Math.min(.5,.25+(lv-1)*.012):0};floatText(fx.label,fx.color,70,29);renderEffects();return fx}
+function applySkillEffect(s){let fx=skillEffectFor(s),lv=P.skillLv[s]||1,pow=skillPowerMultiplier(s),dur=skillScaledDuration(s,fx);interruptEnemyCast(fx);if(fx.type==='heal'){let h=Math.round(P.hpMax*(.22+lv*.03)*pow);P.hp=Math.min(P.hpMax,P.hp+h);floatText('💚 +'+h,fx.color,25,28);return fx}if(fx.type==='groupHeal'){let h=Math.round(P.hpMax*(.16+lv*.025)*pow);P.hp=Math.min(P.hpMax,P.hp+h);floatText('✨ GRUPO +'+h,fx.color,25,28);return fx}if(fx.type==='holy'){let d=Math.max(3,Math.round(calcStats().atk*(.45+lv*.05)*pow));E.hp-=d;floatText('✨ -'+d,fx.color,70,29);return fx}if(fx.type==='buff'){P.buff.def=true;floatText('DEFESA ↑',fx.color,25,28);return fx}let tick=Math.max(2,Math.round(calcStats().atk*(.16+lv*.025)*pow));E.effects[fx.type]={...fx,left:dur,tick,slow:fx.type==='freeze'?Math.min(.8,.55+(lv-1)*.015):fx.type==='shock'?Math.min(.5,.25+(lv-1)*.012):0};if(assassinVisualKind(s)==='poison')assassinPoisons.add(E.effects.poison);floatText(fx.label,fx.color,70,29);renderEffects();return fx}
 function processEffects(){if(!E.effects)return;for(let [k,e] of Object.entries(E.effects)){if(['burn','poison','bleed','shock'].includes(k)){let mult=k==='poison'?1.15:k==='burn'?1:k==='bleed'?.85:.7,d=Math.max(1,Math.round(e.tick*mult));E.hp-=d;floatText((k==='burn'?'🔥':k==='poison'?'☠️':k==='bleed'?'🩸':'⚡')+' -'+d,e.color,72,35)}e.left=Number((e.left-.9).toFixed(2));if(e.left<=0)delete E.effects[k]}renderEffects()}
-function renderEffects(){let box=document.getElementById('statusEffects');if(!box||!E)return;box.innerHTML=Object.values(E.effects||{}).map(e=>`<span class="statusChip" style="--sc:${e.color}">${e.label} ${e.left}</span>`).join('');mob.classList.remove('fx-freeze','fx-burn','fx-poison','fx-stun','fx-bleed');let es=E.effects||{};if(es.freeze)mob.classList.add('fx-freeze');else if(es.burn)mob.classList.add('fx-burn');else if(es.poison)mob.classList.add('fx-poison');else if(es.stun)mob.classList.add('fx-stun');else if(es.bleed)mob.classList.add('fx-bleed')}
+function renderEffects(){let box=document.getElementById('statusEffects');if(!box||!E)return;box.innerHTML=Object.values(E.effects||{}).map(e=>`<span class="statusChip" style="--sc:${e.color}">${e.label} ${e.left}</span>`).join('');mob.classList.remove('fx-freeze','fx-burn','fx-poison','fx-stun','fx-bleed');let es=E.effects||{};mob.classList.toggle('rmAssassinPoison',assassinPoisons.has(es.poison));if(es.freeze)mob.classList.add('fx-freeze');else if(es.burn)mob.classList.add('fx-burn');else if(es.poison)mob.classList.add('fx-poison');else if(es.stun)mob.classList.add('fx-stun');else if(es.bleed)mob.classList.add('fx-bleed')}
 function skillCooldownSeconds(s,i=0){let lv=Math.max(1,Number(P?.skillLv?.[s]||1)),base=4+(Math.abs(hashSkill(s))%4)+Math.min(3,i);return Number(Math.max(2,base-(lv-1)*.18).toFixed(1))}
 function skillScaledDuration(s,fx){let lv=Math.max(1,Number(P?.skillLv?.[s]||1));return Number((fx.duration+(lv-1)*.10).toFixed(2))}
 function skillPowerMultiplier(s){let lv=Math.max(1,Number(P?.skillLv?.[s]||1));return 1+(lv-1)*.10}
 function skillManaCost(s,i=0){let fx=skillEffectFor(s),base=18+i*5+(Math.abs(hashSkill(s))%7);if(['stun','freeze','burn','shock'].includes(fx.type))base+=6;if((P?.skillLv?.[s]||1)>=5)base+=4;return Math.round(base)}
 function skillCooldownRemaining(s){P.skillCooldowns=P.skillCooldowns||{};return Math.max(0,(P.skillCooldowns[s]||0)-Date.now())}
-function castSkillFx(){let skills=equippedCombatSkills();if(!skills.length)return;P.skillCooldowns=P.skillCooldowns||{};let ready=skills.map((s,i)=>({s,i,cost:skillManaCost(s,i)})).filter(x=>skillCooldownRemaining(x.s)<=0&&P.mp>=x.cost);if(!ready.length){updateSkillHud();return}let pick=ready[Math.floor(Math.random()*ready.length)],s=pick.s,idx=pick.i,cost=pick.cost;P.mp-=cost;let cd=skillCooldownSeconds(s,idx);P.skillCooldowns[s]=Date.now()+cd*1000;let fx=skillEffectFor(s),color=fx.color,battle=document.querySelector('.battle');runner.style.setProperty('--fx',color);runner.classList.add('skill-cast');let aura=document.createElement('div');aura.className='skillAura';aura.style.setProperty('--fx',color);battle.appendChild(aura);let ring=document.createElement('div');ring.className='skillRing';ring.style.setProperty('--fx',color);battle.appendChild(ring);for(let i=0;i<10;i++){let p=document.createElement('div');p.className='skillParticle';p.style.setProperty('--fx',color);p.style.setProperty('--dx',(Math.random()*150-75)+'px');p.style.setProperty('--dy',(-25-Math.random()*115)+'px');battle.appendChild(p);setTimeout(()=>p.remove(),850)}floatText(s,color,25,35);attackVisual(s);applySkillEffect(s);updateSkillHud();setTimeout(()=>{runner.classList.remove('skill-cast');aura.remove();ring.remove()},760)}
+function castSkillFx(){let skills=equippedCombatSkills();if(!skills.length)return;P.skillCooldowns=P.skillCooldowns||{};let ready=skills.map((s,i)=>({s,i,cost:skillManaCost(s,i)})).filter(x=>skillCooldownRemaining(x.s)<=0&&P.mp>=x.cost);if(!ready.length){updateSkillHud();return}let pick=ready[Math.floor(Math.random()*ready.length)],s=pick.s,idx=pick.i,cost=pick.cost;P.mp-=cost;let cd=skillCooldownSeconds(s,idx);P.skillCooldowns[s]=Date.now()+cd*1000;let fx=skillEffectFor(s),color=fx.color,battle=document.querySelector('.battle');
+if (assassinVisualKind(s)) {
+  floatText(s,color,25,35);
+  attackVisual(s);
+  applySkillEffect(s);
+  updateSkillHud();
+  return;
+}
+runner.style.setProperty('--fx',color);runner.classList.add('skill-cast');let aura=document.createElement('div');aura.className='skillAura';aura.style.setProperty('--fx',color);battle.appendChild(aura);let ring=document.createElement('div');ring.className='skillRing';ring.style.setProperty('--fx',color);battle.appendChild(ring);for(let i=0;i<10;i++){let p=document.createElement('div');p.className='skillParticle';p.style.setProperty('--fx',color);p.style.setProperty('--dx',(Math.random()*150-75)+'px');p.style.setProperty('--dy',(-25-Math.random()*115)+'px');battle.appendChild(p);setTimeout(()=>p.remove(),850)}floatText(s,color,25,35);attackVisual(s);applySkillEffect(s);updateSkillHud();setTimeout(()=>{runner.classList.remove('skill-cast');aura.remove();ring.remove()},760)}
 function updateSkillHud(){if(!P||!document.getElementById('skillbar'))return;let sk=equippedCombatSkills(),icons=['🔥','⚡','❄️','💥','✨'];P.skillCooldowns=P.skillCooldowns||{};skillbar.innerHTML=sk.map((s,i)=>{let rem=skillCooldownRemaining(s),total=skillCooldownSeconds(s,i)*1000,pct=rem?Math.min(100,rem/total*100):0,cost=skillManaCost(s,i),noMana=P.mp<cost;return `<div class="skill ${rem?'cooling':noMana?'no-mana':'ready'}" title="${s} • MP ${cost} • Recarga ${skillCooldownSeconds(s,i)}s"><span class="skillIcon">${icons[i]||'✨'}</span><span class="cdShade" style="--cdp:${pct}%"></span>${rem?`<span class="cdNum">${(rem/1000).toFixed(1)}</span>`:''}<span class="mpCost">${cost}MP</span></div>`}).join('')}
 function showLevelUp(lv){uiSfx('level');let battle=document.querySelector('.battle');if(!battle)return;let wrap=document.createElement('div');wrap.className='levelUpFx';wrap.innerHTML=`<div class="levelUpBeam"></div><div class="levelUpFlash"></div><div class="levelUpRing"></div><div class="levelUpText">LEVEL UP!<small>Nv. ${lv}</small></div>`;for(let i=0;i<24;i++){let p=document.createElement('i');p.className='levelSpark';p.style.setProperty('--sx',(Math.random()*230-115)+'px');p.style.setProperty('--sy',(-50-Math.random()*260)+'px');p.style.animationDelay=(Math.random()*.25)+'s';wrap.appendChild(p)}battle.appendChild(wrap);setTimeout(()=>wrap.remove(),2200)}
 
