@@ -499,6 +499,46 @@ body.rmGuildBattleMode .battle .heroTitle{bottom:345px!important;top:auto!import
 }
 .rmAssassinFx .rmRangedShot.bolt { height:clamp(18px,4vw,28px); clip-path:polygon(0 60%,33% 12%,46% 46%,72% 8%,100% 38%,69% 27%,47% 85%,33% 37%); }
 .rmAssassinFx .rmRangedShot.shard { height:clamp(18px,4vw,26px); clip-path:polygon(0 49%,58% 12%,100% 44%,65% 86%); }
+.rmAssassinFx .rmSkillSignature {
+  left:var(--signature-x);top:var(--signature-y);
+  width:clamp(38px,9vw,72px);aspect-ratio:1;display:grid;place-items:center;
+  font:800 clamp(23px,5.7vw,43px)/1 system-ui;
+  color:var(--signature-color);text-shadow:0 0 9px currentColor;
+  animation:rmSkillFlare 330ms ease-out var(--signature-delay) forwards;
+}
+.rmSkillSignature.seal{border:1px solid currentColor;border-radius:25%;animation-name:rmSkillSeal}
+.rmSkillSignature.shatter{background:conic-gradient(from 20deg,transparent,currentColor,transparent 22%,currentColor,transparent 56%,currentColor,transparent 83%);clip-path:polygon(50% 0,62% 31%,100% 18%,80% 58%,100% 83%,61% 72%,50% 100%,35% 71%,0 85%,24% 53%,0 18%,37% 30%);animation-name:rmSkillShatter}
+.rmSkillSignature.spiral{border:2px dotted currentColor;border-radius:50%;animation-name:rmSkillSpiral}
+.rmSkillSignature.fall{animation-name:rmSkillFall}
+.rmSkillSignature.pulse{border:1px solid currentColor;border-radius:50%;animation-name:rmSkillPulse}
+@keyframes rmSkillFlare{0%{transform:translate(-50%,-50%) scale(.35,1.4);opacity:.7}30%{transform:translate(-50%,-50%) scale(1);opacity:.95}100%{transform:translate(-50%,-50%) scale(1.6,.3);opacity:0}}
+@keyframes rmSkillSeal{0%{transform:translate(-50%,-50%) scale(1.5) rotate(-35deg);opacity:.25}40%{transform:translate(-50%,-50%) scale(.84);opacity:1}100%{transform:translate(-50%,-50%) scale(.96);opacity:0}}
+@keyframes rmSkillShatter{0%{transform:translate(-50%,-50%) scale(.25);opacity:.8}24%{opacity:.85}100%{transform:translate(-50%,-50%) scale(1.45) rotate(26deg);opacity:0}}
+@keyframes rmSkillSpiral{0%{transform:translate(-50%,-50%) scale(.5) rotate(-85deg);opacity:.4}40%{opacity:1}100%{transform:translate(-50%,-50%) scale(1.25) rotate(85deg);opacity:0}}
+@keyframes rmSkillFall{0%{transform:translate(-50%,calc(-50% - 35px)) scale(.6);opacity:.2}35%{transform:translate(-50%,-50%) scale(1);opacity:1}100%{transform:translate(-50%,-50%) scale(1.3,.7);opacity:0}}
+@keyframes rmSkillPulse{0%{transform:translate(-50%,-50%) scale(.35);opacity:.95}100%{transform:translate(-50%,-50%) scale(1.6);opacity:0}}
+.rmAssassinFx .rmRangedShot:is(.cleave,.axe,.fang,.hook,.lance,.fissure,.wave,.crest,.wall,.vortex,.mist,.dash){
+  width:clamp(32px,9vw,77px);height:clamp(18px,5vw,42px);
+  filter:none;
+}
+.rmRangedShot.cleave{clip-path:polygon(0 88%,35% 29%,72% 7%,100% 12%,78% 36%,48% 47%,19% 80%)}
+.rmRangedShot.axe{clip-path:polygon(0 44%,60% 44%,60% 5%,88% 1%,100% 49%,90% 97%,61% 94%,60% 57%,0 57%)}
+.rmRangedShot.fang{clip-path:polygon(0 8%,100% 46%,37% 100%,50% 49%)}
+.rmRangedShot.hook{clip-path:polygon(0 42%,76% 10%,100% 33%,87% 75%,70% 95%,62% 74%,78% 44%,67% 35%,0 55%)}
+.rmRangedShot.lance{clip-path:polygon(0 43%,72% 43%,67% 12%,100% 50%,67% 88%,72% 57%,0 57%)}
+.rmRangedShot.fissure{clip-path:polygon(0 70%,28% 12%,50% 63%,73% 23%,100% 53%,73% 49%,49% 88%,27% 37%)}
+.rmRangedShot.wave{clip-path:ellipse(50% 25% at 50% 50%)}
+.rmRangedShot.crest{clip-path:polygon(50% 0,97% 24%,91% 65%,50% 100%,9% 65%,3% 24%)}
+.rmRangedShot.wall{clip-path:polygon(0 39%,20% 39%,20% 7%,40% 7%,40% 39%,60% 39%,60% 7%,80% 7%,80% 39%,100% 39%,100% 90%,0 90%)}
+.rmRangedShot.vortex{clip-path:circle(45%);background:conic-gradient(transparent,var(--ranged-color),transparent,var(--ranged-color),transparent)}
+.rmRangedShot.mist{clip-path:none;background:radial-gradient(ellipse,var(--ranged-color),transparent 70%)}
+.rmRangedShot.dash{clip-path:polygon(0 14%,100% 45%,65% 57%,84% 69%,0 94%,39% 56%)}
+.rmAssassinFx .rmRangedImpact:is(.wall,.crest){border-radius:15%;border-width:3px}
+.rmAssassinFx .rmRangedImpact:is(.axe,.cleave,.lance,.fang){border-radius:8% 60% 8% 40%;border-width:3px}
+.rmAssassinFx .rmRangedImpact:is(.mist,.vortex,.wave){background:radial-gradient(ellipse,var(--ranged-color),transparent 71%)}
+@media (prefers-reduced-motion: reduce){
+ .rmAssassinFx .rmSkillSignature{animation:rmAssassinFade 175ms ease-out var(--signature-delay) forwards;transform:translate(-50%,-50%)}
+}
 .rmAssassinFx .rmRangedShot.rain {
   animation-name:rmRangedFall;height:clamp(14px,3vw,24px);
 }
@@ -2383,7 +2423,7 @@ body.login-mode{background:#030914}
 <script src="/api/test-supabase-config"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2">
 </script>
 <script>
-const GAME_BUILD='2026-12-01-preview-character-identifiers';
+const GAME_BUILD='2026-12-01-preview-skill-visual-signatures';
 const classes={Guerreiro:{icon:'🧔',hp:150,mp:65,atk:14,def:12,agi:5,int:3,evo:['Guerreiro','Cavaleiro','Templário','Paladino Real','Guardião Celestial'],skills:['Golpe Pesado','Corte Duplo','Provocar','Investida','Postura de Ferro']},Arqueiro:{icon:'🧝',hp:105,mp:90,atk:17,def:6,agi:13,int:5,evo:['Arqueiro','Caçador','Atirador','Sentinela','Olho Divino'],skills:['Tiro Preciso','Rajada','Flecha Venenosa','Disparo Rápido','Armadilha']},Mago:{icon:'🧙',hp:85,mp:160,atk:20,def:4,agi:6,int:16,evo:['Mago','Feiticeiro','Arquimago','Sábio Arcano','Mestre Astral'],skills:['Bola de Fogo','Raio Arcano','Gelo','Explosão','Escudo Mágico']},Assassino:{icon:'🥷',hp:100,mp:100,atk:19,def:5,agi:17,int:4,evo:['Assassino','Ladino','Executor','Ceifador','Sombra Eterna'],skills:['Corte Sombrio','Veneno','Ataque Duplo','Evasão','Emboscada']}};
 const classBranches={
  Guerreiro:[
@@ -3402,9 +3442,131 @@ const rangedBasicVisuals = {
   Mago: ['orb','#bfb0ff',1,390]
 };
 
+// Per-skill visual signatures, kept separate from damage and status definitions.
+const skillVisualSignatures = {
+  Guerreiro: new Map([
+    ["Golpe Pesado",["◆","shatter"]],
+    ["Corte Duplo",["✕","flare"]],
+    ["Provocar",["‼","pulse"]],
+    ["Investida",["➤","flare"]],
+    ["Postura de Ferro",["⬟","seal"]],
+    ["Golpe de Escudo",["⬢","seal",["shield","#89c6ff",1,320]]],
+    ["Guarda Real",["♜","seal",["crest","#b9d7ff",1,400]]],
+    ["Provocação em Massa",["≋","pulse",["wave","#ffbb70",3,300]]],
+    ["Muralha de Aço",["▥","shatter",["wall","#b6d5ec",1,400]]],
+    ["Corte do Guardião",["⟋","flare",["cleave","#c9ddff",1,390]]],
+    ["Escudo Imperial",["♔","seal",["shield","#ffe186",2,450]]],
+    ["Fortaleza Real",["♖","seal",["wall","#f7ca85",2,420]]],
+    ["Desafio do Rei",["♚","pulse",["crest","#e6adfc",1,430]]],
+    ["Barreira Sagrada",["✛","seal",["wall","#fff29f",1,460]]],
+    ["Julgamento do Guardião",["⚖","fall",["lance","#e6ffff",1,440]]],
+    ["Fúria Carmesim",["✸","spiral",["wave","#ff5e70",2,340]]],
+    ["Machado Brutal",["◢","shatter",["axe","#ff9664",1,460]]],
+    ["Sede de Sangue",["♦","pulse",["fang","#b91947",2,380]]],
+    ["Ruptura",["⌁","shatter",["fissure","#cda58b",1,410]]],
+    ["Execução",["▼","fall",["cleave","#fb945e",1,500]]],
+    ["Frenesi de Sangue",["✷","spiral",["cleave","#ff365c",3,270]]],
+    ["Ruptura Carmesim",["ϟ","shatter",["fissure","#ff3b51",2,410]]],
+    ["Fúria Incontrolável",["☄","pulse",["vortex","#ff814d",3,315]]],
+    ["Carnificina",["⨯","flare",["axe","#ec4c69",3,350]]],
+    ["Golpe do Carrasco",["⌄","fall",["axe","#ffd086",1,510]]]
+  ]),
+  Assassino: new Map([
+    ["Corte Sombrio",["◒","spiral"]],
+    ["Veneno",["☠","pulse"]],
+    ["Ataque Duplo",["⤫","flare"]],
+    ["Evasão",["◌","spiral"]],
+    ["Emboscada",["◈","shatter"]],
+    ["Golpe Furtivo",["›","flare",["fang","#e2b8ff",1,275]]],
+    ["Hemorragia",["♦","fall",["needle","#fd5979",2,375]]],
+    ["Passo Sombrio",["⋯","spiral",["dash","#aa78ff",1,310]]],
+    ["Dança de Lâminas",["✷","spiral",["cleave","#cd7aff",3,300]]],
+    ["Execução Sombria",["▼","fall",["cleave","#7f53cf",1,490]]],
+    ["Lâmina das Sombras",["◐","flare",["cleave","#c5a2ff",1,415]]],
+    ["Hemorragia Profunda",["⬥","shatter",["fang","#f95174",3,365]]],
+    ["Passo Fantasma",["◌","spiral",["mist","#d4caff",2,295]]],
+    ["Mil Cortes",["╳","shatter",["needle","#dcb4ff",3,245]]],
+    ["Execução Noturna",["☾","fall",["axe","#8b79e9",1,510]]],
+    ["Lâmina Venenosa",["⟋","flare",["fang","#a4f878",1,370]]],
+    ["Roubar Defesa",["⌟","shatter",["hook","#e1aaff",1,365]]],
+    ["Bomba de Fumaça",["☁","pulse",["mist","#b7a9c8",1,410]]],
+    ["Ataque Oportunista",["⟡","flare",["needle","#ffda9b",1,290]]],
+    ["Mãos Rápidas",["≡","flare",["dash","#ffe6ae",3,225]]],
+    ["Veneno Fantasma",["☠","spiral",["mist","#adff93",2,390]]],
+    ["Roubo de Armadura",["⬡","shatter",["hook","#88bcf5",2,385]]],
+    ["Névoa Tóxica",["≋","pulse",["mist","#89b754",3,420]]],
+    ["Golpe Oportunista",["⌖","flare",["fang","#fff0b8",2,310]]],
+    ["Assalto Fantasma",["◬","spiral",["dash","#b6affd",3,290]]]
+  ]),
+  Arqueiro: new Map([
+    ["Tiro Preciso",["⌖","seal"]],
+    ["Rajada",["≋","flare"]],
+    ["Flecha Venenosa",["☠","pulse"]],
+    ["Disparo Rápido",["»","flare"]],
+    ["Armadilha",["⌗","seal"]],
+    ["Flecha Perfurante",["⇥","shatter"]],
+    ["Chuva de Flechas",["⋮","fall"]],
+    ["Veneno Mortal",["☣","pulse"]],
+    ["Armadilha Congelante",["❄","seal"]],
+    ["Olho de Águia",["◉","seal"]],
+    ["Flecha Selvagem",["➶","spiral"]],
+    ["Armadilha Bestial",["⌃","shatter"]],
+    ["Veneno Profundo",["♨","fall"]],
+    ["Rajada do Caçador",["≡","flare"]],
+    ["Predador Supremo",["◬","shatter"]],
+    ["Tiro Letal",["⬥","flare"]],
+    ["Mira Perfeita",["⊕","seal"]],
+    ["Rajada Crítica",["✹","shatter"]],
+    ["Quebra-Armadura",["⨯","shatter"]],
+    ["Disparo Explosivo",["✷","pulse"]],
+    ["Tiro Perfurante",["↦","flare"]],
+    ["Marca Fatal",["⦿","seal"]],
+    ["Disparo de Longo Alcance",["⟶","flare"]],
+    ["Quebra de Armadura",["◩","shatter"]],
+    ["Bala do Destino",["✧","spiral"]]
+  ]),
+  Mago: new Map([
+    ["Bola de Fogo",["♨","pulse"]],
+    ["Raio Arcano",["ϟ","shatter"]],
+    ["Gelo",["❄","shatter"]],
+    ["Explosão",["✷","pulse"]],
+    ["Escudo Mágico",["⬡","seal"]],
+    ["Meteoro",["☄","fall"]],
+    ["Tempestade Arcana",["◎","spiral"]],
+    ["Nevasca",["❅","fall"]],
+    ["Relâmpago Supremo",["↯","flare"]],
+    ["Amplificação Mágica",["⟐","seal"]],
+    ["Meteoro Arcano",["☄","spiral"]],
+    ["Zero Absoluto",["✲","seal"]],
+    ["Tempestade de Raios",["ϟ","fall"]],
+    ["Colapso Mágico",["⊗","shatter"]],
+    ["Cataclismo Elemental",["✸","fall"]],
+    ["Fúria Elemental",["✵","spiral"]],
+    ["Prisão de Gelo",["▥","seal"]],
+    ["Tempestade Flamejante",["♨","spiral"]],
+    ["Ruptura Terrestre",["⌁","shatter"]],
+    ["Convergência Elemental",["✶","spiral"]],
+    ["Luz Sagrada",["✛","flare"]],
+    ["Cura Maior",["✚","pulse"]],
+    ["Cura em Grupo",["✜","pulse"]],
+    ["Bênção do Grupo",["✧","seal"]],
+    ["Maldição Sagrada",["◈","spiral"]],
+    ["Chama Purificadora",["♨","flare"]],
+    ["Sentença Divina",["⚖","fall"]],
+    ["Marca do Inquisidor",["⦿","seal"]],
+    ["Lança Sagrada",["↑","flare"]],
+    ["Julgamento Celestial",["☼","fall"]],
+    ["Cura Divina",["✙","pulse"]],
+    ["Santuário",["◉","seal"]],
+    ["Bênção Suprema",["♔","spiral"]],
+    ["Purificação",["✦","shatter"]],
+    ["Luz Celestial",["☀","flare"]]
+  ])
+};
+
 function combatVisualKind(name, cls=P?.cls) {
   const visuals = cls === 'Assassino' ? assassinVisuals : cls === 'Guerreiro' ? warriorVisuals : null;
-  if (visuals) return visuals.get(name || '');
+  if (visuals) return visuals.get(name || '')||(skillVisualSignatures[cls]?.get(name)?.[2]?'rangedSkill':undefined);
   if (name ? rangedCombatVisuals[cls]?.has(name) : rangedBasicVisuals[cls]) {
     return name ? 'rangedSkill' : 'basic rangedBasic';
   }
@@ -3425,18 +3587,20 @@ function combatSpriteBounds(actor) {
   return {sprite,body:bounds};
 }
 
-function renderPlayerCombatVisual(field,actor,target,skillName=''){
-  const kind=combatVisualKind(skillName);
-  if(kind)return renderClassCombatEffect(field,actor,target,kind,skillName);
+function renderPlayerCombatVisual(field,actor,target,skillName='',cls=P?.cls){
+  const signature=skillVisualSignatures[cls]?.get(skillName);
+  const profile=signature?.[2]||(skillName?rangedCombatVisuals[cls]?.get(skillName):rangedBasicVisuals[cls]);
+  const kind=combatVisualKind(skillName,cls);
+  if(kind)return renderClassCombatEffect(field,actor,target,kind,skillName,profile,signature);
   const fx=skillName?skillEffectFor(skillName):null;
   const type=fx?.type;
   const shape=type==='buff'?'shield':type==='groupBuff'?'bless':
-    type==='heal'||type==='groupHeal'?'heal':P?.cls==='Arqueiro'?'arrow':P?.cls==='Mago'?'orb':'shard';
+    type==='heal'||type==='groupHeal'?'heal':cls==='Arqueiro'?'arrow':cls==='Mago'?'orb':'shard';
   return renderClassCombatEffect(field,actor,target,skillName?'rangedSkill':'basic rangedBasic',
     skillName,[shape,fx?.color||'#ffd98c',1,390]);
 }
 
-function renderClassCombatEffect(battle, attacker, target, kind, skillName = '', profile) {
+function renderClassCombatEffect(battle, attacker, target, kind, skillName = '', profile, signature) {
   if (!battle || !attacker || !target || document.hidden) return;
   const field = battle.getBoundingClientRect();
   const {sprite,body} = combatSpriteBounds(attacker);
@@ -3462,20 +3626,33 @@ function renderClassCombatEffect(battle, attacker, target, kind, skillName = '',
   }
   effect.style.setProperty('--angle', Math.atan2(dy, dx) + 'rad');
 
-  function add(className, values = {}) {
+  function add(className, values = {}, symbol = '') {
     const node = document.createElement('span');
     node.className = className;
+    if(symbol)node.textContent=symbol;
     for (const [name, value] of Object.entries(values)) node.style.setProperty('--' + name, value);
     effect.appendChild(node);
   }
 
+  const skillEffect=skillName?skillEffectFor(skillName):null;
+  if(signature){
+    const [symbol, style]=signature;
+    const self=['heal','groupHeal','buff','groupBuff'].includes(skillEffect?.type);
+    add('rmSkillSignature '+style,{
+      'signature-x':(self?startX:endX)+'px',
+      'signature-y':(self?startY:endY)+'px',
+      'signature-color':profile?.[1]||skillEffect?.color||'#deaffe',
+      'signature-delay':self?'0ms':kind==='double'?'595ms':'var(--travel)'
+    },symbol);
+  }
+
   if (kind === 'rangedSkill' || kind === 'basic rangedBasic') {
     const [shape, color, count, duration] = profile || (skillName ? rangedCombatVisuals[P.cls].get(skillName) : rangedBasicVisuals[P.cls]);
-    const effectType = skillName ? skillEffectFor(skillName) : null;
+    const effectType = skillEffect;
     effect.style.setProperty('--ranged-color', color);
     effect.style.setProperty('--impact-color', effectType?.color || color);
     effect.style.setProperty('--travel', duration + 'ms');
-    if (shape === 'heal' || shape === 'shield' || shape === 'bless') {
+    if (['heal','shield','bless'].includes(shape)) {
       const recipients = [body];
       if (effectType?.type === 'groupHeal' && battle.closest('#coopArena')) {
         for (const player of coopArenaStates || []) {
@@ -4401,21 +4578,8 @@ async function openAdminTraining(){
 
   function cast(root,name){
    if(!hasTrainingAccess()){closeAdminTraining();return;}
-   let kind=combatVisualKind(name,root);
    const fx=name?skillEffectFor(name):null;
-   let profile=rangedCombatVisuals[root]?.get(name)||(!name&&rangedBasicVisuals[root]);
-   if(!kind){
-    if(fx.type==='buff'&&root==='Guerreiro')kind='warriorGuard';
-    else if(fx.type==='buff'&&root==='Assassino')kind='evade';
-    else if(root==='Guerreiro')kind='warriorHeavy';
-    else{
-     kind='rangedSkill';
-     const shape=fx.type==='buff'?'shield':fx.type==='groupBuff'?'bless':
-      ['heal','groupHeal'].includes(fx.type)?'heal':fx.type==='poison'?'orb':'shard';
-     profile=[shape,fx.color,1,390];
-    }
-   }
-   renderClassCombatEffect(field,hero,target,kind,name,profile);
+   renderPlayerCombatVisual(field,hero,target,name,root);
    playAttackSound(name,root);
    status.textContent=name?(name+' · '+fx.label):'Ataque básico';
    if(!fx||['heal','holy','groupHeal','buff','groupBuff'].includes(fx.type))return;
