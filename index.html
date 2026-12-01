@@ -269,8 +269,8 @@ body.rmGuildBattleMode .battle .heroTitle{bottom:345px!important;top:auto!import
   position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:8;
   --blade:clamp(72px, 14vw, 120px); --travel:500ms;
 }
-.rmAssassinFx.shadow { --blade:clamp(94px, 17vw, 154px); --travel:420ms; }
-.rmAssassinFx.poison { --blade:clamp(54px, 11vw, 90px); --travel:360ms; }
+.rmAssassinFx.shadow { --blade:clamp(94px, 17vw, 154px); }
+.rmAssassinFx.poison { --blade:clamp(54px, 11vw, 90px); }
 .rmAssassinFx > span {
   position:absolute; display:block; opacity:0;
   left:var(--end-x); top:var(--end-y);
@@ -320,6 +320,15 @@ body.rmGuildBattleMode .battle .heroTitle{bottom:345px!important;top:auto!import
   box-shadow:0 3px 10px -4px var(--color);
   animation:rmAssassinStrike 360ms ease-out var(--delay) forwards;
 }
+.rmAssassinFx .rmAssassinFlyingStrike {
+  left:var(--start-x); top:var(--start-y);
+  animation:rmAssassinCrossTravel var(--travel) linear var(--delay) forwards;
+}
+@keyframes rmAssassinCrossTravel {
+  0% { transform:translate(-50%,-50%) rotate(var(--tilt)); opacity:.8; }
+  22%, 88% { opacity:1; }
+  100% { transform:translate(calc(var(--dx) - 50%),calc(var(--dy) - 50%)) rotate(var(--tilt)); opacity:0; }
+}
 @keyframes rmAssassinStrike {
   0% { transform:translate(-50%,-50%) rotate(var(--tilt)) scaleX(.15); opacity:.8; }
   38% { transform:translate(-50%,-50%) rotate(var(--tilt)) scaleX(1); opacity:1; }
@@ -341,6 +350,15 @@ body.rmGuildBattleMode .battle .heroTitle{bottom:345px!important;top:auto!import
   filter:brightness(.2) saturate(.3) drop-shadow(0 0 7px #a543ff);
   animation:rmAssassinGhost 590ms ease-out var(--delay,0ms) forwards;
 }
+.rmAssassinFx.ambush .rmAssassinGhost {
+  animation:rmAssassinAmbush 800ms ease-out forwards;
+}
+@keyframes rmAssassinAmbush {
+  0% { left:var(--start-x); top:var(--start-y); transform:translate(-50%,-50%) scale(.48); opacity:.55; }
+  32% { opacity:.12; }
+  62.5% { left:var(--ghost-x); top:var(--ghost-y); transform:translate(-50%,-50%) scale(1); opacity:.85; }
+  100% { left:var(--ghost-x); top:var(--ghost-y); transform:translate(-50%,-50%) scale(1.03); opacity:0; }
+}
 @keyframes rmAssassinGhost {
   0% { transform:translate(-50%,-50%) scale(.88); opacity:0; }
   25%, 50% { opacity:.8; }
@@ -357,6 +375,28 @@ body.rmGuildBattleMode .battle .heroTitle{bottom:345px!important;top:auto!import
     radial-gradient(ellipse at 50% 68%,#173e26bb,transparent 67%);
   animation:rmAssassinToxin 1.25s ease-in-out infinite alternate;
 }
+.rmMobCondition-stun, .rmMobCondition-bleed { position:absolute; pointer-events:none; z-index:2; }
+.rmMobCondition-stun {
+  left:50%; top:1%; white-space:nowrap; color:#ffea81;
+  font-size:clamp(13px, 2.8vw, 23px); text-shadow:0 0 7px #f9a636;
+  animation:rmMobStunOrbit .95s ease-in-out infinite alternate;
+}
+@keyframes rmMobStunOrbit {
+  from { transform:translate(-61%,-55%) rotate(-12deg); }
+  to { transform:translate(-39%,-78%) rotate(12deg); }
+}
+.rmMobCondition-bleed {
+  inset:32% 18% 9%;
+  background:
+    radial-gradient(circle at 25% 45%,#ff3b64 0 2px,transparent 5px),
+    radial-gradient(circle at 63% 41%,#d91840 0 3px,transparent 6px),
+    radial-gradient(circle at 48% 73%,#ee264f 0 2px,transparent 5px);
+  animation:rmMobBleedFall .85s ease-in infinite;
+}
+@keyframes rmMobBleedFall {
+  from { transform:translateY(-7px); opacity:.9; }
+  to { transform:translateY(16px); opacity:0; }
+}
 @keyframes rmAssassinToxin {
   from { opacity:.46; transform:translateY(5px); }
   to { opacity:.9; transform:translateY(-9px); }
@@ -366,6 +406,8 @@ body.rmGuildBattleMode .battle .heroTitle{bottom:345px!important;top:auto!import
   .rmAssassinParticle, .rmAssassinFx .rmAssassinGhost { display:none; }
   .rmAssassinFx .rmAssassinImpact { animation:rmAssassinFade 175ms ease-out forwards; transform:translate(-50%,-50%); }
   .mob.rmAssassinPoison::before { animation:none; opacity:.63; }
+  .rmMobCondition-stun { animation:none; transform:translate(-50%,-55%); }
+  .rmMobCondition-bleed { animation:none; }
   @keyframes rmAssassinFade { from { opacity:.65; } to { opacity:0; } }
 }
 
@@ -2913,7 +2955,6 @@ const assassinVisuals = new Map([
   ['', 'basic'], ['Corte Sombrio', 'shadow'], ['Ataque Duplo', 'double'],
   ['Emboscada', 'ambush'], ['Veneno', 'poison'], ['Evasão', 'evade']
 ]);
-const assassinPoisons = new WeakSet();
 
 function assassinVisualKind(name) {
   return P?.cls === 'Assassino' ? assassinVisuals.get(name || '') : undefined;
@@ -2929,10 +2970,13 @@ function renderAssassinAttack(battle, attacker, target, kind) {
   const borderX = field.left + battle.clientLeft;
   const borderY = field.top + battle.clientTop;
   const direction = enemy.left + enemy.width / 2 >= hero.left + hero.width / 2 ? 1 : -1;
-  const startX = hero.left - borderX + hero.width * (.5 + .23 * direction);
-  const startY = hero.top - borderY + hero.height * .53;
+  const sprite = attacker.querySelector('.subclassArt, .assassinArt, .coopAvatar img') || attacker.querySelector('.coopAvatar');
+  const art = sprite?.getBoundingClientRect();
+  const body = art?.width && art.height ? art : hero;
+  const startX = body.left - borderX + body.width * .5;
+  const startY = body.top - borderY + body.height * .65;
   const endX = enemy.left - borderX + enemy.width * .5;
-  const endY = enemy.top - borderY + enemy.height * .52;
+  const endY = enemy.top - borderY + enemy.height * .63;
   const dx = endX - startX;
   const dy = endY - startY;
 
@@ -2953,13 +2997,16 @@ function renderAssassinAttack(battle, attacker, target, kind) {
   }
 
   if (kind === 'double' || kind === 'ambush') {
-    const first = { tilt: '-41deg', delay: kind === 'double' ? '70ms' : '220ms', color: '#e09aff' };
-    add('rmAssassinStrike', first);
-    add('rmAssassinImpact', first);
+    const first = { tilt: '-41deg', delay: '0ms', color: '#e09aff' };
     if (kind === 'double') {
-      const second = { tilt: '41deg', delay: '225ms', color: '#a971ff' };
-      add('rmAssassinStrike', second);
-      add('rmAssassinImpact', second);
+      for (const cut of [first, { tilt: '41deg', delay: '95ms', color: '#a971ff' }]) {
+        add('rmAssassinStrike rmAssassinFlyingStrike', cut);
+        add('rmAssassinImpact', { ...cut, delay: 'calc(var(--travel) + ' + cut.delay + ')' });
+      }
+    } else {
+      const strike = { ...first, delay: 'var(--travel)' };
+      add('rmAssassinStrike', strike);
+      add('rmAssassinImpact', strike);
     }
   } else if (kind !== 'evade') {
     if (kind === 'basic' || kind === 'shadow') add('rmAssassinTrail');
@@ -2977,8 +3024,6 @@ function renderAssassinAttack(battle, attacker, target, kind) {
   }
 
   if (kind === 'ambush' || kind === 'evade') {
-    const sprite = attacker.querySelector('.subclassArt, .assassinArt, .coopAvatar img') || attacker.querySelector('.coopAvatar');
-    const art = sprite?.getBoundingClientRect();
     const width = Math.min(art?.width || hero.width, 152);
     const height = Math.min(art?.height || hero.height, 170);
     const portrait = sprite?.src ? 'url(' + JSON.stringify(sprite.src) + ')' :
@@ -2991,14 +3036,14 @@ function renderAssassinAttack(battle, attacker, target, kind) {
       const behind = endX + enemy.width * .36 * direction;
       add('rmAssassinGhost', {
         ...ghost, 'ghost-x': Math.max(width / 3, Math.min(field.width - width / 3, behind)) + 'px',
-        'ghost-y': (enemy.bottom - borderY - height * .5) + 'px', drift: -20 * direction + 'px'
+        'ghost-y': (enemy.bottom - borderY - height * .5) + 'px'
       });
     } else {
-      const heroX = hero.left - borderX + hero.width / 2;
-      const heroY = (art?.bottom || hero.bottom) - borderY - height * .5;
+      const heroX = startX;
+      const heroY = startY;
       for (const offset of [-1, 1]) {
         add('rmAssassinGhost', {
-          ...ghost, 'ghost-x': heroX + offset * 14 + 'px', 'ghost-y': heroY + 'px',
+          ...ghost, 'ghost-x': heroX + 'px', 'ghost-y': heroY + 'px',
           delay: offset === 1 ? '65ms' : '0ms', drift: offset * 36 + 'px'
         });
       }
@@ -3008,7 +3053,7 @@ function renderAssassinAttack(battle, attacker, target, kind) {
   const selector = kind === 'basic' ? '.rmAssassinFx.basic' : '.rmAssassinFx:not(.basic)';
   battle.querySelector(':scope > ' + selector)?.remove();
   battle.appendChild(effect);
-  setTimeout(() => effect.remove(), kind === 'basic' ? 900 : kind === 'shadow' ? 825 : 760);
+  setTimeout(() => effect.remove(), kind === 'evade' ? 680 : 960);
 }
 
 function attackVisual(skillName){playAttackSound(skillName);let battle=document.querySelector('.battle');if(!battle||!P)return;
@@ -3039,7 +3084,7 @@ function markCombatAttack(){lastCombatAttackAt=Date.now()}
 function startCombatHeartbeat(){if(combatHeartbeat)return;combatHeartbeat=setInterval(()=>{if(!P||!E)return;clearStaleBattleLocks();if(onlineArenaActuallyOpen())return;if(Date.now()-lastCombatAttackAt>2200){try{tick()}catch(e){console.error('Combat heartbeat:',e)}}},1200)}
 startCombatHeartbeat();
 let lastHpRegenAt=0;function triggerEquipmentHpRegen(S){let regen=Math.max(0,Number(S?.hpRegen||0)),now=Date.now();if(!regen||P.hp<=0||P.hp>=S.hp||now-lastHpRegenAt<5000)return 0;let healed=Math.min(regen,Math.max(0,S.hp-P.hp));if(healed<=0)return 0;P.hp+=healed;lastHpRegenAt=now;floatText('❤️ +'+healed,'#62ff9b',27,37);return healed}
-function tick(){if(deathRespawnActive||!P||!E)return;if(D?.guild&&E?.guildDungeon){guildBossStrike();return;}let regenS;try{regenS=calcStats()}catch(e){console.error('Stats combat:',e);regenS={hpRegen:0,mpRegen:0}}if(P.hp>0){let maxS=calcStats(),manaPotion=P.buff?.manaBuff?Math.max(2,Math.round(maxS.mp*.025)):0;P.mp=Math.min(maxS.mp,P.mp+Number(regenS.mpRegen||0)+manaPotion);}if(coopDungeonViewing&&E?.coop){let id=coopDungeonViewing,life=getOnlineLife('dungeon',id);if(life.deadUntil>Date.now()){P.hp=0;update();return}let S=calcStats(),isCrit=Math.random()*100<S.crit,dmg=adminInstaKill&&isAdmin?100000000:Math.max(1,Math.round(S.atk*(.85+Math.random()*.35)*(isCrit?S.critDmg/100:1)));attackVisual();floatText((isCrit?'CRIT! ':'')+'-'+dmg,isCrit?'#ff9f43':'#ffd45d',72,42);if(!coopAttackLocked)attackCoopDungeon(id,true,dmg);onlineBossStrike('dungeon',id,Number((enemyName.textContent.match(/Fase (\d+)/)||[])[1])||1,E.atk||10,Math.max(0,dungeonBosses.findIndex(b=>b.name===E.name)));P.hp=Math.max(0,Math.round(life.hp));P.mp=Math.max(0,Math.round(life.mp));update();return}try{processEffects();processPlayerDebuffs()}catch(e){console.error('Effects combat:',e);E.effects={}}if(E.hp<=0){win();return}if(resolveEnemyCast()){update();return}if(Date.now()>=enemyNextCastAt&&Math.random()<enemySpecialChance()){startEnemyCast();update();return}if(playerDebuffs.stun){floatText('ATORDOADO!','#ffe56b',26,31);update();return}if(playerDebuffs.freeze&&Math.random()<.55){floatText('CONGELADO!','#7ee7ff',26,31);update();return}if(P.autoSkills!==false&&Math.random()<.42){try{castSkillFx()}catch(e){console.error('Skill combat:',e)}}if(E.hp<=0){win();return}let S=calcStats(),isCrit=Math.random()*100<S.crit,armorMult=E.effects.armorBreak?1.28:1;let dmg=adminInstaKill&&isAdmin?Math.max(1,E.hp):Math.max(1,Math.round((S.atk*(P.buff.atk?1.3:1))*armorMult*(.8+Math.random()*.4)*(isCrit?S.critDmg/100:1))*(1-Math.max(0,Math.min(.65,E.def||0))));markCombatAttack();attackVisual();E.hp-=dmg;floatText((isCrit?'CRIT! ':'')+'-'+dmg,isCrit?'#ff9f43':'#ffd45d',72,42);triggerEquipmentHpRegen(S);let pd=petCombatDamage();if(pd&&E.hp>0){pd=Math.max(1,Math.round(pd*(1-Math.max(0,Math.min(.65,E.def||0)))));petAttackVisual();E.hp-=pd;floatText('🐾 -'+pd,'#8be9fd',62,48)}P.mp=Math.min(P.mpMax,P.mp+2);if(E.hp<=0){win();return}if(E.effects.stun){floatText('ATORDOADO!','#ffe56b',70,31);update();return}if(Math.random()*100<S.dodge){floatText('ESQUIVA!','#8be9fd',26,42);update();return}let slow=E.effects.freeze?.slow||E.effects.slow?.slow||0;if(slow&&Math.random()<slow){floatText('LENTO','#7ee7ff',70,31);update();return}let rawDef=S.def*(P.buff.def?1.35:1),defFactor=E.boss?1.20:.92,mit=rawDef/(rawDef+Math.max(22,E.atk*defFactor)),mitCap=E.boss?.86:.92;mit=Math.min(mitCap,mit);let normalHitCap=S.hp*(E.boss?.032:.018),ed=adminGodMode&&isAdmin?0:Math.max(1,Math.min(Math.round(normalHitCap),Math.round(E.atk*(1-mit)*(.78+Math.random()*.16))));P.hp-=ed;floatText('-'+ed,'#ff657a',26,42);if(P.hp<=0)die();update()}
+function tick(){if(deathRespawnActive||!P||!E)return;if(D?.guild&&E?.guildDungeon){guildBossStrike();return;}let regenS;try{regenS=calcStats()}catch(e){console.error('Stats combat:',e);regenS={hpRegen:0,mpRegen:0}}if(P.hp>0){let maxS=calcStats(),manaPotion=P.buff?.manaBuff?Math.max(2,Math.round(maxS.mp*.025)):0;P.mp=Math.min(maxS.mp,P.mp+Number(regenS.mpRegen||0)+manaPotion);}if(coopDungeonViewing&&E?.coop){let id=coopDungeonViewing,life=getOnlineLife('dungeon',id);if(life.deadUntil>Date.now()){P.hp=0;update();return}let S=calcStats(),isCrit=Math.random()*100<S.crit,dmg=adminInstaKill&&isAdmin?100000000:Math.max(1,Math.round(S.atk*(.85+Math.random()*.35)*(isCrit?S.critDmg/100:1)));attackVisual();floatText((isCrit?'CRIT! ':'')+'-'+dmg,isCrit?'#ff9f43':'#ffd45d',72,42);if(!coopAttackLocked)attackCoopDungeon(id,true,dmg);onlineBossStrike('dungeon',id,Number((enemyName.textContent.match(/Fase (\d+)/)||[])[1])||1,E.atk||10,Math.max(0,dungeonBosses.findIndex(b=>b.name===E.name)));P.hp=Math.max(0,Math.round(life.hp));P.mp=Math.max(0,Math.round(life.mp));update();return}try{processEffects();processPlayerDebuffs()}catch(e){console.error('Effects combat:',e);E.effects={};renderMobConditions(E.effects)}if(E.hp<=0){win();return}if(resolveEnemyCast()){update();return}if(Date.now()>=enemyNextCastAt&&Math.random()<enemySpecialChance()){startEnemyCast();update();return}if(playerDebuffs.stun){floatText('ATORDOADO!','#ffe56b',26,31);update();return}if(playerDebuffs.freeze&&Math.random()<.55){floatText('CONGELADO!','#7ee7ff',26,31);update();return}if(P.autoSkills!==false&&Math.random()<.42){try{castSkillFx()}catch(e){console.error('Skill combat:',e)}}if(E.hp<=0){win();return}let S=calcStats(),isCrit=Math.random()*100<S.crit,armorMult=E.effects.armorBreak?1.28:1;let dmg=adminInstaKill&&isAdmin?Math.max(1,E.hp):Math.max(1,Math.round((S.atk*(P.buff.atk?1.3:1))*armorMult*(.8+Math.random()*.4)*(isCrit?S.critDmg/100:1))*(1-Math.max(0,Math.min(.65,E.def||0))));markCombatAttack();attackVisual();E.hp-=dmg;floatText((isCrit?'CRIT! ':'')+'-'+dmg,isCrit?'#ff9f43':'#ffd45d',72,42);triggerEquipmentHpRegen(S);let pd=petCombatDamage();if(pd&&E.hp>0){pd=Math.max(1,Math.round(pd*(1-Math.max(0,Math.min(.65,E.def||0)))));petAttackVisual();E.hp-=pd;floatText('🐾 -'+pd,'#8be9fd',62,48)}P.mp=Math.min(P.mpMax,P.mp+2);if(E.hp<=0){win();return}if(E.effects.stun){floatText('ATORDOADO!','#ffe56b',70,31);update();return}if(Math.random()*100<S.dodge){floatText('ESQUIVA!','#8be9fd',26,42);update();return}let slow=E.effects.freeze?.slow||E.effects.slow?.slow||0;if(slow&&Math.random()<slow){floatText('LENTO','#7ee7ff',70,31);update();return}let rawDef=S.def*(P.buff.def?1.35:1),defFactor=E.boss?1.20:.92,mit=rawDef/(rawDef+Math.max(22,E.atk*defFactor)),mitCap=E.boss?.86:.92;mit=Math.min(mitCap,mit);let normalHitCap=S.hp*(E.boss?.032:.018),ed=adminGodMode&&isAdmin?0:Math.max(1,Math.min(Math.round(normalHitCap),Math.round(E.atk*(1-mit)*(.78+Math.random()*.16))));P.hp-=ed;floatText('-'+ed,'#ff657a',26,42);if(P.hp<=0)die();update()}
 function win(){if(E.world)return worldWin();if(E?.guildDungeon)return guildDungeonWin();if(E.dungeon)return dungeonWin();if(E.boss){normalizeTitles();P.bossKills++;addDailyQuestProgress('boss',1);checkTitles();P.stage++;rewardNormalGuildSun();P.kills=0;advanceConsumableStage();toast('Boss derrotado! Estágio '+P.stage+' desbloqueado.');gainXp(90+P.stage*12);P.gold+=80+P.stage*10;drop(true)}else{normalizeTitles();P.totalMobKills++;addDailyQuestProgress('mob',1);checkTitles();P.kills++;gainXp(22+P.stage*3);P.gold+=8+P.stage;if(Math.random()<normalMobDropChance())drop(false)}P.hp=Math.min(P.hpMax,P.hp+Math.round(P.hpMax*(E.boss?.10:.06)));spawn();update()}
 let deathRespawnActive=false,deathRespawnTimer=null;function showDeathRespawn(seconds=5,onDone){if(deathRespawnActive)return;deathRespawnActive=true;clearInterval(deathRespawnTimer);let ov=document.createElement('div');ov.id='deathRespawnOverlay';ov.className='deathRespawnOverlay';ov.innerHTML='<div class="deathRespawnCard"><div class="deathSkull">☠️</div><div class="deathTitle">VOCÊ MORREU</div><div class="deathLine"></div><div class="deathWait">Retornando à luta em</div><div class="deathCount">'+seconds+'</div><div class="deathSeconds">segundos</div></div>';document.body.appendChild(ov);let left=seconds;deathRespawnTimer=setInterval(()=>{left--;let n=ov.querySelector('.deathCount');if(n)n.textContent=Math.max(0,left);if(left<=0){clearInterval(deathRespawnTimer);deathRespawnTimer=null;ov.classList.add('deathRespawnOut');setTimeout(()=>{ov.remove();deathRespawnActive=false;if(typeof onDone==='function')onDone()},350)}},1000)}
 function die(){if(deathRespawnActive)return;let wasWorld=W.active,wasDungeon=D.active,b=D.guild?{name:'Zerekthar'}:dungeonBosses[D.bossIndex];if(wasWorld)W.active=false;if(wasDungeon)D.active=false;if(E?.boss&&!wasWorld&&!wasDungeon)clearTimedConsumablesOnBossDeath();P.hp=0;update();showDeathRespawn(2,()=>{if(wasWorld){toast('Derrotado pelo Boss Mundial.');P.hp=P.hpMax;P.mp=P.mpMax;spawn();showTab('world');update();return}if(wasDungeon){if(D.guild){guildBossId=null;D.guild=false}toast('Derrotado por '+b.name+'. A Dungeon foi encerrada.');P.hp=P.hpMax;P.mp=P.mpMax;spawn();showTab('dungeon');update();return}toast('Você retornou à batalha!');let S=calcStats();P.hp=S.hp;P.mp=S.mp;P.kills=0;lastHpRegenAt=0;spawn();update()})}
@@ -3395,9 +3440,29 @@ function renderPlayerDebuffs(){let b=document.getElementById('playerStatus');if(
 function showSkillGuide(){if(!P)return;let rows=allSkills().map(s=>{let f=skillEffectFor(s),counter=f.type==='stun'||f.type==='freeze';return '<div class="item"><div class="itemhead"><b>'+escapeHtml(s)+'</b><span class="tag" style="color:'+f.color+';border-color:'+f.color+'">'+f.label+'</span></div><small style="color:'+(counter?'#72ff9b':'var(--muted)')+'">'+(counter?'🛡️ COUNTER: interrompe ataques carregados.':'⚔️ Efeito: '+f.label)+'</small></div>'}).join('');socialOpen('<div class="itemhead"><h2>✨ Habilidades & Counters</h2><button class="smallbtn" onclick="closeSocial()">✕</button></div><p class="sub">Quando aparecer ATAQUE CARREGADO, use uma habilidade marcada como COUNTER antes da barra completar.</p>'+rows)}
 function skillEffectFor(s){let n=s.toLowerCase();if(n.includes('cura divina'))return{type:'heal',label:'CURA DIVINA',color:'#62ff9b',duration:1};if(n.includes('santuário'))return{type:'groupHeal',label:'CURA EM ÁREA 30%',color:'#8dffbd',duration:1};if(n.includes('cura maior'))return{type:'heal',label:'CURA',color:'#62ff9b',duration:1};if(n.includes('cura em grupo'))return{type:'groupHeal',label:'CURA EM GRUPO',color:'#8dffbd',duration:1};if(n.includes('bênção do grupo'))return{type:'groupBuff',label:'ATK DO GRUPO ↑',color:'#ffd76b',duration:4};if(n.includes('luz sagrada'))return{type:'holy',label:'LUZ SAGRADA',color:'#ffe98a',duration:2};if(n.includes('maldição')||n.includes('roubar defesa'))return{type:'armorBreak',label:'DEFESA ↓',color:'#c48cff',duration:4};if(n.includes('fogo')||n.includes('explosão'))return{type:'burn',label:'QUEIMADURA',color:'#ff6a2f',duration:4};if(n.includes('gelo'))return{type:'freeze',label:'CONGELADO',color:'#7ee7ff',duration:3};if(n.includes('veneno')||n.includes('venenosa'))return{type:'poison',label:'VENENO',color:'#62ff72',duration:5};if(n.includes('armadilha')||n.includes('investida')||n.includes('impacto')||n.includes('emboscada'))return{type:'stun',label:'STUN',color:'#ffe56b',duration:2};if(n.includes('corte')||n.includes('duplo')||n.includes('rajada'))return{type:'bleed',label:'SANGRAMENTO',color:'#ff3155',duration:4};if(n.includes('raio'))return{type:'shock',label:'CHOQUE',color:'#b77cff',duration:3};if(n.includes('preciso')||n.includes('rápido'))return{type:'armorBreak',label:'DEFESA ↓',color:'#ff9f43',duration:4};if(n.includes('provocar')||n.includes('ferro')||n.includes('escudo')||n.includes('evasão'))return{type:'buff',label:'BUFF',color:'#66d9ff',duration:4};let types=[['burn','QUEIMADURA','#ff6a2f'],['freeze','CONGELADO','#7ee7ff'],['poison','VENENO','#62ff72'],['stun','STUN','#ffe56b'],['bleed','SANGRAMENTO','#ff3155'],['armorBreak','DEFESA ↓','#ff9f43']];let z=types[Math.abs(hashSkill(s))%types.length];return{type:z[0],label:z[1],color:z[2],duration:z[0]==='stun'?2:4}}
 function hashSkill(s){let h=0;for(let i=0;i<s.length;i++)h=((h<<5)-h)+s.charCodeAt(i);return h|0}
-function applySkillEffect(s){let fx=skillEffectFor(s),lv=P.skillLv[s]||1,pow=skillPowerMultiplier(s),dur=skillScaledDuration(s,fx);interruptEnemyCast(fx);if(fx.type==='heal'){let h=Math.round(P.hpMax*(.22+lv*.03)*pow);P.hp=Math.min(P.hpMax,P.hp+h);floatText('💚 +'+h,fx.color,25,28);return fx}if(fx.type==='groupHeal'){let h=Math.round(P.hpMax*(.16+lv*.025)*pow);P.hp=Math.min(P.hpMax,P.hp+h);floatText('✨ GRUPO +'+h,fx.color,25,28);return fx}if(fx.type==='holy'){let d=Math.max(3,Math.round(calcStats().atk*(.45+lv*.05)*pow));E.hp-=d;floatText('✨ -'+d,fx.color,70,29);return fx}if(fx.type==='buff'){P.buff.def=true;floatText('DEFESA ↑',fx.color,25,28);return fx}let tick=Math.max(2,Math.round(calcStats().atk*(.16+lv*.025)*pow));E.effects[fx.type]={...fx,left:dur,tick,slow:fx.type==='freeze'?Math.min(.8,.55+(lv-1)*.015):fx.type==='shock'?Math.min(.5,.25+(lv-1)*.012):0};if(assassinVisualKind(s)==='poison')assassinPoisons.add(E.effects.poison);floatText(fx.label,fx.color,70,29);renderEffects();return fx}
+function applySkillEffect(s){let fx=skillEffectFor(s),lv=P.skillLv[s]||1,pow=skillPowerMultiplier(s),dur=skillScaledDuration(s,fx);interruptEnemyCast(fx);if(fx.type==='heal'){let h=Math.round(P.hpMax*(.22+lv*.03)*pow);P.hp=Math.min(P.hpMax,P.hp+h);floatText('💚 +'+h,fx.color,25,28);return fx}if(fx.type==='groupHeal'){let h=Math.round(P.hpMax*(.16+lv*.025)*pow);P.hp=Math.min(P.hpMax,P.hp+h);floatText('✨ GRUPO +'+h,fx.color,25,28);return fx}if(fx.type==='holy'){let d=Math.max(3,Math.round(calcStats().atk*(.45+lv*.05)*pow));E.hp-=d;floatText('✨ -'+d,fx.color,70,29);return fx}if(fx.type==='buff'){P.buff.def=true;floatText('DEFESA ↑',fx.color,25,28);return fx}let tick=Math.max(2,Math.round(calcStats().atk*(.16+lv*.025)*pow));E.effects[fx.type]={...fx,left:dur,tick,slow:fx.type==='freeze'?Math.min(.8,.55+(lv-1)*.015):fx.type==='shock'?Math.min(.5,.25+(lv-1)*.012):0};floatText(fx.label,fx.color,70,29);renderEffects();return fx}
 function processEffects(){if(!E.effects)return;for(let [k,e] of Object.entries(E.effects)){if(['burn','poison','bleed','shock'].includes(k)){let mult=k==='poison'?1.15:k==='burn'?1:k==='bleed'?.85:.7,d=Math.max(1,Math.round(e.tick*mult));E.hp-=d;floatText((k==='burn'?'🔥':k==='poison'?'☠️':k==='bleed'?'🩸':'⚡')+' -'+d,e.color,72,35)}e.left=Number((e.left-.9).toFixed(2));if(e.left<=0)delete E.effects[k]}renderEffects()}
-function renderEffects(){let box=document.getElementById('statusEffects');if(!box||!E)return;box.innerHTML=Object.values(E.effects||{}).map(e=>`<span class="statusChip" style="--sc:${e.color}">${e.label} ${e.left}</span>`).join('');mob.classList.remove('fx-freeze','fx-burn','fx-poison','fx-stun','fx-bleed');let es=E.effects||{};mob.classList.toggle('rmAssassinPoison',assassinPoisons.has(es.poison));if(es.freeze)mob.classList.add('fx-freeze');else if(es.burn)mob.classList.add('fx-burn');else if(es.poison)mob.classList.add('fx-poison');else if(es.stun)mob.classList.add('fx-stun');else if(es.bleed)mob.classList.add('fx-bleed')}
+function renderMobConditions(effects) {
+  mob.classList.toggle('rmAssassinPoison', effects.poison?.left > 0);
+  const indicators = [
+    ['stun', '✦ ✧ ✦'],
+    ['bleed', '']
+  ];
+  for (const [condition, symbol] of indicators) {
+    const className = 'rmMobCondition-' + condition;
+    const badge = mob.querySelector(':scope > .' + className);
+    if (!(effects[condition]?.left > 0)) {
+      badge?.remove();
+    } else if (!badge) {
+      const element = document.createElement('span');
+      element.className = className;
+      element.textContent = symbol;
+      element.setAttribute('aria-hidden', 'true');
+      mob.appendChild(element);
+    }
+  }
+}
+function renderEffects(){let box=document.getElementById('statusEffects');if(!E)return;const es=E.effects||{};renderMobConditions(es);if(!box)return;box.innerHTML=Object.values(es).map(e=>`<span class="statusChip" style="--sc:${e.color}">${e.label} ${e.left}</span>`).join('');mob.classList.remove('fx-freeze','fx-burn','fx-poison','fx-stun','fx-bleed');if(es.freeze)mob.classList.add('fx-freeze');else if(es.burn)mob.classList.add('fx-burn');else if(es.poison)mob.classList.add('fx-poison');else if(es.stun)mob.classList.add('fx-stun');else if(es.bleed)mob.classList.add('fx-bleed')}
 function skillCooldownSeconds(s,i=0){let lv=Math.max(1,Number(P?.skillLv?.[s]||1)),base=4+(Math.abs(hashSkill(s))%4)+Math.min(3,i);return Number(Math.max(2,base-(lv-1)*.18).toFixed(1))}
 function skillScaledDuration(s,fx){let lv=Math.max(1,Number(P?.skillLv?.[s]||1));return Number((fx.duration+(lv-1)*.10).toFixed(2))}
 function skillPowerMultiplier(s){let lv=Math.max(1,Number(P?.skillLv?.[s]||1));return 1+(lv-1)*.10}
