@@ -2100,6 +2100,7 @@ body.login-mode{background:#030914}
 .rmMonthlyDay.today{border-color:#71cfff;box-shadow:0 0 13px #2b8fcb88}
 .rmMonthlyDay small,.rmWeekendBadge{color:#a6e3ff}.rmWeekendBadge{font-weight:800}
 .rmMonthlyActions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.rmMonthlyActions button{min-height:42px}
+.rmTemporaryPreview #game .top > b::after{content:' · Teste sem salvamento';display:block;font:600 10px system-ui;color:#a8d8ff}
 </style><style id="rmJourneyFixStyle">#rmJourney:not([hidden]){display:grid!important}#rmJourney[hidden]{display:none!important}#rmJourney .rmJourneyCard{position:relative;z-index:2147483001}#rmJourneyGo{cursor:pointer}
 </style><style id="rmJourneyHelpStyle">
 #rmJourneyHelp{position:fixed!important;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 90px);z-index:2147482000;border:2px solid #9cdbff;border-radius:18px;padding:12px 15px;background:linear-gradient(135deg,#10284d,#1668bd);box-shadow:0 0 20px #31baffaa,0 0 38px #328cff77;color:white;font-weight:900;font-size:15px;display:none;align-items:center;gap:9px;cursor:pointer}
@@ -2375,7 +2376,7 @@ body.login-mode{background:#030914}
 <script src="/api/test-supabase-config"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2">
 </script>
 <script>
-const GAME_BUILD='2026-12-01-preview-combat-anchor-status';
+const GAME_BUILD='2026-12-01-preview-temporary-login';
 const classes={Guerreiro:{icon:'🧔',hp:150,mp:65,atk:14,def:12,agi:5,int:3,evo:['Guerreiro','Cavaleiro','Templário','Paladino Real','Guardião Celestial'],skills:['Golpe Pesado','Corte Duplo','Provocar','Investida','Postura de Ferro']},Arqueiro:{icon:'🧝',hp:105,mp:90,atk:17,def:6,agi:13,int:5,evo:['Arqueiro','Caçador','Atirador','Sentinela','Olho Divino'],skills:['Tiro Preciso','Rajada','Flecha Venenosa','Disparo Rápido','Armadilha']},Mago:{icon:'🧙',hp:85,mp:160,atk:20,def:4,agi:6,int:16,evo:['Mago','Feiticeiro','Arquimago','Sábio Arcano','Mestre Astral'],skills:['Bola de Fogo','Raio Arcano','Gelo','Explosão','Escudo Mágico']},Assassino:{icon:'🥷',hp:100,mp:100,atk:19,def:5,agi:17,int:4,evo:['Assassino','Ladino','Executor','Ceifador','Sombra Eterna'],skills:['Corte Sombrio','Veneno','Ataque Duplo','Evasão','Emboscada']}};
 const classBranches={
  Guerreiro:[
@@ -2464,6 +2465,7 @@ function loginLocalLegacy(){let u=document.getElementById('user').value.trim();i
 function saveGameLocalLegacy(silent=true){if(!P||!currentUser)return;try{let safe=JSON.parse(JSON.stringify(P));safe.skillCooldowns={};safe.lastActiveAt=Date.now();localStorage.setItem(saveKey(currentUser),JSON.stringify({version:SAVE_VERSION,user:currentUser,savedAt:Date.now(),player:safe}));let el=document.getElementById('saveState');if(el){el.classList.add('show','ok');clearTimeout(saveGame._t);saveGame._t=setTimeout(()=>el.classList.remove('show'),1100)}if(!silent)toast('Progresso salvo!')}catch(e){console.warn('Falha ao salvar',e)}}
 window.addEventListener('beforeunload',()=>{if(!characterDeleteInProgress)saveGame(true)});document.addEventListener('visibilitychange',()=>{if(document.hidden){if(!characterDeleteInProgress)saveGame(true)}else if(!characterDeleteInProgress)ensureBattleTimer()});setInterval(()=>{if(!characterDeleteInProgress)saveGame(true)},5000);
 const ONLINE_CONFIG=window.RM_TEST_SUPABASE_CONFIG||{url:'',anonKey:''};
+let temporaryPreviewAuth=null;
 let sb=null,onlineUser=null,cloudSaveTimer=null,characterDeleteInProgress=false;
 function onlineConfigured(){return ONLINE_CONFIG.url==="https://syowzuezyhpowklpyntl.supabase.co"&&/^sb_publishable_[A-Za-z0-9_-]+$/.test(ONLINE_CONFIG.anonKey||'')}
 // Supabase owns token creation, validation and refresh. This adapter only chooses where it stores its session.
@@ -2510,7 +2512,7 @@ function createOnlineAuthStorage() {
 }
 const onlineAuthStorage=createOnlineAuthStorage();
 let onlineAuthBusy=false;
-function initOnline(){if(!onlineConfigured()||!window.supabase)return false;try{if(!sb)sb=window.supabase.createClient(ONLINE_CONFIG.url,ONLINE_CONFIG.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:onlineAuthStorage}});document.getElementById('onlineState').textContent='☁️ Servidor online configurado';return true}catch(e){console.warn(e);return false}}
+function initOnline(){if(temporaryPreviewAuth)return false;if(!onlineConfigured()||!window.supabase)return false;try{if(!sb)sb=window.supabase.createClient(ONLINE_CONFIG.url,ONLINE_CONFIG.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:onlineAuthStorage}});document.getElementById('onlineState').textContent='☁️ Servidor online configurado';return true}catch(e){console.warn(e);return false}}
 let worldAnnouncementTimer=null,worldAnnouncementLast=0,worldAnnouncementShownAt=0;async function checkWorldAnnouncement(){if(!sb||!onlineUser)return;let box=document.getElementById('worldAnnouncement');if(!box)return;let now=new Date().toISOString(),{data,error}=await sb.from('world_announcements').select('id,message,expires_at').gt('expires_at',now).order('created_at',{ascending:false}).limit(1).maybeSingle();if(error||!data){box.classList.add('hidden');worldAnnouncementLast=0;return}let repeat=String(data.message||'').startsWith('[REPEAT] '),msg=repeat?String(data.message).slice(9):data.message,ts=Date.now();if(data.id!==worldAnnouncementLast){worldAnnouncementLast=data.id;worldAnnouncementShownAt=ts;box.innerHTML='<span class="worldAnnouncementText">👑 [ANÚNCIO MUNDIAL] '+escapeHtml(msg)+'</span>';box.classList.remove('hidden');return}if(repeat){let elapsed=ts-worldAnnouncementShownAt;if(elapsed>=60000){worldAnnouncementShownAt=ts;box.innerHTML='<span class="worldAnnouncementText">👑 [ANÚNCIO MUNDIAL] '+escapeHtml(msg)+'</span>';box.classList.remove('hidden')}else if(elapsed>=10000)box.classList.add('hidden')}else{box.innerHTML='<span class="worldAnnouncementText">👑 [ANÚNCIO MUNDIAL] '+escapeHtml(msg)+'</span>';box.classList.remove('hidden')}}function startWorldAnnouncementWatch(){if(worldAnnouncementTimer)clearInterval(worldAnnouncementTimer);checkWorldAnnouncement();worldAnnouncementTimer=setInterval(checkWorldAnnouncement,5000)}
 async function restoreOnlineSession(){if(onlineAuthBusy||!initOnline())return;onlineAuthBusy=true;try{document.getElementById('onlineState').textContent='☁️ Verificando sessão salva...';let {data,error}=await sb.auth.getSession();if(error)throw error;let session=data?.session;if(!session?.user){document.getElementById('onlineState').textContent='☁️ Servidor online configurado';return}onlineUser=session.user;startWorldAnnouncementWatch();document.getElementById('onlineState').textContent='☁️ Conta reconhecida. Entrando...';await enterOnlineAccount(onlineUser.email||'')}catch(e){console.warn('Falha ao restaurar sessão:',e);document.getElementById('onlineState').textContent='☁️ Servidor online configurado'}finally{onlineAuthBusy=false}}
 window.addEventListener('load',()=>restoreOnlineSession());
@@ -2542,11 +2544,38 @@ function setScreenMode(mode){document.body.classList.remove('login-mode','select
 function resetCombatOnGameStart(){D={active:false,bossIndex:0,bar:5};W={active:false,bar:7};coopDungeonViewing=null;raidArenaSessionId=null;coopArenaSession=null;coopAttackLocked=false;raidAttackLocked=false;lastCombatAttackAt=0;if(coopDungeonTimer){clearInterval(coopDungeonTimer);coopDungeonTimer=null}if(coopArenaTimer){clearInterval(coopArenaTimer);coopArenaTimer=null}if(coopAutoAttackTimer){clearInterval(coopAutoAttackTimer);coopAutoAttackTimer=null}if(raidTimer){clearInterval(raidTimer);raidTimer=null}document.getElementById('coopArena')?.classList.add('hidden');document.getElementById('raidArena')?.classList.add('hidden');document.getElementById('coopExitFloat')?.classList.add('hidden');let startStats=calcStats();P.hp=startStats.hp;P.mp=startStats.mp;lastHpRegenAt=0;P.buff=P.buff||{};P.buffStages=P.buffStages||{};P.skillCooldowns={};if(timer){clearInterval(timer);timer=null}spawn();timer=setInterval(tick,900)}
 async function enterOnlineAccount(email){currentUser=onlineUser.id;let blocked=false;try{blocked=await Promise.race([checkMyBan(),new Promise(resolve=>setTimeout(()=>resolve(false),1800))])}catch(e){console.warn('Ban check:',e)}if(blocked)return;loadAdminStatus().catch(e=>console.warn('Admin status:',e));let {data,error}=await sb.from('player_saves').select('player,updated_at').eq('user_id',onlineUser.id).maybeSingle();if(error)console.warn(error);if(onlineUser){await showCharacterSlots();void showUpdateNews();void refreshWeekendClock();return}if(data?.player){P=data.player;P.bag=Array.isArray(P.bag)?P.bag:[];P.equip=P.equip||{};P.skillLv=P.skillLv||{};P.buff=P.buff||{};P.buffStages=P.buffStages||{};P.skillCooldowns={};D={active:false,bossIndex:0,bar:5};W={active:false,bar:7};normalizeEquipment();normalizeSpentStatPoints();prepareOfflineReward(data.updated_at?Date.parse(data.updated_at):Date.now());P.hp=Math.max(1,Math.min(P.hp||P.hpMax,P.hpMax));P.mp=Math.max(0,Math.min(P.mp??P.mpMax,P.mpMax));setScreenMode('game');document.getElementById('login').classList.add('hidden');document.getElementById('select').classList.add('hidden');document.getElementById('game').classList.remove('hidden');document.getElementById('runner').innerHTML=avatarHtml(P.avatar||defaultAvatar(P.cls),P.cls,true);resetCombatOnGameStart();showTab('character');update();toast('☁️ Progresso recuperado da nuvem! • Combate reiniciado.');setTimeout(showOfflineReward,500)}else{setScreenMode('select');document.getElementById('login').classList.add('hidden');document.getElementById('game').classList.add('hidden');document.getElementById('select').classList.remove('hidden');renderChars();toast('Conta online conectada. Crie seu primeiro herói!')}}
 let activeCharacterSlot=1,characterSlotRows={},characterSlotAvailable=false;
+function openTemporaryPreview(){
+ temporaryPreviewAuth=sb.auth;
+ onlineUser=null;sb=null;currentUser='';isAdmin=false;P=null;activeCharacterSlot=1;
+ characterSlotAvailable=false;characterSlotRows={};
+ document.querySelectorAll('.adminMenuEntry').forEach(entry=>entry.classList.add('hidden'));
+ setScreenMode('select');
+ document.getElementById('login').classList.add('hidden');
+ document.getElementById('game').classList.add('hidden');
+ const select=document.getElementById('select');
+ select.classList.remove('hidden');
+ document.getElementById('rmCharacterSlots')?.remove();
+ select.querySelector('.selectWrap').style.display='';
+ document.getElementById('chars').style.display='';
+ const banner=document.createElement('div');
+ banner.id='rmTemporarySelect';banner.className='item';
+ banner.innerHTML='<b>Prévia temporária</b><p>Crie um herói para testar. O progresso é descartado ao sair ou recarregar.</p><button type="button" class="smallbtn" onclick="logoutOnline()">Sair da conta</button>';
+ select.querySelector('.selectWrap').prepend(banner);
+ document.body.classList.add('rmTemporaryPreview');
+ renderChars();
+}
+
 async function showCharacterSlots(){
  if(!onlineUser||!sb)return;
  if(P){await cloudSave(true);if(timer){clearInterval(timer);timer=null}}
  let legacy=await sb.from('player_saves').select('player,updated_at').eq('user_id',onlineUser.id).maybeSingle();
- if(legacy.error)return toast('Não foi possível carregar o personagem original.');
+ if(legacy.error){
+  if(onlineConfigured()&&['PGRST205','42P01'].includes(legacy.error.code)){
+   openTemporaryPreview();
+   return;
+  }
+  return toast('Não foi possível carregar o personagem original.');
+ }
  let extra=await sb.from('player_character_slots').select('slot,player,updated_at').eq('user_id',onlineUser.id);
  characterSlotAvailable=!extra.error;
  characterSlotRows={1:legacy.data||null};
@@ -2582,11 +2611,11 @@ async function chooseCharacterSlot(slot){
  resetCombatOnGameStart();showTab('character');update();setTimeout(showOfflineReward,500);setTimeout(()=>{try{rmJourneyCheck()}catch(e){}},900);
 }
 async function switchCharacterSlot(){if(!onlineUser)return;await showCharacterSlots()}
-function logoutOnline(){if(!sb||!onlineUser)return;document.getElementById('rmLogoutOverlay').hidden=false}
+function logoutOnline(){if(!temporaryPreviewAuth&&(!sb||!onlineUser))return;document.getElementById('rmLogoutOverlay').hidden=false}
 function closeLogoutPopup(){document.getElementById('rmLogoutOverlay').hidden=true}
-async function confirmLogoutOnline(){if(!sb||!onlineUser)return;let btn=document.getElementById('rmLogoutConfirm');btn.disabled=true;btn.textContent='Saindo...';try{await cloudSave(true);let {error}=await sb.auth.signOut();if(error)throw error;closeUpdateNews();closeAdminTraining();onlineUser=null;currentUser='';P=null;if(timer){clearInterval(timer);timer=null}setScreenMode('login');document.getElementById('game').classList.add('hidden');document.getElementById('select').classList.add('hidden');document.getElementById('login').classList.remove('hidden');document.getElementById('pass').value='';document.getElementById('onlineState').textContent='☁️ Sessão encerrada. Entre com sua conta.';closeLogoutPopup();toast('Você saiu da conta.')}catch(e){console.warn(e);toast('Não foi possível sair: '+(e.message||e))}finally{btn.disabled=false;btn.textContent='Sair da conta'}}
+async function confirmLogoutOnline(){const auth=temporaryPreviewAuth||sb?.auth;if(!auth)return;let btn=document.getElementById('rmLogoutConfirm');btn.disabled=true;btn.textContent='Saindo...';try{await cloudSave(true);let {error}=await auth.signOut();if(error)throw error;temporaryPreviewAuth=null;document.body.classList.remove('rmTemporaryPreview');document.getElementById('rmTemporarySelect')?.remove();closeUpdateNews();closeAdminTraining();onlineUser=null;currentUser='';P=null;if(timer){clearInterval(timer);timer=null}setScreenMode('login');document.getElementById('game').classList.add('hidden');document.getElementById('select').classList.add('hidden');document.getElementById('login').classList.remove('hidden');document.getElementById('pass').value='';document.getElementById('onlineState').textContent='☁️ Sessão encerrada. Entre com sua conta.';closeLogoutPopup();toast('Você saiu da conta.')}catch(e){console.warn(e);toast('Não foi possível sair: '+(e.message||e))}finally{btn.disabled=false;btn.textContent='Sair da conta'}}
 async function cloudSave(silent=true){if(characterDeleteInProgress||!P||!onlineUser||!sb)return;let safe=JSON.parse(JSON.stringify(P));safe.skillCooldowns={};safe.lastActiveAt=Date.now();let power=characterPower();safe.rankPower=power;let payload={user_id:onlineUser.id,email:onlineUser.email,character_name:safe.name||safe.cls,class_name:safe.cls,level:safe.level||1,stage:safe.stage||1,power,player:safe,updated_at:new Date().toISOString()};let {error}=activeCharacterSlot===1?await sb.from('player_saves').upsert(payload,{onConflict:'user_id'}):await sb.from('player_character_slots').upsert({user_id:onlineUser.id,slot:activeCharacterSlot,player:safe,updated_at:new Date().toISOString()},{onConflict:'user_id,slot'});if(error){console.warn(error);return}syncPartyProfile();let el=document.getElementById('saveState');if(el){el.textContent='☁️ Progresso salvo';el.classList.add('show','ok');clearTimeout(cloudSaveTimer);cloudSaveTimer=setTimeout(()=>el.classList.remove('show'),1100)}if(!silent)toast('Progresso salvo na nuvem!')}
-function saveGame(silent=true){if(onlineUser&&sb){cloudSave(silent);return}saveGameLocalLegacy(silent)}
+function saveGame(silent=true){if(temporaryPreviewAuth)return;if(onlineUser&&sb){cloudSave(silent);return}saveGameLocalLegacy(silent)}
 function rmRankingInspect(uid,name,slot=1){
  if(!uid)return;
  slot=Number(slot)||1;
