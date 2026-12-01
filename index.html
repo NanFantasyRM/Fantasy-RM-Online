@@ -2481,6 +2481,10 @@ body.login-mode{background:#030914}
 @keyframes rmFastSkillMove{0%{opacity:0;transform:translate(-50%,-50%) scale(.6) rotate(-22deg)}15%{opacity:1}75%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.4) rotate(-22deg)}}
 @keyframes rmFastSkillPulse{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}40%{opacity:.85}100%{opacity:0;transform:translate(-50%,-50%) scale(2.2)}}
 @media(prefers-reduced-motion:reduce){#raidArena .rmFastSkillFx{animation:none!important;opacity:0}}
+</style><style>
+.rmRewardProgress{padding:12px 14px;margin:12px 0;background:#101c30;border:1px solid #345479;border-radius:12px}.rmRewardProgress>div:first-child{display:flex;justify-content:space-between;gap:8px;color:#d9eaff}.rmRewardTrack{height:8px;background:#26334b;border-radius:20px;overflow:hidden;margin-top:9px}.rmRewardTrack i{display:block;height:100%;background:linear-gradient(90deg,#387be5,#7ee9ff);border-radius:20px}
+.rmMonthlyGrid{grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:10px}.rmMonthlyGrid .rmMonthlyDay{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:7px;min-width:0;padding:12px 7px;background:linear-gradient(155deg,#1c2c47,#10192c);border:1px solid #3a5275;border-radius:13px;box-shadow:inset 0 1px #ffffff12}.rmMonthlyDay>b{font-size:13px;color:#c7d9f4}.rmMonthlyDay.today{border-color:#76dfff;box-shadow:0 0 15px #47baff40,inset 0 0 16px #3987db22}.rmMonthlyDay.rmClaimed{border-color:#4c957c}.rmMonthlyDay.rmLocked .rmRewardArt{filter:saturate(.65);opacity:.78}.rmMonthlyDay.rmSpecial{border-color:#aa74e7;background:linear-gradient(150deg,#32214e,#151a30)}.rmRewardArt{position:relative;width:74px;height:74px;display:grid;place-items:center;border:1px solid #587ca8;border-radius:13px;background:radial-gradient(circle,#385a7955,#0a1224 75%)}.rmRewardArt img{width:62px;height:62px;object-fit:contain;filter:drop-shadow(0 2px 5px #0008)}.rmRewardArt strong{position:absolute;bottom:0;right:0;padding:2px 5px;background:#0a1325e8;border-radius:7px 0 10px 0;color:#fff;font-size:12px}.rmRewardArt.gold{border-color:#b99748;background:radial-gradient(circle,#8a662e66,#111a2c 75%)}.rmRewardArt.fragment,.rmRewardArt.essence{border-color:#9568d7;background:radial-gradient(circle,#7544b366,#111a2c 75%)}.rmRewardName{font-size:12px;line-height:1.3;min-height:32px;display:flex;align-items:center;justify-content:center;overflow-wrap:anywhere}.rmMonthlyDay small{font-size:11px;color:#a6b8d3;margin-top:auto}.rmMonthlyDay.today small{color:#91edff}.rmMonthlyDay.rmClaimed small{color:#85e4b7}.rmMonthlyDay button{width:100%;margin-top:2px}.rmMonthlyActions{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px}.rmRewardExchange{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #9363ce;border-radius:12px;background:#251c3d;margin-top:14px}.rmRewardExchange img{width:60px;height:60px;object-fit:contain}
+@media(max-width:480px){.rmMonthlyGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.rmMonthlyGrid .rmMonthlyDay{padding:9px 4px}.rmRewardArt{width:60px;height:60px}.rmRewardArt img{width:50px;height:50px}}
 </style></head><body class="login-mode">
 <div id="rerollOverlay" class="updateOverlay hidden"><div class="updateCard rerollForgeCard"><div class="rerollForgeTop"><span>✦ FORJA ARCANA • EQUIPAMENTOS</span><button class="rerollForgeClose" onclick="closeRerollWindow()" aria-label="Fechar">✕</button></div><div class="rerollForgeHero"><div class="rerollForgeIcon">🎲</div><div><h2>REFORJAR ATRIBUTOS</h2><p>Escolha o destino do seu equipamento</p></div></div><div id="rerollBody"></div><div class="updateActions rerollForgeActions"><button class="smallbtn" onclick="closeRerollWindow()">Cancelar</button><button id="rerollConfirmBtn" class="primary" onclick="confirmRerollWindow()">🎲 ROLAR STATUS</button></div></div></div><div id="offlineRewardOverlay" class="updateOverlay hidden"><div class="updateCard offlineRewardCard"><div class="offlineRewardIcon"><span>🌙</span><span>✦</span><span>🪙</span></div><div class="offlineEyebrow">TESOUROS DA SUA JORNADA</div><h2>RECOMPENSA OFFLINE</h2><div id="offlineRewardBody"></div><div class="updateActions"><button class="primary" onclick="claimOfflineReward()">🎁 RECEBER RECOMPENSA</button></div></div></div><div id="updateOverlay" class="updateOverlay hidden"><div class="updateCard"><div class="updateBadge">✨📢✨</div><h2>NOVIDADES DO FANTASYRM</h2><div id="updateVersion" class="updateVersion"></div><div id="updateBody"></div><div class="updateActions"><button class="primary" onclick="closeUpdateNews()">Fechar</button></div></div></div><div id="login" class="screen login"><div class="loginStars"></div><div class="card loginbox"><div class="loginBorderGlow" aria-hidden="true"></div><div class="loginCrest" aria-hidden="true">✦ <span>⚔</span> ✦</div><div class="loginOverline">✧ O REINO DE AETHERIA AGUARDA ✧</div><div class="logo">FantasyRM <span class="loginOnline">ONLINE</span></div><div class="sub">Forje seu destino. Conquiste o impossível.</div><div class="loginDivider"><span>✦</span></div><input id="user" type="email" placeholder="E-mail"><input id="pass" type="password" placeholder="Senha (mín. 6 caracteres)"><label class="rmRememberLogin"><input id="rememberLogin" type="checkbox"> <span>Manter conectado</span></label><button class="primary" onclick="login()">ENTRAR NO REINO</button><button class="smallbtn" style="margin-top:8px" onclick="registerOnline()">CRIAR CONTA</button><div class="sub" id="onlineState">Conectando ao servidor…</div></div></div>
 <div id="select" class="screen hidden"><div class="top"><b>FANTASY RM</b><span>Selecione seu herói</span></div><div class="selectWrap"><h1>Seleção de Personagem</h1><p style="color:var(--muted)">Escolha uma classe para personalizar seu herói.</p><div id="chars" class="chars"></div></div></div>
@@ -3208,6 +3212,13 @@ setInterval(()=>{
  if(badge)badge.hidden=weekendMultiplier()!==2;
 },1000);
 
+function rmRewardArt(label){
+ const type=/Gold/i.test(label)?'gold':/Encantamento/i.test(label)?'stone':/Invoca/i.test(label)?'essence':/Areia/i.test(label)?'sand':'fragment';
+ const art={stone:'/itens-da-loja/Pedra%20de%20encantamento.png',sand:'/itens-da-loja/Areia%20de%20Quebra%20de%20Limite.png',gold:'/reward-icons/gold.svg',essence:'/reward-icons/essence.svg',fragment:'/reward-icons/fragment.svg'}[type];
+ const qty=label.match(/^[\d.]+/)?.[0]||'';
+ return '<div class="rmRewardArt '+type+'"><img src="'+art+'" alt="" loading="lazy"><strong>×'+qty+'</strong></div><span class="rmRewardName">'+escapeHtml(label.replace(/^[\d.]+\s*/,''))+'</span>';
+}
+function rmRewardProgress(n,max,label){return '<div class="rmRewardProgress"><div><b>'+escapeHtml(label)+'</b><strong>'+n+'/'+max+'</strong></div><div class="rmRewardTrack"><i style="width:'+Math.max(0,Math.min(100,100*n/max))+'%"></i></div></div>';}
 const monthlyFragments={7:10,14:15,21:20,28:25,30:10};
 const monthlyRegular=['1.000 Gold','3 Pedras de Encantamento','1 Essência de Invocação','1 Areia de Quebra de Limite'];
 let monthlyBusy=false,monthlyExchange=null;
@@ -3248,15 +3259,15 @@ async function monthlyCalendar(action='status'){
   const claimed=new Set(data.claimed);
   tab.innerHTML='<div class="sectionTitle">📅 Recompensas mensais</div>'+
    '<p>Dia <b>'+data.day+'/30</b> • Próximo ciclo em '+escapeHtml(data.cycleEnd)+' (Brasília)</p>'+
-   '<p><b>'+data.fragments+'/80</b> fragmentos abissais. O saldo não expira.</p>'+
+   rmRewardProgress(data.day,30,'Ciclo mensal')+rmRewardProgress(data.fragments,80,'Fragmentos abissais')+'<p>O saldo de fragmentos não expira.</p>'+
    '<div class="rmMonthlyGrid">'+Array.from({length:30},(_,i)=>{
     const day=i+1,reward=monthlyFragments[day]?monthlyFragments[day]+' fragmentos abissais':monthlyRegular[i%4];
-    const state=claimed.has(day)?'Resgatado':day===data.day?'Disponível hoje':'';
-    return '<div class="rmMonthlyDay '+(day===data.day?'today':'')+'"><b>Dia '+day+'</b><span>'+reward+'</span><small>'+state+'</small></div>';
+    const state=claimed.has(day)?'✓ Resgatado':day===data.day?'Disponível hoje':day>data.day?'Bloqueado':'Não resgatado';
+    return '<div class="rmMonthlyDay '+(day===data.day?'today ':'')+(claimed.has(day)?'rmClaimed ':day>data.day?'rmLocked ':'')+(monthlyFragments[day]?'rmSpecial':'')+'"><b>Dia '+day+'</b>'+rmRewardArt(reward)+'<small>'+state+'</small></div>';
    }).join('')+'</div><div class="rmMonthlyActions">'+
    '<button class="primary" onclick="monthlyCalendar(&quot;claim&quot;)" '+(claimed.has(data.day)?'disabled':'')+'>Resgatar hoje</button>'+
    '<button class="smallbtn" onclick="monthlyCalendar(&quot;exchange&quot;)" '+(data.fragments<80?'disabled':'')+'>Trocar 80 fragmentos por ovo</button></div>'+
-   '<p>Abra o Ovo de Invocação Abissal em Mochila → Pets para obter um pet Abissal aleatório.</p>';
+   '<div class="rmRewardExchange"><img src="/pets/Ovo%20summom.png" alt=""><div><b>Ovo de Invocação Abissal</b><p>Troque 80 fragmentos e abra em Mochila → Pets para obter um pet Abissal aleatório.</p></div></div>';
  }catch(e){
   if(P!==player||rmLastGameTab!=='monthly')return;
   if(action==='status')tab.innerHTML='<div class="sectionTitle">📅 Recompensas mensais</div><p>O calendário não está disponível neste servidor.</p><button class="smallbtn" onclick="monthlyCalendar()">Tentar novamente</button>';
@@ -3272,10 +3283,10 @@ async function registerSevenDayLogin(){
 function sevenDayRewardMarkup(data){
  const claimed=new Set(data.claimed);
  return '<div class="sectionTitle">🎁 7 dias de login</div><p><b>'+data.days+'/7</b> dias registrados. Dias de login distintos, no horário de Brasília. Os dias não precisam ser seguidos.</p>'+
-  '<div class="rmMonthlyGrid">'+loginRewardLabels.map((label,index)=>{
+  rmRewardProgress(data.days,7,'Progresso de login')+'<div class="rmMonthlyGrid">'+loginRewardLabels.map((label,index)=>{
    const day=index+1,received=claimed.has(day),unlocked=day<=data.days;
    const state=received?'Resgatado':unlocked?'Disponível':'Bloqueado';
-   return '<div class="rmMonthlyDay '+(unlocked&&!received?'today':'')+'"><b>Dia '+day+'</b><span>'+label+'</span><small>'+state+'</small>'+
+   return '<div class="rmMonthlyDay '+(received?'rmClaimed':unlocked?'today':'rmLocked')+'"><b>Dia '+day+'</b>'+rmRewardArt(label)+'<small>'+state+'</small>'+
     (unlocked&&!received?'<button type="button" class="smallbtn" onclick="sevenDayRewards('+day+')">Resgatar</button>':'')+'</div>';
   }).join('')+'</div><p>Cada recompensa pode ser resgatada uma vez por conta. Ela vai para o personagem em uso.</p>';
 }
