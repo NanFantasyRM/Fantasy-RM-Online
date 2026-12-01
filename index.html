@@ -299,7 +299,6 @@ body.rmGuildBattleMode .battle .heroTitle{bottom:345px!important;top:auto!import
   border-radius:50%; box-shadow:0 0 16px #aa4eff;
   animation:rmAssassinImpact 340ms ease-out var(--travel) forwards;
 }
-.rmAssassinFx.shadow .rmAssassinImpact { width:clamp(62px, 12vw, 90px); background:#22033e88; }
 .rmAssassinFx.poison .rmAssassinImpact { border-color:#82c34f; box-shadow:0 0 15px #214d1a; background:#284222aa; }
 .rmAssassinFx:where(.double, .ambush) .rmAssassinImpact {
   animation-delay:var(--delay); border-radius:45%; border-color:var(--color,#e2b2ff);
@@ -404,11 +403,37 @@ body.rmGuildBattleMode .battle .heroTitle{bottom:345px!important;top:auto!import
   22%, 86% { opacity:var(--peak,1); }
   100% { transform:translate(calc(var(--dx) - 50%),calc(var(--dy) - 50%)) rotate(var(--tilt,0deg)) scale(var(--scale,1)) scaleY(var(--mirror,1)); opacity:0; }
 }
-.rmShadowBurst {
-  width:clamp(78px, 17vw, 130px); aspect-ratio:1;
-  background:radial-gradient(circle,#f1b7ffa6,transparent 50%),
-    radial-gradient(ellipse,#3f215aac,transparent 70%);
-  animation:rmAssassinImpact 350ms ease-out var(--travel) forwards;
+.rmAssassinFx :is(.rmDarkSlashBlade,.rmDarkSlashMist) {
+  left:var(--start-x); top:var(--start-y); width:var(--blade); height:var(--blade);
+  animation:rmDarkSlashTravel var(--travel) ease-in-out forwards;
+}
+.rmDarkSlashBlade {
+  --blade-pitch:-52deg;
+  border-radius:45% 60% 56% 48%;
+  border-right:clamp(12px,3vw,26px) solid #ba66f3;
+  background:radial-gradient(ellipse at 89% 50%,#b74af377,transparent 64%);
+  box-shadow:8px 0 16px -8px #c173fe, inset -9px 0 7px -5px #f8dcff;
+}
+.rmDarkSlashMist {
+  --blade-pitch:-15deg; --blade-opacity:.68;
+  background:radial-gradient(ellipse at 40% 56%,#291333a6,transparent 65%),
+    radial-gradient(ellipse at 74% 39%,#5b2d7288,transparent 62%);
+}
+@keyframes rmDarkSlashTravel {
+  0% { transform:translate(-50%,-50%) rotate(calc(var(--angle) + var(--blade-pitch))) scale(.42); opacity:.23; }
+  21%, 89% { opacity:var(--blade-opacity,1); }
+  100% { transform:translate(calc(var(--dx) - 50%),calc(var(--dy) - 50%)) rotate(calc(var(--angle) + var(--blade-pitch) + 36deg)) scale(1.05); opacity:0; }
+}
+.rmDarkSlashImpact {
+  width:clamp(68px,14vw,116px); aspect-ratio:1;
+  background:radial-gradient(ellipse at 52% 48%,#f3c0ff 0 7%,#632097b3 27%,#26103277 52%,transparent 68%);
+  clip-path:polygon(0 47%,29% 36%,17% 10%,47% 25%,68% 0,69% 29%,100% 24%,81% 50%,97% 76%,65% 70%,49% 100%,37% 73%,10% 87%,22% 59%);
+  animation:rmAssassinImpact 390ms ease-out var(--travel) forwards;
+}
+.rmDarkSlashEmber {
+  width:6px; height:6px; border-radius:2px; background:#3c145bcc;
+  box-shadow:0 0 7px #a857e2;
+  animation:rmAssassinScatter 400ms ease-out var(--travel) forwards;
 }
 .rmAssassinFx:is(.warriorSword,.warriorDouble,.warriorHeavy,.warriorCharge) {
   --blade:clamp(62px, 13vw, 106px); --travel:370ms; --metal:#ffbc52;
@@ -518,8 +543,8 @@ body.rmGuildBattleMode .battle .heroTitle{bottom:345px!important;top:auto!import
   .mob.rmAssassinPoison::before { animation:none; opacity:.63; }
   .rmMobCondition-stun { animation:none; transform:translate(-50%,-55%); }
   .rmMobCondition-bleed { animation:none; }
-  .rmAssassinFx :is(.rmAssassinStrike,.rmAssassinParticle,.rmShadowSmoke,.rmShadowCrescent,.rmWarriorBlade) { display:none; }
-  .rmAssassinFx :is(.rmShadowBurst,.rmWarriorWave,.rmWarriorDefense) {
+  .rmAssassinFx :is(.rmAssassinStrike,.rmAssassinParticle,.rmShadowSmoke,.rmShadowCrescent,.rmDarkSlashBlade,.rmDarkSlashMist,.rmDarkSlashEmber,.rmWarriorBlade) { display:none; }
+  .rmAssassinFx :is(.rmDarkSlashImpact,.rmWarriorWave,.rmWarriorDefense) {
     animation:rmAssassinFade 175ms ease-out forwards; transform:translate(-50%,-50%);
   }
   @keyframes rmAssassinFade { from { opacity:.65; } to { opacity:0; } }
@@ -1952,6 +1977,8 @@ body.login-mode{background:#030914}
 .rmJourneyCard h2{text-align:center;color:#8cddff;margin:8px 0 12px;font-size:22px}
 .rmJourneyCard p{line-height:1.55;color:#d4e2f8}
 .rmJourneyCard button{width:100%;padding:13px;border-radius:12px;border:1px solid #76cfff;background:linear-gradient(110deg,#1462bd,#368de8);color:white;font-weight:800;font-size:16px}
+.rmJourneyCard .rmJourneySkip{margin-top:9px;background:#15233a;border-color:#59769b;color:#d8e7ff;cursor:pointer}
+#rmJourneyObjective .rmJourneySkip{margin-top:7px;padding:6px 10px;border-radius:8px;border:1px solid #6386ab;background:#132843;color:#edf6ff;cursor:pointer}
 .rmJourneySteps{font-size:12px;color:#80cfff;letter-spacing:1px;text-align:center}
 .rmJourneyTarget{outline:3px solid #70caff!important;box-shadow:0 0 22px #39b7ff!important;animation:rmJourneyPulse 1s infinite alternate}
 @keyframes rmJourneyPulse{to{box-shadow:0 0 38px #87eaff,0 0 16px #87eaff!important}}
@@ -2290,7 +2317,7 @@ body.login-mode{background:#030914}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2">
 </script>
 <script>
-const GAME_BUILD='2026-10-05-warrior-reference-fit-v28';
+const GAME_BUILD='2026-12-01-preview-shadow-tutorial-news';
 const classes={Guerreiro:{icon:'🧔',hp:150,mp:65,atk:14,def:12,agi:5,int:3,evo:['Guerreiro','Cavaleiro','Templário','Paladino Real','Guardião Celestial'],skills:['Golpe Pesado','Corte Duplo','Provocar','Investida','Postura de Ferro']},Arqueiro:{icon:'🧝',hp:105,mp:90,atk:17,def:6,agi:13,int:5,evo:['Arqueiro','Caçador','Atirador','Sentinela','Olho Divino'],skills:['Tiro Preciso','Rajada','Flecha Venenosa','Disparo Rápido','Armadilha']},Mago:{icon:'🧙',hp:85,mp:160,atk:20,def:4,agi:6,int:16,evo:['Mago','Feiticeiro','Arquimago','Sábio Arcano','Mestre Astral'],skills:['Bola de Fogo','Raio Arcano','Gelo','Explosão','Escudo Mágico']},Assassino:{icon:'🥷',hp:100,mp:100,atk:19,def:5,agi:17,int:4,evo:['Assassino','Ladino','Executor','Ceifador','Sombra Eterna'],skills:['Corte Sombrio','Veneno','Ataque Duplo','Evasão','Emboscada']}};
 const classBranches={
  Guerreiro:[
@@ -3226,18 +3253,26 @@ function renderClassCombatEffect(battle, attacker, target, kind, skillName = '')
         add('rmRangedImpact ' + shape, { ...values, delay: 'calc(var(--travel) + ' + delay + ')' });
       }
     }
-  } else if (kind === 'shadow' || kind === 'double') {
+  } else if (kind === 'shadow') {
+    add('rmDarkSlashMist');
+    add('rmDarkSlashBlade');
+    add('rmDarkSlashImpact');
+    for (let i = 0; i < 6; i++) {
+      const angle = i * Math.PI / 3;
+      const radius = 29 + i % 3 * 13;
+      add('rmDarkSlashEmber', {
+        'scatter-x': Math.cos(angle) * radius + 'px',
+        'scatter-y': Math.sin(angle) * radius + 'px'
+      });
+    }
+  } else if (kind === 'double') {
     add('rmShadowSmoke');
-    for (const [mirror, delay] of [['1','0ms'], ['-1', kind === 'double' ? '95ms' : '30ms']]) {
+    for (const [mirror, delay] of [['1','0ms'], ['-1','95ms']]) {
       const layer = { mirror, delay };
       add('rmShadowCrescent rmShadowTrail', { ...layer, delay: 'calc(' + delay + ' + 40ms)' });
       add('rmShadowCrescent', layer);
-      if (kind === 'double') {
-        add('rmAssassinImpact', { delay: 'calc(var(--travel) + ' + delay + ')', color: mirror === '1' ? '#e09aff' : '#a971ff' });
-      }
+      add('rmAssassinImpact', { delay: 'calc(var(--travel) + ' + delay + ')', color: mirror === '1' ? '#e09aff' : '#a971ff' });
     }
-    if (kind === 'shadow') add('rmAssassinImpact');
-    add('rmShadowBurst');
   } else if (kind === 'warriorTaunt' || kind === 'warriorGuard') {
     add('rmWarriorDefense');
     if (kind === 'warriorTaunt') add('rmWarriorDefense', { delay: '100ms' });
@@ -4176,14 +4211,27 @@ const RELEASE_HISTORY=[
 ];
 const GAME_RELEASE=RELEASE_HISTORY[RELEASE_HISTORY.length-1];
 function releaseSeenKey(v=GAME_RELEASE.version){return 'fantasyRM_release_seen_'+v}
-function unseenReleases(){return RELEASE_HISTORY.filter(r=>localStorage.getItem(releaseSeenKey(r.version))!=='1')}
-function showUpdateNews(force=false){let releases=force?[GAME_RELEASE]:unseenReleases();if(!releases.length)return;let o=document.getElementById('updateOverlay');if(!o)return;document.getElementById('updateVersion').textContent=releases.length===1?'ATUALIZAÇÃO '+releases[0].version+' • '+releases[0].title:releases.length+' ATUALIZAÇÕES NÃO LIDAS';document.getElementById('updateBody').innerHTML=releases.map(r=>'<div class="updateRelease" data-release="'+r.version+'"><b>v'+r.version+' • '+r.title+'</b><ul class="updateList">'+r.notes.map(n=>'<li>'+n+'</li>').join('')+'</ul></div>').join('');o.dataset.releases=releases.map(r=>r.version).join(',');o.classList.remove('hidden')}
-function closeUpdateNews(){let o=document.getElementById('updateOverlay');String(o?.dataset.releases||GAME_RELEASE.version).split(',').filter(Boolean).forEach(v=>localStorage.setItem(releaseSeenKey(v),'1'));o?.classList.add('hidden')}
+// Publish only player-facing changes to content, systems or major mechanics.
+const IMPORTANT_NEWS = [
+ {version:'1.3.48',title:'Presentes de pets e ovos de evento',notes:['O jogo ganhou uma forma de distribuir pets e ovos especiais em eventos.']},
+ {version:'1.3.47',title:'Dungeon de guilda',notes:['Enfrente o boss compartilhado com sua guilda e acompanhe a contribuição dos membros.']},
+ {version:'1.3.45',title:'Encantamento abissal',notes:['O sistema de encantamento avançado permite aprimorar equipamentos até +20.']},
+ {version:'1.3.37',title:'Ataques carregados e counters',notes:['Inimigos podem carregar ataques especiais. Habilidades de atordoamento ou congelamento podem interromper a preparação.']},
+ {version:'1.3.28',title:'Recompensas offline',notes:['O jogo ganhou recompensas de progresso para o tempo em que o personagem fica offline.']},
+ {version:'1.3.26',title:'Sistema de pets',notes:['Invoque, equipe e evolua companheiros para fortalecer o personagem.']},
+ {version:'1.3.25',title:'Missões por faixa de estágio',notes:['Novos objetivos acompanham seu avanço por grupos de estágios.']},
+ {version:'1.3.24',title:'Missões diárias',notes:['Complete objetivos diários para receber recompensas.']},
+ {version:'1.3.22',title:'Reforja de atributos',notes:['A forja permite rolar novamente atributos especiais de equipamentos.']},
+ {version:'1.3.13',title:'Câmara da Ascensão',notes:['A dungeon de experiência abre no nível 50 e pode ser acessada pela área de Dungeons.']}
+];
+function unseenReleases(){return IMPORTANT_NEWS.filter(r=>localStorage.getItem(releaseSeenKey(r.version))!=='1')}
+function showUpdateNews(notifyEmpty=false){let releases=unseenReleases();if(!releases.length){if(notifyEmpty)toast('Nenhuma notícia importante nova.');return;}let o=document.getElementById('updateOverlay');if(!o)return;document.getElementById('updateVersion').textContent=releases.length===1?'ATUALIZAÇÃO '+releases[0].version+' • '+releases[0].title:releases.length+' ATUALIZAÇÕES NÃO LIDAS';document.getElementById('updateBody').innerHTML=releases.map(r=>'<div class="updateRelease" data-release="'+r.version+'"><b>v'+r.version+' • '+r.title+'</b><ul class="updateList">'+r.notes.map(n=>'<li>'+n+'</li>').join('')+'</ul></div>').join('');o.classList.remove('hidden');releases.forEach(r=>localStorage.setItem(releaseSeenKey(r.version),'1'))}
+function closeUpdateNews(){document.getElementById('updateOverlay')?.classList.add('hidden')}
 function releaseFingerprint(){return GAME_RELEASE.version}
 function buildFingerprint(){return GAME_BUILD}
 function isCriticalBattle(){return !!(coopDungeonViewing||D?.active||W?.active||raidArenaSessionId)}
 async function checkForGameUpdate(){try{let url=new URL(location.origin+location.pathname);url.searchParams.set('version_check',Date.now());let r=await fetch(url.toString(),{cache:'no-store',headers:{'Cache-Control':'no-cache, no-store, must-revalidate','Pragma':'no-cache','Expires':'0'}});if(!r.ok)return;let html=await r.text(),m=html.match(/const GAME_BUILD='([^']+)'/),remoteBuild=m?.[1];if(!remoteBuild||remoteBuild===buildFingerprint())return;localStorage.setItem('fantasyRM_build_after_reload',remoteBuild);try{saveGame(true)}catch(e){}let clean=new URL(location.origin+location.pathname);clean.searchParams.set('build',remoteBuild);setTimeout(()=>location.replace(clean.toString()),700)}catch(e){console.warn('Update check:',e)}}
-window.addEventListener('load',()=>{let after=localStorage.getItem('fantasyRM_show_after_reload');if(after)localStorage.removeItem('fantasyRM_show_after_reload');let buildAfter=localStorage.getItem('fantasyRM_build_after_reload');if(buildAfter===GAME_BUILD)localStorage.removeItem('fantasyRM_build_after_reload');setTimeout(()=>showUpdateNews(false),900);setTimeout(checkForGameUpdate,3000);setInterval(checkForGameUpdate,15000)});
+window.addEventListener('load',()=>{let after=localStorage.getItem('fantasyRM_show_after_reload');if(after)localStorage.removeItem('fantasyRM_show_after_reload');let buildAfter=localStorage.getItem('fantasyRM_build_after_reload');if(buildAfter===GAME_BUILD)localStorage.removeItem('fantasyRM_build_after_reload');setTimeout(showUpdateNews,900);setTimeout(checkForGameUpdate,3000);setInterval(checkForGameUpdate,15000)});
 
 setInterval(detectPendingBattleReady,3000);setInterval(pollSocialRequests,3500);
 </script><!-- deploy-sync-2026-10-02-v2 -->
@@ -4342,10 +4390,26 @@ const milestones=[
 let lastPlayer=null,lastLevel=0,active=null;
 const getP=()=>typeof P!=='undefined'?P:null;
 function state(){const p=getP();if(!p)return null;p.journeyTutorial=p.journeyTutorial||{};return p.journeyTutorial}
-function completed(m){return !!state()?.[m.key]?.done}
-function show(m,step=0){const p=getP();if(!p)return;active=m;let o=document.getElementById('rmJourney');if(!o){o=document.createElement('div');o.id='rmJourney';document.body.appendChild(o)}o.hidden=false;const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));o.innerHTML='<div class="rmJourneyCard"><div class="rmJourneyIcon">'+m.icon+'</div><div class="rmJourneySteps">JORNADA DO AVENTUREIRO • NÍVEL '+m.lv+'</div><h2>'+esc(m.title)+'</h2><p>'+esc(m.description)+'</p><p><strong>Missão:</strong> '+esc(m.steps[Math.min(step,m.steps.length-1)])+'</p><button type="button" id="rmJourneyGo">Começar tutorial</button></div>';document.getElementById('rmJourneyGo').onclick=()=>{o.hidden=true;const st=state();st[m.key]=st[m.key]||{step:0};st[m.key].seen=true;try{saveGame(true)}catch(e){};hint(m)}}
+function clearJourney() {
+ const overlay=document.getElementById('rmJourney');
+ if(overlay)overlay.hidden=true;
+ document.getElementById('rmJourneyHelp')?.classList.remove('rmJourneyPending');
+ document.getElementById('rmJourneyObjective')?.remove();
+ document.querySelectorAll('.rmJourneyTarget').forEach(x=>x.classList.remove('rmJourneyTarget'));
+ active=null;
+}
+function skipJourney() {
+ const player=getP();
+ if(!player||state()?.skipped)return;
+ if(!window.confirm('Pular todos os tutoriais deste personagem? Esta escolha será salva.'))return;
+ state().skipped=true;
+ clearJourney();
+ saveGame(true);
+ toast('Tutorial encerrado para este personagem.');
+}
+function show(m,step=0){const p=getP();if(!p||state()?.skipped)return;active=m;let o=document.getElementById('rmJourney');if(!o){o=document.createElement('div');o.id='rmJourney';document.body.appendChild(o)}o.hidden=false;const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));o.innerHTML='<div class="rmJourneyCard"><div class="rmJourneyIcon">'+m.icon+'</div><div class="rmJourneySteps">JORNADA DO AVENTUREIRO • NÍVEL '+m.lv+'</div><h2>'+esc(m.title)+'</h2><p>'+esc(m.description)+'</p><p><strong>Missão:</strong> '+esc(m.steps[Math.min(step,m.steps.length-1)])+'</p><button type="button" id="rmJourneyGo">Começar tutorial</button><button type="button" class="rmJourneySkip">Pular Tutorial</button></div>';o.querySelector('.rmJourneySkip').onclick=skipJourney;document.getElementById('rmJourneyGo').onclick=()=>{o.hidden=true;const st=state();st[m.key]=st[m.key]||{step:0};st[m.key].seen=true;try{saveGame(true)}catch(e){};hint(m)}}
 function hint(m){
- const st=state()?.[m.key];if(!st||st.done){document.getElementById('rmJourneyObjective')?.remove();return}
+ const journey=state(),st=journey?.[m.key];if(journey?.skipped||!st||st.done){document.getElementById('rmJourneyObjective')?.remove();return}
  const step=st.step||0,msg=m.steps[Math.min(step,m.steps.length-1)];
  let panel=document.getElementById('rmJourneyObjective');
  if(!panel){panel=document.createElement('div');panel.id='rmJourneyObjective';panel.setAttribute('role','status');panel.setAttribute('aria-live','polite');document.body.appendChild(panel)}
@@ -4354,7 +4418,8 @@ function hint(m){
  const signature=m.key+':'+step;
  if(panel.dataset.step!==signature){
   panel.dataset.step=signature;
-  panel.innerHTML='<div class="rmObjectiveHeader">📖 TUTORIAL • NÍVEL '+m.lv+'</div><div class="rmObjectiveText">'+esc(msg)+'</div><div class="rmObjectiveFooter">✦ COMPLETE A ETAPA PARA AVANÇAR ✦</div>';
+  panel.innerHTML='<div class="rmObjectiveHeader">📖 TUTORIAL • NÍVEL '+m.lv+'</div><div class="rmObjectiveText">'+esc(msg)+'</div><div class="rmObjectiveFooter">✦ COMPLETE A ETAPA PARA AVANÇAR ✦</div><button type="button" class="rmJourneySkip">Pular Tutorial</button>';
+  panel.querySelector('.rmJourneySkip').onclick=event=>{event.stopPropagation();skipJourney()};
  }
  document.querySelectorAll('.rmJourneyTarget').forEach(x=>x.classList.remove('rmJourneyTarget'));
  if(step===0&&(m.key==='enchant'||m.key==='gems')){
@@ -4362,9 +4427,9 @@ function hint(m){
   target?.classList.add('rmJourneyTarget');
  }
 }
-function advance(key,n){const st=state();if(!st||!st[key]||st[key].done)return;st[key].step=Math.max(st[key].step||0,n);const m=milestones.find(x=>x.key===key);if(st[key].step>=m.steps.length){st[key].done=true;active=null;document.getElementById('rmJourneyObjective')?.remove();document.querySelectorAll('.rmJourneyTarget').forEach(x=>x.classList.remove('rmJourneyTarget'));try{toast('✨ Tutorial concluído: '+m.title);saveGame(false)}catch(e){};setTimeout(()=>window.rmJourneyCheck(),400)}else{hint(m);try{saveGame(true)}catch(e){}}}
+function advance(key,n){const st=state();if(!st||st.skipped||!st[key]||st[key].done)return;st[key].step=Math.max(st[key].step||0,n);const m=milestones.find(x=>x.key===key);if(st[key].step>=m.steps.length){st[key].done=true;active=null;document.getElementById('rmJourneyObjective')?.remove();document.querySelectorAll('.rmJourneyTarget').forEach(x=>x.classList.remove('rmJourneyTarget'));try{toast('✨ Tutorial concluído: '+m.title);saveGame(false)}catch(e){};setTimeout(()=>window.rmJourneyCheck(),400)}else{hint(m);try{saveGame(true)}catch(e){}}}
 window.rmJourneyAction=function(action){const p=getP();if(!p)return;if(action==='bag'){advance('enchant',1);if(state()?.gems?.step===2)hint(milestones[1])}if(action==='shop')advance('gems',1);if(action==='gemBought')advance('gems',2);if(action==='dungeon')advance('dungeon',1);if(action==='party')advance('dungeon',2);if(action==='petDungeon')advance('pets',1);if(action==='egg')advance('pets',2);if(action==='petSummoned')advance('pets',3)};
-window.rmJourneyCheck=function(){const p=getP();const book=document.getElementById('rmJourneyHelp');if(!p||!p.level){book?.classList.remove('rmJourneyPending');document.getElementById('rmJourneyObjective')?.remove();return;}if(p!==lastPlayer){lastPlayer=p;lastLevel=p.level}const st=state();if(st.gems&&!st.gems.done&&Number(st.gems.step)>=2){const hasSocketedGem=[...Object.values(p.equip||{}),...(p.bag||[])].some(x=>x&&Array.isArray(x.runes)&&x.runes.length>0);if(hasSocketedGem)advance('gems',3)}const m=milestones.find(x=>p.level>=x.lv&&!st[x.key]?.done);book?.classList.toggle('rmJourneyPending',!!m);if(m){const overlay=document.getElementById('rmJourney');if(!st[m.key]?.seen&&overlay&&overlay.hidden===false){/* already showing */}else if(!st[m.key]?.seen)show(m);else if(!st[m.key]?.done){active=m;hint(m)}}else{document.getElementById('rmJourneyObjective')?.remove();checkClassUnlocks()}lastLevel=p.level};
+window.rmJourneyCheck=function(){const p=getP();const book=document.getElementById('rmJourneyHelp');if(!p||!p.level){clearJourney();lastPlayer=null;return;}if(p!==lastPlayer){clearJourney();lastPlayer=p;lastLevel=p.level}const st=state();if(st.skipped){clearJourney();checkClassUnlocks();return;}if(st.gems&&!st.gems.done&&Number(st.gems.step)>=2){const hasSocketedGem=[...Object.values(p.equip||{}),...(p.bag||[])].some(x=>x&&Array.isArray(x.runes)&&x.runes.length>0);if(hasSocketedGem)advance('gems',3)}const m=milestones.find(x=>p.level>=x.lv&&!st[x.key]?.done);book?.classList.toggle('rmJourneyPending',!!m);if(m){const overlay=document.getElementById('rmJourney');if(!st[m.key]?.seen&&overlay&&overlay.hidden===false){/* already showing */}else if(!st[m.key]?.seen)show(m);else if(!st[m.key]?.done){active=m;hint(m)}}else{document.getElementById('rmJourneyObjective')?.remove();checkClassUnlocks()}lastLevel=p.level};
 window.rmJourneyItemSelected=function(){const st=state()?.enchant;if(st&&!st.done&&Number(st.step)===1)advance('enchant',2)};
 window.rmJourneyEnchant=function(){advance('enchant',3)};
 window.rmJourneyGemSocket=function(){advance('gems',3)};
@@ -4408,7 +4473,7 @@ function bootJourney(){
  observer.observe(document.body,{childList:true,subtree:false});
  const btn=document.createElement('button');btn.id='rmJourneyHelp';btn.type='button';btn.innerHTML='<span class="rmBookIcon">📖</span><span class="rmTutorialLabel">TUTORIAL<small>TOQUE PARA APRENDER</small></span>';btn.title='Abrir tutorial pendente';btn.onclick=()=>{
   const p=getP();if(!p)return toast('Entre em um personagem primeiro.');
-  const st=state();const m=milestones.find(x=>p.level>=x.lv&&!st[x.key]?.done);
+  const st=state();if(st.skipped)return;const m=milestones.find(x=>p.level>=x.lv&&!st[x.key]?.done);
   if(!m)return toast(p.level<5?'📘 O tutorial de encantamento será liberado no nível 5.':'📘 Você já concluiu os tutoriais disponíveis.');
   if(st[m.key]?.seen){st[m.key].seen=false;try{saveGame(true)}catch(e){}}
   show(m,st[m.key]?.step||0);
