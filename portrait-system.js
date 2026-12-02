@@ -35,12 +35,12 @@
   // Restore the original bottom combat HUD placement. Keep the portrait on
   // the left and the three existing bars stacked on the right.
   style.textContent+=`
-#game .battle:not(.petSoloArena):not(.expSoloArena) .bars{position:absolute!important;top:auto!important;bottom:18px!important;left:3%!important;right:auto!important;transform:none!important;width:min(350px,76%)!important;max-width:calc(100% - 100px)!important;min-height:106px!important;padding:9px 11px 9px 83px!important;box-sizing:border-box!important;z-index:15!important}
-#game .battle:not(.petSoloArena):not(.expSoloArena) .bars #rmCurrentPortrait{position:absolute!important;left:10px!important;top:50%!important;right:auto!important;transform:translateY(-50%)!important;display:block!important}
-#game .battle:not(.petSoloArena):not(.expSoloArena) .bars #rmCurrentPortrait .rmPortrait{--portrait-size:62px!important}
-#game .battle:not(.petSoloArena):not(.expSoloArena) .bars .bar{height:9px!important;margin:2px 0 4px!important;width:100%!important}
-#game .battle:not(.petSoloArena):not(.expSoloArena) .bars>div:not(.bar){font-size:11px!important;line-height:14px!important}
-@media(max-width:600px){#game .battle:not(.petSoloArena):not(.expSoloArena) .bars{bottom:14px!important;left:3%!important;width:76%!important;max-width:calc(100% - 85px)!important;min-height:94px!important;padding:7px 8px 7px 67px!important}#game .battle:not(.petSoloArena):not(.expSoloArena) .bars #rmCurrentPortrait{left:7px!important}#game .battle:not(.petSoloArena):not(.expSoloArena) .bars #rmCurrentPortrait .rmPortrait{--portrait-size:52px!important}}
+.battle .bars{position:absolute!important;top:auto!important;bottom:18px!important;left:3%!important;right:auto!important;transform:none!important;width:min(350px,76%)!important;max-width:calc(100% - 100px)!important;min-height:106px!important;padding:9px 11px 9px 83px!important;box-sizing:border-box!important;z-index:15!important}
+.battle .bars #rmCurrentPortrait{position:absolute!important;left:10px!important;top:50%!important;right:auto!important;transform:translateY(-50%)!important;display:block!important}
+.battle .bars #rmCurrentPortrait .rmPortrait{--portrait-size:62px!important}
+.battle .bars .bar{height:9px!important;margin:2px 0 4px!important;width:100%!important}
+.battle .bars>div:not(.bar){font-size:11px!important;line-height:14px!important}
+@media(max-width:600px){.battle .bars{bottom:14px!important;left:3%!important;width:76%!important;max-width:calc(100% - 85px)!important;min-height:94px!important;padding:7px 8px 7px 67px!important}.battle .bars #rmCurrentPortrait{left:7px!important}.battle .bars #rmCurrentPortrait .rmPortrait{--portrait-size:52px!important}}
 `;
   window.rmAdminPortraitFrame=function(character,enabled,authorized){
     return window.rmPortraitHtml(character,{frame:enabled&&authorized?'adm-exclusivo':'iniciante'});
