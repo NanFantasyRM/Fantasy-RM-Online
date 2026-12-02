@@ -139,7 +139,9 @@ export class SkillFX {
   /* ---------- primitivas ---------- */
   emit(x, y, n, o) {
     const a = o.a || [0, TAU], s = o.s || [20, 100], l = o.l || [.3, .6], r = o.r || [2, 4], h = o.h;
-    for (let i = 0; i < n; i++) {
+    // Limita partículas por instância para evitar travamentos em celulares e combos rápidos.
+    const budget = Math.max(0, 500 - this.p.length);
+    for (let i = 0; i < Math.min(n, budget); i++) {
       const an = R(a[0], a[1]), sp = R(s[0], s[1]), lf = R(l[0], l[1]);
       this.p.push({ x: x + (o.dx ? R(-o.dx, o.dx) : 0), y: y + (o.dy ? R(-o.dy, o.dy) : 0), vx: Math.cos(an) * sp, vy: Math.sin(an) * sp, g: o.g || 0, drag: o.drag || .98, life: lf, max: lf, r: R(r[0], r[1]), h: Array.isArray(h) ? R(h[0], h[1]) : h, l: o.L || 60, sat: o.sat ?? 100, add: o.add !== false, sh: o.sh, grow: o.grow, al: o.al, st: o.st });
     }
