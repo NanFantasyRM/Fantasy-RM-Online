@@ -2699,12 +2699,44 @@ function renderCharacterSlotCarousel(slot){
  const p=characterSlotRows[slot]?.player,canCreate=slot===1||characterSlotAvailable;
  root.innerHTML='<div class="rmHeroDeck">'+[1,2,3].map(card).join('')+'</div><div class="rmHeroCarouselControls"><button type="button" class="rmHeroArrow" onclick="moveCharacterSlot(-1)" aria-label="Personagem anterior">❮</button><span class="rmHeroSelectionLabel">PERSONAGEM '+slot+' DE 3</span><button type="button" class="rmHeroArrow" onclick="moveCharacterSlot(1)" aria-label="Próximo personagem">❯</button></div><button type="button" class="rmHeroEnterBtn" onclick="chooseCharacterSlot('+slot+')" '+(!canCreate?'disabled':'')+'>'+(p?'⚔️ ENTRAR NO MUNDO':'✦ CRIAR PERSONAGEM')+'</button>';
 }
+/* Preload critical assets before entering the world; optional art loads after entry. */
+const rmImageCache=new Map();
+function rmWarmImage(url,timeout=6500){
+ if(!url||/^(data:|blob:)/i.test(url))return Promise.resolve();
+ if(rmImageCache.has(url))return rmImageCache.get(url);
+ const promise=new Promise(resolve=>{const img=new Image();let finished=false;const done=()=>{if(finished)return;finished=true;clearTimeout(timer);resolve()};const timer=setTimeout(done,timeout);img.onload=done;img.onerror=done;img.src=url;if(img.complete)done()});
+ rmImageCache.set(url,promise);return promise;
+}
+function rmCharacterPreloadUrls(p){
+ const urls=new Set(),add=url=>{if(url&&!/^(data:|blob:|javascript:)/i.test(url))urls.add(url)};
+ const holder=document.createElement('div');
+ holder.innerHTML=avatarHtml(p.avatar||defaultAvatar(p.cls),p.cls,true);
+ holder.querySelectorAll('img[src]').forEach(img=>add(img.getAttribute('src')));
+ holder.querySelectorAll('[style]').forEach(el=>{const m=el.getAttribute('style').matchAll(/url\\(\\s*['"]?([^)'"]+)/g);for(const match of m)add(match[1])});
+ const stage=Math.max(1,Number(p.stage||1));
+ add(normalStageBackgrounds[Math.floor((stage-1)/10)%normalStageBackgrounds.length]);
+ const boss=normalStageBosses[Math.floor((stage-1)/10)%normalStageBosses.length];if(boss)add(boss.image);
+ normalStageMobs.forEach(m=>add(m.image));
+ document.querySelectorAll('#game img[src]').forEach(img=>add(img.getAttribute('src')));
+ return [...urls];
+}
+async function rmShowEntryLoading(p){
+ let overlay=document.getElementById('rmWorldLoading');
+ if(!overlay){overlay=document.createElement('div');overlay.id='rmWorldLoading';overlay.setAttribute('role','status');overlay.setAttribute('aria-live','polite');overlay.innerHTML='<div class="rmLoadingCrest">⚔</div><h2>FANTASY RM ONLINE</h2><p>Preparando sua aventura...</p><div class="rmLoadingTrack"><div id="rmLoadingFill"></div></div><strong id="rmLoadingPercent">0%</strong><small id="rmLoadingDetail">Carregando imagens essenciais</small>';document.body.appendChild(overlay)}
+ overlay.classList.add('visible');
+ const urls=rmCharacterPreloadUrls(p),total=urls.length;let completed=0;
+ const fill=document.getElementById('rmLoadingFill'),label=document.getElementById('rmLoadingPercent'),detail=document.getElementById('rmLoadingDetail');
+ const progress=()=>{const value=total?Math.round(completed/total*100):100;fill.style.width=value+'%';label.textContent=value+'%';detail.textContent='Imagens verificadas: '+completed+' / '+total};
+ progress();
+ try{const queue=urls.slice();await Promise.all(Array.from({length:Math.min(6,queue.length)},async()=>{while(queue.length){const url=queue.shift();await rmWarmImage(url);completed++;progress()}}))}finally{overlay.classList.remove('visible')}
+}
 async function chooseCharacterSlot(slot){
  if(!onlineUser||!sb||![1,2,3].includes(slot))return;
  if(slot>1&&!characterSlotAvailable)return toast('Configure a tabela de personagens no Supabase.');
  const record=characterSlotRows[slot],p=record?.player;
  activeCharacterSlot=slot;
  if(!p){P=null;document.getElementById('chars').style.display='';document.getElementById('rmCharacterSlots').style.display='none';document.querySelector('#select .selectWrap').style.display='';renderChars();toast('✨ Crie seu herói no espaço '+slot);return}
+ await rmShowEntryLoading(p);
  P=JSON.parse(JSON.stringify(p));ensureCharacterId(P);P.bag=Array.isArray(P.bag)?P.bag:[];P.equip=P.equip||{};P.skillLv=P.skillLv||{};P.buff=P.buff||{};P.buffStages=P.buffStages||{};P.skillCooldowns={};normalizeEquipment();normalizeSpentStatPoints();
  prepareOfflineReward(record.updated_at?Date.parse(record.updated_at):Date.now());
  P.hp=Math.max(1,Math.min(P.hp||P.hpMax,P.hpMax));P.mp=Math.max(0,Math.min(P.mp??P.mpMax,P.mpMax));
@@ -5503,6 +5535,9 @@ function renderDivineTower(){if(!P)return;const floor=divineFloor(),locked=P.lev
 #select .rmHeroCardInfo em{font-style:normal;font-size:clamp(9px,1.2vw,12px);color:#8bd9ff}
 #select .rmHeroSelectionLabel{color:#ffe3a8;font-weight:800;letter-spacing:2px;font-size:12px}
 @media(max-width:600px){#select .rmHeroDeck{gap:5px;padding:8px 0 14px}#select .rmHeroChoice{height:clamp(245px,42dvh,360px);border-radius:11px}#select .rmHeroChoiceActive{transform:scale(1.02)}#select .rmHeroCardNumber{top:8px;left:5px;letter-spacing:0;font-size:8px}#select .rmHeroCardInfo{padding:20px 3px 10px;gap:3px}#select .rmHeroCardArt{inset:11% 0 24%}#select .rmHeroCardArt > div{transform:scale(1.2)}}
+
+#rmWorldLoading{position:fixed;inset:0;z-index:999999;display:none;flex-direction:column;justify-content:center;align-items:center;gap:14px;padding:28px;text-align:center;color:#f8e4b2;background:radial-gradient(ellipse at center,#253b61 0%,#0b1427 58%,#050811 100%)}
+#rmWorldLoading.visible{display:flex}#rmWorldLoading .rmLoadingCrest{font-size:76px;color:#e6bd67;text-shadow:0 0 35px #d5a44d}#rmWorldLoading h2{margin:0;font-size:clamp(22px,5vw,36px);letter-spacing:3px}#rmWorldLoading p{margin:0;color:#cbd6e9}#rmWorldLoading .rmLoadingTrack{width:min(520px,88vw);height:18px;border:2px solid #b58d4c;border-radius:15px;overflow:hidden;background:#090f1e;box-shadow:0 0 24px #c99c4333}#rmLoadingFill{height:100%;width:0;background:linear-gradient(90deg,#a8782f,#ffe39c,#c99439);transition:width .15s}#rmLoadingPercent{font-size:24px}#rmLoadingDetail{color:#9aaec9}
 </style>
 <script>
 (function(){
