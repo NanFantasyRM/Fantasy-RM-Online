@@ -48,6 +48,14 @@
 .rmPortraitFace>.assassinArt,.rmPortraitFace>.warriorArt,.rmPortraitFace>.mageArt,.rmPortraitFace>.archerArt{position:absolute!important;left:0!important;top:0!important;bottom:auto!important;transform:none!important;width:100%!important;height:100%!important;margin:0!important;background-size:auto 285%!important;background-position:center 4%!important;background-repeat:no-repeat!important;max-width:none!important;max-height:none!important}
 .rmPortraitFace>div:not(.assassinArt):not(.warriorArt):not(.mageArt):not(.archerArt){transform:translateX(-50%) scale(2.1)!important;transform-origin:center top!important}
 `;
+  // Battle layouts can omit the .battle wrapper; reserve the portrait column
+  // on the actual bar container in every mode.
+  style.textContent+=`
+  .bars:has(#rmCurrentPortrait){position:relative!important;box-sizing:border-box!important;padding-left:76px!important;min-height:100px!important}
+  .bars:has(#rmCurrentPortrait) #rmCurrentPortrait{display:block!important;position:absolute!important;left:9px!important;right:auto!important;top:50%!important;transform:translateY(-50%)!important;visibility:visible!important;opacity:1!important;z-index:20!important}
+  .bars:has(#rmCurrentPortrait) #rmCurrentPortrait .rmPortrait{--portrait-size:58px!important;display:inline-block!important}
+  @media(max-width:600px){.bars:has(#rmCurrentPortrait){padding-left:67px!important;min-height:94px!important}.bars:has(#rmCurrentPortrait) #rmCurrentPortrait .rmPortrait{--portrait-size:52px!important}}
+  `;
   window.rmAdminPortraitFrame=function(character,enabled,authorized){
     return window.rmPortraitHtml(character,{frame:enabled&&authorized?'adm-exclusivo':'nivel-30'});
   };
@@ -75,7 +83,7 @@
       if(info)info.insertAdjacentHTML('afterbegin',window.rmPortraitHtml(character,{size:58}));
     });
     const player=currentCharacter();
-    const top=document.querySelector('#arena .bars, .arena .bars, .bars');
+    const top=document.querySelector('#arena .bars, .arena .bars, .battle .bars, .bars');
     if(player&&top){
       let mount=top.querySelector('#rmCurrentPortrait');
       if(!mount){mount=document.createElement('span');mount.id='rmCurrentPortrait';mount.className='rmOwnPortrait';top.insertBefore(mount,top.firstChild)}
