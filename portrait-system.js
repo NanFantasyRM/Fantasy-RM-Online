@@ -18,7 +18,7 @@
     const avatar=character?.avatar||(typeof defaultAvatar==='function'?defaultAvatar(cls):null);
     const raw=typeof avatarHtml==='function'?avatarHtml(avatar,cls,false):'';
     const size=Math.max(28,Math.min(160,Number(options.size)||52));
-    const frame=String(options.frame||'iniciante').replace(/[^a-z0-9-]/g,'');
+    const frame=String(options.frame||'nivel-30').replace(/[^a-z0-9-]/g,'');
     return '<span class="rmPortrait" data-frame="'+frame+'" style="--portrait-size:'+size+'px" role="img" aria-label="Retrato do personagem"><span class="rmPortraitFace">'+raw+'</span><span class="rmPortraitFrame"></span></span>';
   };
   // The source avatar is a full-body composition. Crop its actual rendered
@@ -49,7 +49,7 @@
 .rmPortraitFace>div:not(.assassinArt):not(.warriorArt):not(.mageArt):not(.archerArt){transform:translateX(-50%) scale(2.1)!important;transform-origin:center top!important}
 `;
   window.rmAdminPortraitFrame=function(character,enabled,authorized){
-    return window.rmPortraitHtml(character,{frame:enabled&&authorized?'adm-exclusivo':'iniciante'});
+    return window.rmPortraitHtml(character,{frame:enabled&&authorized?'adm-exclusivo':'nivel-30'});
   };
 
   // Integração visual progressiva: cartas de seleção e retrato do herói atual.
@@ -127,21 +127,38 @@
     button.addEventListener('click',window.rmToggleAdminPortrait);
     box.append(label,button);heading.insertAdjacentElement('afterend',box);
   }
+  // Public collection is available to all players, not just administrators.
+  // Progress is informational until verified server-side achievement counters exist.
   function addCollection(){
-    const heading=[...document.querySelectorAll('.sectionTitle')].find(x=>x.textContent.includes('Painel ADM'));
-    if(!heading||document.getElementById('rmPortraitCollection'))return;
-    const box=document.createElement('div');box.id='rmPortraitCollection';box.className='item';
-    const title=document.createElement('b');title.textContent='🖼️ Coleção de molduras';
-    const grid=document.createElement('div');grid.className='rmPortraitCollection';
-    for(const frame of window.RM_PORTRAIT_FRAMES||[]){
-      if(frame.id==='adm-exclusivo')continue;
+    const player=currentCharacter();
+    if(!player)return;
+    let box=document.getElementById('rmPortraitCollection');
+    if(!box){
+      const host=document.querySelector('#arena')||document.querySelector('.battle')||document.body;
+      box=document.createElement('details');box.id='rmPortraitCollection';box.className='item';
+      box.style.cssText='position:relative;z-index:18;max-width:430px;margin:8px 0;padding:8px;background:#121b2c;color:#fff;border:1px solid #a98b50;border-radius:10px';
+      const summary=document.createElement('summary');summary.textContent='🖼️ Coleção de molduras';summary.style.cursor='pointer';
+      const grid=document.createElement('div');grid.className='rmPortraitCollection';grid.id='rmPortraitGrid';
+      box.append(summary,grid);host.appendChild(box);
+    }
+    const grid=box.querySelector('#rmPortraitGrid');
+    if(!grid)return;
+    const frames=window.RM_PORTRAIT_FRAMES||[];
+    const level=Math.max(0,Number(player.level||player.lvl||0));
+    const key=JSON.stringify([level,player.portraitFrame,player.adminPortraitEnabled,frames.length]);
+    if(grid.dataset.key===key)return;
+    grid.dataset.key=key;grid.replaceChildren();
+    for(const frame of frames){
+      if(frame.type==='admin')continue;
+      const unlocked=frame.type==='level'&&level>=frame.target;
       const button=document.createElement('button');button.className='smallbtn';
-      button.textContent=frame.name+' — '+(frame.id==='iniciante'?'Equipar':'Bloqueada')+' · '+frame.source;
-      button.disabled=frame.id!=='iniciante';
-      if(!button.disabled)button.addEventListener('click',()=>window.rmEquipPortraitFrame(frame.id));
+      button.style.cssText='padding:8px;border:1px solid #bba46b;border-radius:7px;background:#27324a;color:white;white-space:normal;text-align:left';
+      const progress=frame.type==='level'?Math.min(level,frame.target)+'/'+frame.target:'Aguardando contador validado';
+      button.textContent=frame.name+' · '+frame.source+' · '+progress+(unlocked?' · Meta atingida':' · Bloqueada');
+      // Never equip a frame based solely on mutable client-side progress.
+      button.disabled=true;
       grid.appendChild(button);
     }
-    box.append(title,grid);heading.insertAdjacentElement('afterend',box);
   }
   let scheduled=false;
   function scheduleRefresh(){
@@ -156,3 +173,5 @@
     scheduleRefresh();
   }
 })();
+
+/* Visual effects use the same frame layer without changing portrait cropping. */
