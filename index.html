@@ -5622,6 +5622,17 @@ divineOpen=function(){open();const el=document.getElementById('divineFull');if(!
  .battle:not(.petSoloArena) .bars {left:3%!important;right:auto!important;width:calc(100% - 116px)!important;max-width:none!important;box-sizing:border-box!important;transform:none!important}
  .battle:not(.petSoloArena) .bars .bar {width:100%!important;max-width:100%!important;box-sizing:border-box!important}
 }
+
+/* Mobile battle HUD: reserve a dedicated action-button column. */
+@media(max-width:900px){
+ .battle:not(.petSoloArena) .bars{left:3%!important;right:auto!important;width:calc(94% - 82px)!important;max-width:none!important;transform:none!important;box-sizing:border-box!important;min-width:0!important;padding:9px 10px!important;}
+ .battle:not(.petSoloArena) .bars .bar{max-width:100%!important;min-width:0!important;box-sizing:border-box!important;}
+ .battle:not(.petSoloArena) .battleQuickActions{right:12px!important;bottom:18px!important;}
+}
+@media(max-width:420px){
+ .battle:not(.petSoloArena) .bars{width:calc(94% - 76px)!important;padding:8px!important;}
+ .battle:not(.petSoloArena) .bars>div:not(.bar){font-size:11px!important;}
+}
 </style>
 <script src="/portrait-frames.catalog.js"></script><script src="/portrait-system.js"></script></body></html>
 <!-- redeploy production: hero title alignment -->
