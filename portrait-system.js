@@ -42,6 +42,12 @@
 .battle .bars>div:not(.bar){font-size:11px!important;line-height:14px!important}
 @media(max-width:600px){.battle .bars{bottom:14px!important;left:3%!important;width:76%!important;max-width:calc(100% - 85px)!important;min-height:94px!important;padding:7px 8px 7px 67px!important}.battle .bars #rmCurrentPortrait{left:7px!important}.battle .bars #rmCurrentPortrait .rmPortrait{--portrait-size:52px!important}}
 `;
+  // Head-and-shoulders crop for class sprites rendered as CSS backgrounds.
+  // Their source art is full-body; zoom the background rather than the frame.
+  style.textContent+=`
+.rmPortraitFace>.assassinArt,.rmPortraitFace>.warriorArt,.rmPortraitFace>.mageArt,.rmPortraitFace>.archerArt{position:absolute!important;left:0!important;top:0!important;bottom:auto!important;transform:none!important;width:100%!important;height:100%!important;margin:0!important;background-size:auto 285%!important;background-position:center 4%!important;background-repeat:no-repeat!important;max-width:none!important;max-height:none!important}
+.rmPortraitFace>div:not(.assassinArt):not(.warriorArt):not(.mageArt):not(.archerArt){transform:translateX(-50%) scale(2.1)!important;transform-origin:center top!important}
+`;
   window.rmAdminPortraitFrame=function(character,enabled,authorized){
     return window.rmPortraitHtml(character,{frame:enabled&&authorized?'adm-exclusivo':'iniciante'});
   };
