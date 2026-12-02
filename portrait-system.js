@@ -42,6 +42,13 @@
 .battle .bars>div:not(.bar){font-size:11px!important;line-height:14px!important}
 @media(max-width:600px){.battle .bars{bottom:14px!important;left:3%!important;width:76%!important;max-width:calc(100% - 85px)!important;min-height:94px!important;padding:7px 8px 7px 67px!important}.battle .bars #rmCurrentPortrait{left:7px!important}.battle .bars #rmCurrentPortrait .rmPortrait{--portrait-size:52px!important}}
 `;
+  // The main arena uses #arena, not always .battle. Anchor HUD to its bottom.
+  style.textContent+=`
+  #arena{position:relative!important}
+  #arena .bars:has(#rmCurrentPortrait){position:absolute!important;top:auto!important;bottom:12px!important;left:3%!important;right:auto!important;transform:none!important;width:min(350px,78%)!important;max-width:calc(100% - 22px)!important;padding:8px 10px 8px 78px!important;min-height:100px!important;z-index:30!important}
+  #arena .bars:has(#rmCurrentPortrait) #rmCurrentPortrait{left:9px!important;top:50%!important;pointer-events:auto!important;cursor:pointer!important}
+  @media(max-width:600px){#arena .bars:has(#rmCurrentPortrait){bottom:10px!important;width:94%!important;padding-left:67px!important;min-height:94px!important}}
+  `;
   // Head-and-shoulders crop for class sprites rendered as CSS backgrounds.
   // Their source art is full-body; zoom the background rather than the frame.
   style.textContent+=`
