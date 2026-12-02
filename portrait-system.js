@@ -129,15 +129,19 @@
     if(typeof renderAdminPanel==='function')renderAdminPanel();
     scheduleRefresh();
   };
-  function portraitSlot(){try{return Number(typeof selectedCharacterSlot!=='undefined'?selectedCharacterSlot:typeof currentCharacterSlot!=='undefined'?currentCharacterSlot:0)||0}catch(e){return 0}}
+  function portraitSlot(){try{return Number(typeof activeCharacterSlot!=='undefined'?activeCharacterSlot:0)||0}catch(e){return 0}}
   window.rmEquipPortraitFrame=async function(id){
     const player=currentCharacter(),frame=(window.RM_PORTRAIT_FRAMES||[]).find(f=>f.id===id);
-    if(!player||!frame||typeof sb==='undefined'||!sb)return;
-    const {data,error}=await sb.rpc('equip_portrait_frame',{p_slot:portraitSlot(),p_frame:id});
-    if(error||data!==true){if(typeof toast==='function')toast('Conquista ainda não validada no servidor.');return}
+    if(!player||!frame||typeof sb==='undefined'||!sb)return false;
+    const slot=portraitSlot();
+    const {data,error}=await sb.rpc('equip_portrait_frame',{p_slot:slot,p_frame:id});
+    if(error||data!==true){console.warn('Equipar moldura:',error||'rejeitada');if(typeof toast==='function')toast('Conquista ainda não validada no servidor.');return false}
+    if(currentCharacter()!==player||portraitSlot()!==slot)return false;
     player.portraitFrame=id;
+    player.adminPortraitEnabled=false;
     if(typeof saveGame==='function')saveGame(true);
     scheduleRefresh();
+    return true;
   };
   let loadedFrameKey='';
   async function loadServerFrame(){
@@ -205,7 +209,9 @@
         if(frame.type==='admin'&&!(typeof isAdmin!=='undefined'&&isAdmin))continue;
         const btn=document.createElement('button');btn.className='smallbtn';
         const unlocked=frame.type==='level'&&level>=frame.target;
-        btn.textContent=frame.name+(player.portraitFrame===frame.id?' ✓':'')+' · '+(unlocked?'Disponível':'Ver requisito');
+        btn.style.cssText='display:flex;flex-direction:column;align-items:center;gap:9px;text-align:center;padding:12px 4px';
+        btn.innerHTML=window.rmPortraitHtml(player,{size:64,frame:frame.id});
+        const label=document.createElement('span');label.textContent=frame.name+(player.portraitFrame===frame.id?' ✓ Equipada':'')+' · '+(unlocked?'Disponível':'🔒 Ver requisito');btn.append(label);
         btn.onclick=()=>{
           content.replaceChildren();
           const back=document.createElement('button');back.className='smallbtn';back.textContent='← Todas as molduras';back.onclick=showFrames;
@@ -213,7 +219,7 @@
           const requirement=document.createElement('p');requirement.textContent='Conquista: '+frame.source;
           const progress=document.createElement('p');progress.textContent=frame.type==='level'?'Progresso: '+Math.min(level,frame.target)+' / '+frame.target:'Progresso: aguardando validação do servidor';
           content.append(back,title,requirement,progress);
-          if(unlocked){const equip=document.createElement('button');equip.className='smallbtn good';equip.textContent='Equipar moldura';equip.onclick=async()=>{await window.rmEquipPortraitFrame(frame.id);overlay.remove()};content.appendChild(equip)}
+          if(unlocked){const equip=document.createElement('button');equip.className='smallbtn good';equip.textContent='Equipar moldura';equip.onclick=async()=>{equip.disabled=true;try{if(await window.rmEquipPortraitFrame(frame.id)){showFrames()}else{progress.textContent='Não foi possível equipar. Verifique a conquista no servidor.'}}catch(e){progress.textContent='Erro de conexão. Tente novamente.'}finally{equip.disabled=false}};content.appendChild(equip)}
           else {const note=document.createElement('p');note.textContent='Bloqueada até cumprir a conquista e validar no servidor.';content.appendChild(note)}
         };
         grid.appendChild(btn);
