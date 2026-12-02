@@ -17,6 +17,7 @@ const choose = id => {
 };
 const avatarInstances = new WeakMap();
 const goddessInstances = new WeakMap();
+const attached = new Set();
 const rarities = ['branco','verde','azul','roxo','amarelo','laranja','abissal'];
 function rarityOf(el) {
   const label = (el.querySelector('small')?.textContent || '').trim().toLowerCase();
@@ -31,6 +32,7 @@ function decoratePortrait(el) {
   try {
     const instance = attachAvatarFrame(el,key);
     avatarInstances.set(el,instance);
+    attached.add(el);
     el.classList.add('rmAnimatedPortrait');
   } catch(err) { console.warn('Moldura do retrato:',err); }
 }
@@ -42,6 +44,7 @@ function decorateGoddess(el) {
   try {
     const handle = attachGoddessFrame(el,{rarity});
     goddessInstances.set(el,{handle,rarity});
+    attached.add(el);
     el.classList.add('rmAnimatedGoddess');
   } catch(err) { console.warn('Moldura da deusa:',err); }
 }
@@ -59,11 +62,16 @@ function scan() {
       const caption=document.createElement('span');caption.textContent='Prévia da moldura';
       caption.style.cssText='position:absolute;left:0;right:0;bottom:-24px;text-align:center;font-size:11px;color:#b9c7e5';
       preview.append(caption);title.insertAdjacentElement('afterend',preview);
-      try{const fx=attachAvatarFrame(preview,choose(frame.id));avatarInstances.set(preview,fx)}catch(e){}
+      try{const fx=attachAvatarFrame(preview,choose(frame.id));avatarInstances.set(preview,fx);attached.add(preview)}catch(e){}
     }
   }
-  // Reclaim animation observers for cards removed by re-rendering.
-  // WeakMaps do not retain removed nodes.
+  // The animation loop retains instances, so explicitly destroy removed DOM frames.
+  for(const el of attached){
+    if(el.isConnected) continue;
+    avatarInstances.get(el)?.destroy();
+    goddessInstances.get(el)?.handle.destroy();
+    avatarInstances.delete(el);goddessInstances.delete(el);attached.delete(el);
+  }
 }
 let pending = false;
 function schedule() {
