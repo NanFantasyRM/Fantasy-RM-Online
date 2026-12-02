@@ -49,6 +49,14 @@
   #arena .bars:has(#rmCurrentPortrait) #rmCurrentPortrait{left:9px!important;top:50%!important;pointer-events:auto!important;cursor:pointer!important}
   @media(max-width:600px){#arena .bars:has(#rmCurrentPortrait){bottom:10px!important;width:94%!important;padding-left:67px!important;min-height:94px!important}}
   `;
+  // Keep the combat HUD positioned against the battle stage, not in normal flow.
+  // This selector outranks the generic portrait-column rule in every battle mode.
+  style.textContent+=`
+  .battle{position:relative!important}
+  .battle .bars:has(#rmCurrentPortrait){position:absolute!important;top:auto!important;bottom:18px!important;left:3%!important;right:auto!important;transform:none!important;width:min(350px,78%)!important;max-width:calc(100% - 24px)!important;padding:8px 10px 8px 78px!important;min-height:100px!important;z-index:30!important}
+  .battle .bars:has(#rmCurrentPortrait) #rmCurrentPortrait{left:9px!important;top:50%!important;pointer-events:auto!important;cursor:pointer!important}
+  @media(max-width:900px){.battle .bars:has(#rmCurrentPortrait){bottom:12px!important;width:94%!important;max-width:calc(100% - 20px)!important;padding-left:67px!important;min-height:94px!important}}
+  `;
   // Head-and-shoulders crop for class sprites rendered as CSS backgrounds.
   // Their source art is full-body; zoom the background rather than the frame.
   style.textContent+=`
@@ -58,7 +66,7 @@
   // Battle layouts can omit the .battle wrapper; reserve the portrait column
   // on the actual bar container in every mode.
   style.textContent+=`
-  .bars:has(#rmCurrentPortrait){position:relative!important;box-sizing:border-box!important;padding-left:76px!important;min-height:100px!important}
+  .bars:has(#rmCurrentPortrait){box-sizing:border-box!important;padding-left:76px!important;min-height:100px!important}
   .bars:has(#rmCurrentPortrait) #rmCurrentPortrait{display:block!important;position:absolute!important;left:9px!important;right:auto!important;top:50%!important;transform:translateY(-50%)!important;visibility:visible!important;opacity:1!important;z-index:20!important}
   .bars:has(#rmCurrentPortrait) #rmCurrentPortrait .rmPortrait{--portrait-size:58px!important;display:inline-block!important}
   @media(max-width:600px){.bars:has(#rmCurrentPortrait){padding-left:67px!important;min-height:94px!important}.bars:has(#rmCurrentPortrait) #rmCurrentPortrait .rmPortrait{--portrait-size:52px!important}}
