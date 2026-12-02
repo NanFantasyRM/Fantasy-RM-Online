@@ -222,16 +222,32 @@
     }
     function showTitles(){
       content.replaceChildren();
-      const note=document.createElement('p');note.textContent='Seus títulos podem ser consultados e equipados na aba Títulos do Herói.';
-      const go=document.createElement('button');go.className='smallbtn good';go.textContent='Abrir meus títulos';
-      go.onclick=()=>{
-        overlay.remove();
-        const candidates=[...document.querySelectorAll('button,[role="tab"]')].filter(el=>el.offsetParent!==null&&/títulos/i.test(el.textContent||''));
-        const target=candidates.find(el=>el.closest('#hero,#heroPanel,.heroPanel'))||candidates[0];
-        if(target){target.click();target.scrollIntoView({block:'center',behavior:'smooth'})}
-        else if(typeof toast==='function')toast('Abra Herói e selecione Títulos.');
-      };
-      content.append(note,go);
+      if(typeof normalizeTitles==='function')normalizeTitles();
+      if(typeof checkTitles==='function')checkTitles();
+      const defs=typeof titleDefs!=='undefined'?titleDefs:[];
+      const unlocked=Array.isArray(player.unlockedTitles)?player.unlockedTitles:[];
+      const owned=defs.filter(t=>unlocked.includes(t.id));
+      const summary=document.createElement('p');
+      summary.textContent='Títulos conquistados: '+owned.length+' de '+defs.length;
+      content.appendChild(summary);
+      if(!owned.length){const empty=document.createElement('p');empty.textContent='Você ainda não conquistou títulos.';content.appendChild(empty);return}
+      const grid=document.createElement('div');grid.style.cssText='display:grid;gap:9px';
+      owned.forEach(t=>{
+        const item=document.createElement('div');item.className='item';
+        item.style.cssText='padding:10px;border:1px solid #425477;border-radius:9px';
+        const heading=document.createElement('strong');heading.textContent='🏅 '+t.name+(player.equippedTitle===t.id?' · Equipado':'');
+        const desc=document.createElement('p');desc.textContent=t.desc||'';
+        const bonus=document.createElement('p');bonus.textContent='Bônus: '+(typeof titleBonusText==='function'?titleBonusText(t):'');
+        const equip=document.createElement('button');equip.className='smallbtn '+(player.equippedTitle===t.id?'danger':'good');
+        equip.textContent=player.equippedTitle===t.id?'Remover título':'Equipar título';
+        equip.onclick=()=>{
+          if(typeof equipTitle!=='function')return;
+          equipTitle(t.id);
+          showTitles();
+        };
+        item.append(heading,desc,bonus,equip);grid.appendChild(item);
+      });
+      content.appendChild(grid);
     }
     tab('🖼️ Molduras',showFrames);tab('🏅 Títulos',showTitles);
     panel.append(header,tabs,content);overlay.appendChild(panel);
