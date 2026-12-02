@@ -4590,8 +4590,39 @@ async function renderAdminPanel(){
   training.textContent='Teste de personagens';
   training.onclick=openAdminTraining;
   tab.prepend(training);
+  const levelBox=document.createElement('div');
+  levelBox.className='item';
+  levelBox.innerHTML='<b>Alterar nível do próprio personagem</b><p class="sub">Nível atual: '+P.level+' • intervalo de 1 a 999</p><div class="chatComposer"><input id="rmAdminLevel" class="adminInput" type="number" min="1" max="999" step="1" value="'+P.level+'"><button class="primary" onclick="rmAdminSetLevel()">Aplicar nível</button></div>';
+  tab.prepend(levelBox);
+
   loadAdminLogs()
 }
+
+let rmAdminLevelBusy=false;
+async function rmAdminSetLevel(){
+ if(!isAdmin||!P||!sb||!onlineUser||rmAdminLevelBusy)return;
+ const target=Number(document.getElementById('rmAdminLevel')?.value),p=P,uid=onlineUser.id,slot=activeCharacterSlot;
+ if(!Number.isInteger(target)||target<1||target>999)return toast('Informe um nível inteiro de 1 a 999.');
+ if(isCriticalBattle()||deathRespawnActive)return toast('Encerre a batalha antes de alterar o nível.');
+ if(target===p.level)return;
+ if(!confirm('Alterar '+p.name+' do nível '+p.level+' para '+target+'?'))return;
+ rmAdminLevelBusy=true;
+ try{
+ const {data,error}=await sb.rpc('is_admin');
+ if(error||data!==true||P!==p||onlineUser?.id!==uid||activeCharacterSlot!==slot)return toast('Alteração não autorizada.');
+ if(isCriticalBattle()||deathRespawnActive)return toast('Encerre a batalha primeiro.');
+ const delta=target-p.level;
+ if(delta<0&&(p.statPts+delta*5<0||p.skillPts+delta<0))return toast('Redistribua os pontos de status e habilidades antes de reduzir o nível.');
+ if((target<20&&p.classBranch)||(target<40&&p.classEvo40))return toast('O nível escolhido é incompatível com a evolução atual.');
+ normalizeSpentStatPoints();
+ let need=100;for(let i=1;i<target;i++)need=Math.round(need*1.22);
+ p.level=target;p.xp=0;p.xpNeed=need;p.statPts+=delta*5;p.skillPts+=delta;p.hpMax=Math.max(1,p.hpMax+delta*8);p.mpMax=Math.max(0,p.mpMax+delta*5);
+ const stats=calcStats();p.hp=stats.hp;p.mp=stats.mp;
+ checkEvolution();update();await cloudSave(false);
+ if(P===p)renderAdminPanel();
+ }catch(e){toast('Falha ao alterar nível: '+(e.message||e));}finally{rmAdminLevelBusy=false;}
+}
+
 let adminTraining=null, adminTrainingOpening=false;
 
 function adminTrainingOptions(root, cleric) {
