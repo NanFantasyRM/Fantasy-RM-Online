@@ -5616,6 +5616,13 @@ divineHud=function(){hud();const r=divineRun,el=document.getElementById('divineF
 divineOpen=function(){open();const el=document.getElementById('divineFull');if(!el)return;const steps=document.createElement('div');steps.id='dtSteps';el.querySelector('[data-floor]').after(steps);const b=el.querySelector('#divineBook');b.hidden=false;const auto=document.createElement('button');auto.id='dtAuto';auto.className='smallbtn';auto.onclick=()=>{P.autoSkills=P.autoSkills===false;divineHud()};b.previousElementSibling.appendChild(auto);divineHud()};
 })();
 </script>
+<style>
+/* Reserve space for mobile battle chat and skill buttons. */
+@media (max-width: 900px) {
+ .battle:not(.petSoloArena) .bars {left:3%!important;right:auto!important;width:calc(100% - 116px)!important;max-width:none!important;box-sizing:border-box!important;transform:none!important}
+ .battle:not(.petSoloArena) .bars .bar {width:100%!important;max-width:100%!important;box-sizing:border-box!important}
+}
+</style>
 <script src="/portrait-frames.catalog.js"></script><script src="/portrait-system.js"></script></body></html>
 <!-- redeploy production: hero title alignment -->
 
