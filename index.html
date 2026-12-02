@@ -5445,7 +5445,7 @@ window.rmPlayNewSkillFX=function(field,actor,target,name){
  const fx=new SkillFX({scale:Math.max(0.8,Math.min(4,a.height/48)),ground:a.height/2});
  if(!fx.play(CATALOG[resolved].name,{from:{x:a.left+a.width/2-x,y:a.top+a.height/2-y},to:{x:t.left+t.width/2-x,y:t.top+t.height/2-y}})){canvas.remove();return false;}
  let last=performance.now(),start=last;
- function frame(now){try{if(!canvas.isConnected||document.hidden||now-start>10000){canvas.remove();return;}fx.update(Math.min(.05,Math.max(0,(now-last)/1000)));last=now;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);fx.draw(ctx);if(fx.fx.length||fx.p.length)requestAnimationFrame(frame);else canvas.remove();}catch(e){canvas.remove();console.warn('SkillFX frame',e);}}
+ function frame(now){try{if(!canvas.isConnected||document.hidden||now-start>10000){canvas.remove();return;}fx.update(Math.min(.05,Math.max(0,(now-last)/1000)));last=now;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);fx.begin(ctx,w,h);fx.draw(ctx);fx.end(ctx,w,h);if(fx.active||fx.banner||fx.dimT>0||fx.fl>0)requestAnimationFrame(frame);else canvas.remove();}catch(e){canvas.remove();console.warn('SkillFX frame',e);}}
  requestAnimationFrame(frame);return true;
  }catch(e){canvas?.remove();console.warn('SkillFX fallback',e);return false;}
 };
