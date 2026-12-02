@@ -48,21 +48,78 @@
       if(info)info.insertAdjacentHTML('afterbegin',window.rmPortraitHtml(character,{size:58}));
     });
     const player=currentCharacter();
-    const top=document.querySelector('.top');
+    const top=document.querySelector('#arena .bars, .arena .bars, .bars');
     if(player&&top){
       let mount=top.querySelector('#rmCurrentPortrait');
       if(!mount){mount=document.createElement('span');mount.id='rmCurrentPortrait';mount.className='rmOwnPortrait';top.insertBefore(mount,top.firstChild)}
-      const key=JSON.stringify([player.cls,player.avatar,player.classBranch]);
+      const key=JSON.stringify([player.cls,player.avatar,player.classBranch,player.portraitFrame,player.adminPortraitEnabled,typeof isAdmin!=='undefined'&&isAdmin]);
       if(mount.dataset.portraitKey!==key){
-        mount.innerHTML=window.rmPortraitHtml(player,{size:42});
+        mount.innerHTML=window.rmPortraitHtml(player,{size:58,frame:player.adminPortraitEnabled&&typeof isAdmin!=='undefined'&&isAdmin?'adm-exclusivo':player.portraitFrame||'iniciante'});
         mount.dataset.portraitKey=key;
       }
     }
   }
+
+  style.textContent+=`
+.bars{position:relative}
+.bars #rmCurrentPortrait{position:absolute;top:8px;right:9px;z-index:9;margin:0;pointer-events:none}
+.bars #rmCurrentPortrait .rmPortrait{box-shadow:0 2px 12px #0009}
+.rmPortraitCollection{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:8px}
+.rmPortraitCollection button{min-height:90px;text-align:left;white-space:normal}
+`;
+  window.rmToggleAdminPortrait=async function(){
+    const player=currentCharacter();
+    if(!player||typeof isAdmin==='undefined'||!isAdmin)return;
+    // A autorização ADM é verificada pelo RPC is_admin já usado pelo painel.
+    if(typeof sb==='undefined'||!sb)return;
+    const {data,error}=await sb.rpc('is_admin');
+    if(error||data!==true){if(typeof toast==='function')toast('Permissão ADM não confirmada.');return}
+    player.adminPortraitEnabled=!player.adminPortraitEnabled;
+    if(typeof saveGame==='function')saveGame(true);
+    if(typeof renderAdminPanel==='function')renderAdminPanel();
+    scheduleRefresh();
+  };
+  window.rmEquipPortraitFrame=function(id){
+    const player=currentCharacter(),frame=(window.RM_PORTRAIT_FRAMES||[]).find(f=>f.id===id);
+    if(!player||!frame||frame.id==='adm-exclusivo')return;
+    // Sem validação de conquista no servidor, apenas a moldura inicial é equipável.
+    if(id!=='iniciante'){if(typeof toast==='function')toast('Desbloqueio ainda não disponível.');return}
+    player.portraitFrame=id;
+    if(typeof saveGame==='function')saveGame(true);
+    scheduleRefresh();
+  };
+  function addAdminControl(){
+    if(typeof isAdmin==='undefined'||!isAdmin)return;
+    const heading=[...document.querySelectorAll('.sectionTitle')].find(x=>x.textContent.includes('Painel ADM'));
+    if(!heading||document.getElementById('rmAdminFrameControl'))return;
+    const p=currentCharacter();if(!p)return;
+    const box=document.createElement('div');box.id='rmAdminFrameControl';box.className='item';
+    const label=document.createElement('b');label.textContent='👑 Moldura exclusiva ADM';
+    const button=document.createElement('button');button.className='smallbtn good';button.style.marginLeft='12px';
+    button.textContent=p.adminPortraitEnabled?'Desativar moldura':'Ativar moldura';
+    button.addEventListener('click',window.rmToggleAdminPortrait);
+    box.append(label,button);heading.insertAdjacentElement('afterend',box);
+  }
+  function addCollection(){
+    const heading=[...document.querySelectorAll('.sectionTitle')].find(x=>x.textContent.includes('Painel ADM'));
+    if(!heading||document.getElementById('rmPortraitCollection'))return;
+    const box=document.createElement('div');box.id='rmPortraitCollection';box.className='item';
+    const title=document.createElement('b');title.textContent='🖼️ Coleção de molduras';
+    const grid=document.createElement('div');grid.className='rmPortraitCollection';
+    for(const frame of window.RM_PORTRAIT_FRAMES||[]){
+      if(frame.id==='adm-exclusivo')continue;
+      const button=document.createElement('button');button.className='smallbtn';
+      button.textContent=frame.name+' — '+(frame.id==='iniciante'?'Equipar':'Bloqueada')+' · '+frame.source;
+      button.disabled=frame.id!=='iniciante';
+      if(!button.disabled)button.addEventListener('click',()=>window.rmEquipPortraitFrame(frame.id));
+      grid.appendChild(button);
+    }
+    box.append(title,grid);heading.insertAdjacentElement('afterend',box);
+  }
   let scheduled=false;
   function scheduleRefresh(){
     if(scheduled)return;scheduled=true;
-    requestAnimationFrame(()=>{scheduled=false;refreshPortraits()});
+    requestAnimationFrame(()=>{scheduled=false;refreshPortraits();addAdminControl();addCollection()});
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{
     new MutationObserver(scheduleRefresh).observe(document.body,{childList:true,subtree:true});
