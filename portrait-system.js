@@ -106,15 +106,27 @@
     if(typeof renderAdminPanel==='function')renderAdminPanel();
     scheduleRefresh();
   };
-  window.rmEquipPortraitFrame=function(id){
+  function portraitSlot(){try{return Number(typeof selectedCharacterSlot!=='undefined'?selectedCharacterSlot:typeof currentCharacterSlot!=='undefined'?currentCharacterSlot:0)||0}catch(e){return 0}}
+  window.rmEquipPortraitFrame=async function(id){
     const player=currentCharacter(),frame=(window.RM_PORTRAIT_FRAMES||[]).find(f=>f.id===id);
-    if(!player||!frame||frame.id==='adm-exclusivo')return;
-    // Sem validação de conquista no servidor, apenas a moldura inicial é equipável.
-    if(id!=='iniciante'){if(typeof toast==='function')toast('Desbloqueio ainda não disponível.');return}
+    if(!player||!frame||typeof sb==='undefined'||!sb)return;
+    const {data,error}=await sb.rpc('equip_portrait_frame',{p_slot:portraitSlot(),p_frame:id});
+    if(error||data!==true){if(typeof toast==='function')toast('Conquista ainda não validada no servidor.');return}
     player.portraitFrame=id;
     if(typeof saveGame==='function')saveGame(true);
     scheduleRefresh();
   };
+  let loadedFrameKey='';
+  async function loadServerFrame(){
+    const player=currentCharacter();
+    if(!player||typeof sb==='undefined'||!sb)return;
+    const key=String(player.name||player.character_name||'')+':'+portraitSlot();
+    if(key===loadedFrameKey)return;
+    loadedFrameKey=key;
+    const {data,error}=await sb.rpc('get_portrait_frame',{p_slot:portraitSlot()});
+    if(error){loadedFrameKey='';return}
+    if(data){player.portraitFrame=data;scheduleRefresh()}
+  }
   function addAdminControl(){
     if(typeof isAdmin==='undefined'||!isAdmin)return;
     const heading=[...document.querySelectorAll('.sectionTitle')].find(x=>x.textContent.includes('Painel ADM'));
@@ -156,14 +168,14 @@
       const progress=frame.type==='level'?Math.min(level,frame.target)+'/'+frame.target:'Aguardando contador validado';
       button.textContent=frame.name+' · '+frame.source+' · '+progress+(unlocked?' · Meta atingida':' · Bloqueada');
       // Never equip a frame based solely on mutable client-side progress.
-      button.disabled=true;
+      button.disabled=!unlocked;\n      if(unlocked)button.addEventListener('click',()=>window.rmEquipPortraitFrame(frame.id));
       grid.appendChild(button);
     }
   }
   let scheduled=false;
   function scheduleRefresh(){
     if(scheduled)return;scheduled=true;
-    requestAnimationFrame(()=>{scheduled=false;refreshPortraits();addAdminControl();addCollection()});
+    requestAnimationFrame(()=>{scheduled=false;refreshPortraits();addAdminControl();addCollection();loadServerFrame()});
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{
     new MutationObserver(scheduleRefresh).observe(document.body,{childList:true,subtree:true});
