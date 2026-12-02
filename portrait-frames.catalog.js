@@ -13,5 +13,6 @@ window.RM_PORTRAIT_FRAMES = Object.freeze([
  {id:'explorador-abismo',name:'Explorador do Abismo',rarity:'epica',source:'Concluir 100 dungeons',effect:'purple-glow'},
  {id:'matador-chefes',name:'Matador de Chefes',rarity:'lendaria',source:'Derrotar 100 chefes',effect:'flames'},
  {id:'bencao-divina',name:'Bênção Divina',rarity:'lendaria',source:'Concluir 100 andares da Torre Divina',effect:'starlight'},
+ {id:'adm-exclusivo',name:'Administrador',rarity:'adm',source:'Exclusiva para administrador autorizado; ativação opcional',effect:'admin-crown'},
  {id:'evento-exclusivo',name:'Lenda do Evento',rarity:'evento',source:'Recompensa de evento especial',effect:'rainbow'}
 ]);
