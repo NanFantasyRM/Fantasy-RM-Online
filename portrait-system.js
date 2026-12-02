@@ -26,11 +26,11 @@
   style.textContent+=`
 .rmPortraitFace>div{left:50%!important;top:0!important;transform:translateX(-50%)!important;transform-origin:top center!important;width:100%!important;height:100%!important}
 .rmPortraitFace img,.rmPortraitFace svg{max-width:none!important}
-.bars{display:flex!important;align-items:center!important;gap:8px!important;width:min(310px,calc(100% - 24px))!important;max-width:100%!important}
-.bars #rmCurrentPortrait{position:relative!important;top:auto!important;right:auto!important;flex:0 0 auto;margin:0!important;order:-1}
+.bars{display:block!important;padding-left:56px!important;box-sizing:border-box!important;width:min(310px,calc(100% - 24px))!important;max-width:100%!important}
+.bars #rmCurrentPortrait{position:absolute!important;left:0!important;top:50%!important;right:auto!important;transform:translateY(-50%);margin:0!important}
 .bars #rmCurrentPortrait .rmPortrait{--portrait-size:48px!important}
 .bars .bar{height:10px!important;margin:3px 0!important}
-@media(max-width:600px){.bars{width:min(250px,calc(100% - 16px))!important;gap:5px!important}.bars #rmCurrentPortrait .rmPortrait{--portrait-size:38px!important}.bars .bar{height:8px!important}}
+@media(max-width:600px){.bars{width:min(250px,calc(100% - 16px))!important;padding-left:44px!important}.bars #rmCurrentPortrait .rmPortrait{--portrait-size:38px!important}.bars .bar{height:8px!important}}
 `;
   window.rmAdminPortraitFrame=function(character,enabled,authorized){
     return window.rmPortraitHtml(character,{frame:enabled&&authorized?'adm-exclusivo':'iniciante'});
