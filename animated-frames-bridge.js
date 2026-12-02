@@ -6,9 +6,9 @@ const effectByFrame = {
   'iniciante':'ouro','nivel-30':'gelo','nivel-60':'raio',
   'nivel-90':'arcano','nivel-120':'ouro','nivel-150':'cosmico',
   'pvp-100':'chamas','pvp-500':'chamas',
-  'dungeon-100':'arcano','dungeon-500':'abismo',
+  'dungeon-100':'arcano','dungeon-500':'sombra',
   'boss-100':'chamas','guild-100':'natureza',
-  'evento-exclusivo':'arcoiris','adm-exclusivo':'ouro'
+  'evento-exclusivo':'prisma','adm-exclusivo':'ouro'
 };
 const available = new Set(AVATAR_FRAMES.map(x=>x.id));
 const choose = id => {
@@ -48,6 +48,20 @@ function decorateGoddess(el) {
 function scan() {
   document.querySelectorAll('.rmPortrait').forEach(decoratePortrait);
   document.querySelectorAll('.gdCard').forEach(decorateGoddess);
+  const menu=document.getElementById('rmPortraitMenu');
+  if(menu){
+    const title=menu.querySelector('h3');
+    const frame=(window.RM_PORTRAIT_FRAMES||[]).find(f=>f.name===title?.textContent);
+    if(frame && !menu.querySelector('.rmFramePreview')){
+      const preview=document.createElement('div');
+      preview.className='rmFramePreview';preview.dataset.frame=frame.id;
+      preview.style.cssText='position:relative;width:100px;height:100px;margin:14px auto;border-radius:20%;background:radial-gradient(circle,#384a70,#111728)';
+      const caption=document.createElement('span');caption.textContent='Prévia da moldura';
+      caption.style.cssText='position:absolute;left:0;right:0;bottom:-24px;text-align:center;font-size:11px;color:#b9c7e5';
+      preview.append(caption);title.insertAdjacentElement('afterend',preview);
+      try{const fx=attachAvatarFrame(preview,choose(frame.id));avatarInstances.set(preview,fx)}catch(e){}
+    }
+  }
   // Reclaim animation observers for cards removed by re-rendering.
   // WeakMaps do not retain removed nodes.
 }
