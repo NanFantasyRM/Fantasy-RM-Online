@@ -97,7 +97,7 @@
 
   style.textContent+=`
 .bars{position:relative}
-.bars #rmCurrentPortrait{position:absolute;top:8px;right:9px;z-index:9;margin:0;pointer-events:none}
+.bars #rmCurrentPortrait{position:absolute;top:8px;right:9px;z-index:9;margin:0;pointer-events:auto;cursor:pointer}
 .bars #rmCurrentPortrait .rmPortrait{box-shadow:0 2px 12px #0009}
 .rmPortraitCollection{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:8px}
 .rmPortraitCollection button{min-height:90px;text-align:left;white-space:normal}
@@ -149,37 +149,79 @@
   }
   // Public collection is available to all players, not just administrators.
   // Progress is informational until verified server-side achievement counters exist.
+  // The combat HUD is the entry point. No collection is injected into the arena.
   function addCollection(){
-    const player=currentCharacter();
-    if(!player)return;
-    let box=document.getElementById('rmPortraitCollection');
-    if(!box){
-      const host=document.querySelector('#arena')||document.querySelector('.battle')||document.body;
-      box=document.createElement('details');box.id='rmPortraitCollection';box.className='item';
-      box.style.cssText='position:relative;z-index:18;max-width:430px;margin:8px 0;padding:8px;background:#121b2c;color:#fff;border:1px solid #a98b50;border-radius:10px';
-      const summary=document.createElement('summary');summary.textContent='🖼️ Coleção de molduras';summary.style.cursor='pointer';
-      const grid=document.createElement('div');grid.className='rmPortraitCollection';grid.id='rmPortraitGrid';
-      box.append(summary,grid);host.appendChild(box);
+    const legacy=document.getElementById('rmPortraitCollection');
+    if(legacy)legacy.remove();
+    const portrait=document.getElementById('rmCurrentPortrait');
+    if(portrait&&!portrait.dataset.menuBound){
+      portrait.dataset.menuBound='1';
+      portrait.setAttribute('role','button');
+      portrait.setAttribute('tabindex','0');
+      portrait.setAttribute('aria-label','Abrir molduras e títulos do personagem');
+      portrait.style.pointerEvents='auto';
+      portrait.style.cursor='pointer';
+      portrait.addEventListener('click',openPortraitMenu);
+      portrait.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPortraitMenu()}});
     }
-    const grid=box.querySelector('#rmPortraitGrid');
-    if(!grid)return;
-    const frames=window.RM_PORTRAIT_FRAMES||[];
-    const level=Math.max(0,Number(player.level||player.lvl||0));
-    const key=JSON.stringify([level,player.portraitFrame,player.adminPortraitEnabled,frames.length]);
-    if(grid.dataset.key===key)return;
-    grid.dataset.key=key;grid.replaceChildren();
-    for(const frame of frames){
-      if(frame.type==='admin')continue;
-      const unlocked=frame.type==='level'&&level>=frame.target;
-      const button=document.createElement('button');button.className='smallbtn';
-      button.style.cssText='padding:8px;border:1px solid #bba46b;border-radius:7px;background:#27324a;color:white;white-space:normal;text-align:left';
-      const progress=frame.type==='level'?Math.min(level,frame.target)+'/'+frame.target:'Aguardando contador validado';
-      button.textContent=frame.name+' · '+frame.source+' · '+progress+(unlocked?' · Meta atingida':' · Bloqueada');
-      // Never equip a frame based solely on mutable client-side progress.
-      button.disabled=!unlocked;
-      if(unlocked)button.addEventListener('click',()=>window.rmEquipPortraitFrame(frame.id));
-      grid.appendChild(button);
+  }
+  function openPortraitMenu(){
+    document.getElementById('rmPortraitMenu')?.remove();
+    const player=currentCharacter();if(!player)return;
+    const overlay=document.createElement('div');
+    overlay.id='rmPortraitMenu';
+    overlay.style.cssText='position:fixed;inset:0;z-index:99999;background:#000b;display:flex;align-items:center;justify-content:center;padding:14px';
+    const panel=document.createElement('div');
+    panel.style.cssText='width:min(480px,100%);max-height:85vh;overflow:auto;background:#121b2c;color:white;border:1px solid #a98b50;border-radius:14px;padding:16px;box-shadow:0 12px 40px #000a';
+    const header=document.createElement('div');
+    header.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:12px';
+    const heading=document.createElement('strong');heading.textContent='Personalização do personagem';
+    const close=document.createElement('button');close.textContent='✕ Fechar';close.className='smallbtn';close.onclick=()=>overlay.remove();
+    header.append(heading,close);
+    const tabs=document.createElement('div');tabs.style.cssText='display:flex;gap:8px;margin:14px 0';
+    const content=document.createElement('div');
+    function tab(name,fn){const btn=document.createElement('button');btn.className='smallbtn';btn.textContent=name;btn.onclick=fn;tabs.appendChild(btn)}
+    function showFrames(){
+      content.replaceChildren();
+      const frames=window.RM_PORTRAIT_FRAMES||[];
+      const level=Math.max(0,Number(player.level||player.lvl||0));
+      const grid=document.createElement('div');grid.className='rmPortraitCollection';
+      for(const frame of frames){
+        if(frame.type==='admin'&&!(typeof isAdmin!=='undefined'&&isAdmin))continue;
+        const btn=document.createElement('button');btn.className='smallbtn';
+        const unlocked=frame.type==='level'&&level>=frame.target;
+        btn.textContent=frame.name+(player.portraitFrame===frame.id?' ✓':'')+' · '+(unlocked?'Disponível':'Ver requisito');
+        btn.onclick=()=>{
+          content.replaceChildren();
+          const back=document.createElement('button');back.className='smallbtn';back.textContent='← Todas as molduras';back.onclick=showFrames;
+          const title=document.createElement('h3');title.textContent=frame.name;
+          const requirement=document.createElement('p');requirement.textContent='Conquista: '+frame.source;
+          const progress=document.createElement('p');progress.textContent=frame.type==='level'?'Progresso: '+Math.min(level,frame.target)+' / '+frame.target:'Progresso: aguardando validação do servidor';
+          content.append(back,title,requirement,progress);
+          if(unlocked){const equip=document.createElement('button');equip.className='smallbtn good';equip.textContent='Equipar moldura';equip.onclick=async()=>{await window.rmEquipPortraitFrame(frame.id);overlay.remove()};content.appendChild(equip)}
+          else {const note=document.createElement('p');note.textContent='Bloqueada até cumprir a conquista e validar no servidor.';content.appendChild(note)}
+        };
+        grid.appendChild(btn);
+      }
+      content.appendChild(grid);
     }
+    function showTitles(){
+      content.replaceChildren();
+      const note=document.createElement('p');note.textContent='Seus títulos podem ser consultados e equipados na aba Títulos do Herói.';
+      const go=document.createElement('button');go.className='smallbtn good';go.textContent='Abrir meus títulos';
+      go.onclick=()=>{
+        overlay.remove();
+        const candidates=[...document.querySelectorAll('button,[role="tab"]')].filter(el=>el.offsetParent!==null&&/títulos/i.test(el.textContent||''));
+        const target=candidates.find(el=>el.closest('#hero,#heroPanel,.heroPanel'))||candidates[0];
+        if(target){target.click();target.scrollIntoView({block:'center',behavior:'smooth'})}
+        else if(typeof toast==='function')toast('Abra Herói e selecione Títulos.');
+      };
+      content.append(note,go);
+    }
+    tab('🖼️ Molduras',showFrames);tab('🏅 Títulos',showTitles);
+    panel.append(header,tabs,content);overlay.appendChild(panel);
+    overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove()});
+    document.body.appendChild(overlay);showFrames();
   }
   let scheduled=false;
   function scheduleRefresh(){
