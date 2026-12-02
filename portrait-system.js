@@ -272,6 +272,22 @@
     new MutationObserver(scheduleRefresh).observe(document.body,{childList:true,subtree:true});
     scheduleRefresh();
   }
+
+  // Compact combat HUD: leave the right half free for chat and skills.
+  style.textContent+=`
+  #arena .bars:has(#rmCurrentPortrait), .battle .bars:has(#rmCurrentPortrait), .arena .bars:has(#rmCurrentPortrait), .bars:has(#rmCurrentPortrait){
+    width:48%!important;max-width:350px!important;min-width:0!important;
+    padding-left:78px!important;padding-right:10px!important;box-sizing:border-box!important;
+  }
+  .bars:has(#rmCurrentPortrait) .bar{width:100%!important;max-width:100%!important;box-sizing:border-box!important}
+  .bars:has(#rmCurrentPortrait)>div:not(.bar){font-size:11px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  @media(max-width:600px){
+    #arena .bars:has(#rmCurrentPortrait), .battle .bars:has(#rmCurrentPortrait), .arena .bars:has(#rmCurrentPortrait), .bars:has(#rmCurrentPortrait){
+      width:48%!important;max-width:48%!important;padding-left:64px!important;padding-right:7px!important;min-height:88px!important;
+    }
+    .bars:has(#rmCurrentPortrait)>div:not(.bar){font-size:10px!important}
+  }
+  `;
 })();
 
 /* Visual effects use the same frame layer without changing portrait cropping. */
