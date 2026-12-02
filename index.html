@@ -5582,7 +5582,7 @@ divineHud=function(){hud();const r=divineRun,el=document.getElementById('divineF
 divineOpen=function(){open();const el=document.getElementById('divineFull');if(!el)return;const steps=document.createElement('div');steps.id='dtSteps';el.querySelector('[data-floor]').after(steps);const b=el.querySelector('#divineBook');b.hidden=false;const auto=document.createElement('button');auto.id='dtAuto';auto.className='smallbtn';auto.onclick=()=>{P.autoSkills=P.autoSkills===false;divineHud()};b.previousElementSibling.appendChild(auto);divineHud()};
 })();
 </script>
-</body></html>
+<script src="/portrait-frames.catalog.js"></script><script src="/portrait-system.js"></script></body></html>
 <!-- redeploy production: hero title alignment -->
 
 <!-- vercel reconnect trigger 2026-10-02 -->
