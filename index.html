@@ -2692,13 +2692,12 @@ let focusedCharacterSlot=1;
 function moveCharacterSlot(delta){renderCharacterSlotCarousel(((focusedCharacterSlot-1+delta+3)%3)+1)}
 function renderCharacterSlotCarousel(slot){
  focusedCharacterSlot=slot;const root=document.getElementById('rmHeroCarousel');if(!root)return;
- const p=characterSlotRows[slot]?.player;
- const art=p?avatarHtml(p.avatar||defaultAvatar(p.cls),p.cls,false):'<div class="rmEmptyHeroIcon">✦</div>';
- const canCreate=slot===1||characterSlotAvailable;
- root.innerHTML='<div class="rmHeroSpotlight"><div class="rmHeroHalo"></div><div class="rmHeroLight"></div><div class="rmHeroArtwork '+(p?'':'rmEmptyHero')+'">'+art+'</div><div class="rmHeroPlatform"></div></div>'+
- '<div class="rmHeroIdentity"><div class="rmHeroSlotNumber">PERSONAGEM '+slot+' / 3</div><h3>'+(p?escapeHtml(p.name||p.cls):'NOVO HERÓI')+'</h3><p>'+(p?'Nível '+Number(p.level||1)+' • '+escapeHtml(p.cls||'Aventureiro'):'Um novo destino aguarda seu próximo personagem')+'</p></div>'+
- '<div class="rmHeroCarouselControls"><button type="button" class="rmHeroArrow" onclick="moveCharacterSlot(-1)" aria-label="Personagem anterior">❮</button><div class="rmHeroDots">'+[1,2,3].map(n=>'<button type="button" onclick="renderCharacterSlotCarousel('+n+')" class="'+(n===slot?'active':'')+'" aria-label="Personagem '+n+'"></button>').join('')+'</div><button type="button" class="rmHeroArrow" onclick="moveCharacterSlot(1)" aria-label="Próximo personagem">❯</button></div>'+
- '<button type="button" class="rmHeroEnterBtn" onclick="chooseCharacterSlot('+slot+')" '+(!canCreate?'disabled':'')+'>'+(p?'⚔️ ENTRAR NO REINO':'✦ CRIAR PERSONAGEM')+'</button>';
+ const card=n=>{const p=characterSlotRows[n]?.player,active=n===slot,available=n===1||characterSlotAvailable;
+ const art=p?avatarHtml(p.avatar||defaultAvatar(p.cls),p.cls,false):'<span class="rmHeroEmptySymbol">✦</span>';
+ const power=p?Math.round((Number(p.atk||0)*4)+(Number(p.def||0)*3)+(Number(p.hpMax||0)/5)+(Number(p.level||1)*20)):0;
+ return '<button type="button" class="rmHeroChoice '+(active?'rmHeroChoiceActive':'')+' '+(p?'rmHeroOccupied':'rmHeroVacant')+'" onclick="renderCharacterSlotCarousel('+n+')" aria-label="Selecionar personagem '+n+'" aria-pressed="'+active+'"><span class="rmHeroCardNumber">HERÓI '+n+' / 3</span><span class="rmHeroCardAura"></span><span class="rmHeroCardArt">'+art+'</span><span class="rmHeroCardInfo"><strong>'+(p?escapeHtml(p.name||p.cls):'NOVO HERÓI')+'</strong><small>'+(p?'Nv. '+Number(p.level||1)+' · '+escapeHtml(p.classBranch||p.cls||'Aventureiro'):(available?'Espaço disponível':'Espaço indisponível'))+'</small>'+(p?'<em>⚡ Poder base '+power.toLocaleString('pt-BR')+'</em>':'')+'</span></button>'};
+ const p=characterSlotRows[slot]?.player,canCreate=slot===1||characterSlotAvailable;
+ root.innerHTML='<div class="rmHeroDeck">'+[1,2,3].map(card).join('')+'</div><div class="rmHeroCarouselControls"><button type="button" class="rmHeroArrow" onclick="moveCharacterSlot(-1)" aria-label="Personagem anterior">❮</button><span class="rmHeroSelectionLabel">PERSONAGEM '+slot+' DE 3</span><button type="button" class="rmHeroArrow" onclick="moveCharacterSlot(1)" aria-label="Próximo personagem">❯</button></div><button type="button" class="rmHeroEnterBtn" onclick="chooseCharacterSlot('+slot+')" '+(!canCreate?'disabled':'')+'>'+(p?'⚔️ ENTRAR NO MUNDO':'✦ CRIAR PERSONAGEM')+'</button>';
 }
 async function chooseCharacterSlot(slot){
  if(!onlineUser||!sb||![1,2,3].includes(slot))return;
@@ -5483,6 +5482,27 @@ function renderDivineTower(){if(!P)return;const floor=divineFloor(),locked=P.lev
 #dtSteps{display:flex;justify-content:center;gap:5px}
 #dtSteps i{height:5px;width:28px;border-radius:5px;background:#42374e}
 #dtSteps i.done{background:#e6bd67}
+
+/* Character selection: three illustrated full-body hero cards */
+#select .rmCharacterSlots{width:min(1100px,96vw);margin:auto;display:flex;flex-direction:column;align-items:center;gap:14px}
+#select .rmHeroCarousel{width:100%;max-width:1050px;display:flex;flex-direction:column;align-items:center;gap:15px}
+#select .rmHeroDeck{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:clamp(7px,2vw,22px);width:100%;padding:12px 4px 22px}
+#select .rmHeroChoice{position:relative;min-width:0;height:clamp(270px,51dvh,530px);display:flex;flex-direction:column;justify-content:flex-end;align-items:center;overflow:hidden;cursor:pointer;color:#f9ecce;background:linear-gradient(180deg,#13223b 0%,#1b2840 47%,#101421 100%);border:2px solid #6b7183;border-radius:18px;box-shadow:0 16px 32px #0008;transition:transform .22s,border-color .22s,box-shadow .22s;transform:scale(.93)}
+#select .rmHeroChoiceActive{transform:scale(1.04);z-index:2;border-color:#f3cc77;box-shadow:0 0 0 2px #b68a4680,0 18px 45px #000b,0 0 30px #e2b85a44}
+#select .rmHeroChoice:focus-visible{outline:3px solid #8cd6ff;outline-offset:4px}
+#select .rmHeroCardNumber{position:absolute;top:12px;left:12px;z-index:3;font-size:clamp(9px,1.3vw,12px);letter-spacing:2px;font-weight:800;color:#f9dfa1}
+#select .rmHeroCardAura{position:absolute;inset:12% -20% 12%;background:radial-gradient(ellipse at 50% 52%,#7db8ff55,transparent 62%);pointer-events:none}
+#select .rmHeroChoiceActive .rmHeroCardAura{background:radial-gradient(ellipse at 50% 53%,#f6ca795c,transparent 66%)}
+#select .rmHeroCardArt{position:absolute;inset:7% 0 22%;display:flex;justify-content:center;align-items:center;overflow:hidden;pointer-events:none}
+#select .rmHeroCardArt img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 12px 10px #0009)}
+#select .rmHeroCardArt .avatar,#select .rmHeroCardArt .character,#select .rmHeroCardArt > div{max-width:100%;max-height:100%;transform:scale(1.45);transform-origin:center center}
+#select .rmHeroEmptySymbol{font-size:clamp(65px,11vw,125px);color:#e5c47b88;text-shadow:0 0 30px #e7bc64}
+#select .rmHeroCardInfo{position:relative;z-index:3;display:flex;flex-direction:column;gap:5px;width:100%;padding:24px 8px 16px;background:linear-gradient(transparent,#070c18ed 28%,#080d1cf5);text-align:center}
+#select .rmHeroCardInfo strong{font-size:clamp(13px,2vw,21px);overflow-wrap:anywhere;color:#ffe2a1}
+#select .rmHeroCardInfo small{font-size:clamp(10px,1.3vw,13px);color:#d2dcec}
+#select .rmHeroCardInfo em{font-style:normal;font-size:clamp(9px,1.2vw,12px);color:#8bd9ff}
+#select .rmHeroSelectionLabel{color:#ffe3a8;font-weight:800;letter-spacing:2px;font-size:12px}
+@media(max-width:600px){#select .rmHeroDeck{gap:5px;padding:8px 0 14px}#select .rmHeroChoice{height:clamp(245px,42dvh,360px);border-radius:11px}#select .rmHeroChoiceActive{transform:scale(1.02)}#select .rmHeroCardNumber{top:8px;left:5px;letter-spacing:0;font-size:8px}#select .rmHeroCardInfo{padding:20px 3px 10px;gap:3px}#select .rmHeroCardArt{inset:11% 0 24%}#select .rmHeroCardArt > div{transform:scale(1.2)}}
 </style>
 <script>
 (function(){
