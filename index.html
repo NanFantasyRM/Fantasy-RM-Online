@@ -2712,7 +2712,7 @@ function rmCharacterPreloadUrls(p){
  const holder=document.createElement('div');
  holder.innerHTML=avatarHtml(p.avatar||defaultAvatar(p.cls),p.cls,true);
  holder.querySelectorAll('img[src]').forEach(img=>add(img.getAttribute('src')));
- holder.querySelectorAll('[style]').forEach(el=>{const m=el.getAttribute('style').matchAll(/url\\(\\s*['"]?([^)'"]+)/g);for(const match of m)add(match[1])});
+ holder.querySelectorAll('[style]').forEach(el=>{const m=el.getAttribute('style').matchAll(/url\(\s*['"]?([^)'"]+)/g);for(const match of m)add(match[1])});
  const stage=Math.max(1,Number(p.stage||1));
  add(normalStageBackgrounds[Math.floor((stage-1)/10)%normalStageBackgrounds.length]);
  const boss=normalStageBosses[Math.floor((stage-1)/10)%normalStageBosses.length];if(boss)add(boss.image);
