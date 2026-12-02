@@ -168,7 +168,8 @@
       const progress=frame.type==='level'?Math.min(level,frame.target)+'/'+frame.target:'Aguardando contador validado';
       button.textContent=frame.name+' · '+frame.source+' · '+progress+(unlocked?' · Meta atingida':' · Bloqueada');
       // Never equip a frame based solely on mutable client-side progress.
-      button.disabled=!unlocked;\n      if(unlocked)button.addEventListener('click',()=>window.rmEquipPortraitFrame(frame.id));
+      button.disabled=!unlocked;
+      if(unlocked)button.addEventListener('click',()=>window.rmEquipPortraitFrame(frame.id));
       grid.appendChild(button);
     }
   }
