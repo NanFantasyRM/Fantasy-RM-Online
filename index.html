@@ -5633,6 +5633,24 @@ divineOpen=function(){open();const el=document.getElementById('divineFull');if(!
  .battle:not(.petSoloArena) .bars{width:calc(94% - 76px)!important;padding:8px!important;}
  .battle:not(.petSoloArena) .bars>div:not(.bar){font-size:11px!important;}
 }
+
+/* Battle HUD mobile v2: separate status and action areas with a real gap. */
+@media(max-width:900px){
+ .battle:not(.petSoloArena):not(.expSoloArena)>.bars{
+  left:12px!important;right:108px!important;width:auto!important;max-width:none!important;
+  transform:none!important;min-width:0!important;box-sizing:border-box!important;
+  padding:8px 10px!important;overflow:hidden!important;
+ }
+ .battle:not(.petSoloArena):not(.expSoloArena)>.bars .bar{
+  width:100%!important;max-width:100%!important;min-width:0!important;overflow:hidden!important;
+ }
+ .battle:not(.petSoloArena):not(.expSoloArena)>.battleQuickActions{
+  right:12px!important;bottom:18px!important;z-index:31!important;
+ }
+}
+@media(max-width:420px){
+ .battle:not(.petSoloArena):not(.expSoloArena)>.bars{right:100px!important;left:9px!important;padding:7px!important;}
+}
 </style>
 <script src="/portrait-frames.catalog.js"></script><script src="/portrait-system.js"></script></body></html>
 <!-- redeploy production: hero title alignment -->
