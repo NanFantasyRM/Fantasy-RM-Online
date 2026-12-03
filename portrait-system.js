@@ -337,39 +337,37 @@
  let pending=false;new MutationObserver(()=>{if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;paint()})}).observe(document.body,{childList:true,subtree:true});
 })();
 
-/* Character status redesign, using live game renderers and actions. */
+
+/* Original supplied status layout, isolated from legacy CSS. */
 (function(){
- const css=document.createElement('style');css.textContent=`
- .rmStatusV2{display:flex;flex-direction:column;gap:12px;max-width:760px;margin:auto;color:#dbe6ff;font-family:'Nunito Sans',sans-serif}
- .rmStatusV2 .rmStatusHero,.rmStatusV2 .item,.rmStatusV2 .charStatCompact{border:1px solid #294779;border-radius:16px;background:linear-gradient(180deg,#14254a,#080f24);box-shadow:0 8px 20px #0003}
- .rmStatusHero{padding:16px;background:radial-gradient(ellipse at 50% 65%,#522b85,#0a122c 72%)!important}
- .rmStatusHead{display:flex;justify-content:space-between;gap:8px;align-items:start}.rmStatusHead h2{margin:0;color:#fff4d6;font:900 24px Georgia,serif;overflow-wrap:anywhere}.rmStatusHead small{color:#cbb4f6}.rmStatusPower{text-align:right;color:#ffd76a;font-weight:900;font-size:20px}.rmStatusPower small{display:block;font-size:9px;letter-spacing:1px;color:#9fb6e0}
- .rmStatusV2 .characterGearView{background:transparent!important;border:0!important;box-shadow:none!important;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr)!important;gap:8px!important}
- .rmStatusV2 .gearHero{min-width:0;background:radial-gradient(ellipse at 50% 80%,#a855f755,transparent 65%)}
- .rmStatusV2 .gearHeroAvatar{position:relative}.rmStatusV2 .gearHeroAvatar:after{content:'';position:absolute;bottom:0;left:5%;right:5%;height:18px;border:2px solid #c084fc;border-radius:50%;box-shadow:0 0 14px #a855f7;pointer-events:none}
- .rmStatusV2 .charStatsCompact{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px}
- .rmStatusV2 .charStatCompact{padding:14px 4px!important;text-align:center;color:#9fb6e0}.rmStatusV2 .charStatCompact b{display:block;color:white;font-size:20px;margin-top:6px}
- .rmStatusV2 .rmStatusSection{font:700 12px Georgia,serif;letter-spacing:2px;color:#e8b75a;display:flex;align-items:center;gap:10px}.rmStatusSection:after{content:'';height:1px;flex:1;background:linear-gradient(90deg,#e8b75a88,transparent)}
- .rmStatusV2 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px}.rmStatusV2 .grid2 .item{margin:0;padding:12px}.rmStatusV2 .smallbtn{border-radius:10px}.rmStatusV2 .pts{color:#ffd76a;font-weight:900}.rmStatusV2 .rmStatusTitle{display:flex;justify-content:center;margin:6px auto}.rmStatusTitle img{width:min(190px,55%);height:80px;object-fit:contain}
- `;document.head.append(css);
- const old=window.renderCharacter,details=window.renderStatus;
- if(typeof old!=='function')return;
- function section(label){const h=document.createElement('h3');h.className='rmStatusSection';h.textContent=label;return h}
- window.renderCharacter=function(){
-  old.apply(this,arguments);
-  if(typeof P==='undefined'||!P||characterSubTab==='skills')return;
-  const root=document.querySelector('#tab');if(!root)return;
-  const gear=root.querySelector('.characterGearView'),stats=root.querySelector('.charStatsCompact');if(!gear||!stats)return;
-  const wrap=document.createElement('div');wrap.className='rmStatusV2';while(root.firstChild)wrap.append(root.firstChild);root.append(wrap);
-  const head=wrap.querySelector('.sectionTitle'),hero=document.createElement('section');hero.className='rmStatusHero';
-  const info=document.createElement('div');info.className='rmStatusHead';info.innerHTML='<div><h2>'+escapeHtml(P.name)+'</h2><small>'+escapeHtml(P.classBranch||P.cls)+' · Nv. '+P.level+'</small></div><div class="rmStatusPower"><small>PODER DE COMBATE</small>⚡ '+characterPower().toLocaleString('pt-BR')+'</div>';
-  hero.append(info);const title=document.createElement('div');title.className='rmStatusTitle';const art=document.querySelector('#heroTitle img');if(art&&P.equippedTitle)title.append(art.cloneNode(true));hero.append(title,gear);
-  if(head)head.replaceWith(hero);else wrap.prepend(hero);
-  const ids=wrap.querySelector('.rmCharacterIds');if(ids){ids.before(section('CONTA'));wrap.append(ids.previousSibling,ids)}
-  stats.before(section('ATRIBUTOS'));
-  const pts=wrap.querySelector('.pts');if(pts)pts.before(section('PONTOS DE STATUS'));
-  wrap.querySelectorAll('button[onclick^="addStat("]').forEach(b=>{const n=Number(b.textContent.replace('+',''));b.disabled=Number(P.statPts)<n});
-  const detail=document.createElement('button');detail.className='smallbtn';detail.textContent='Ver status detalhados';detail.onclick=()=>showTab('status');stats.after(detail);
- };
- if(typeof details==='function')window.renderStatus=function(){details.apply(this,arguments);const root=document.querySelector('#tab');if(!root)return;const wrap=document.createElement('div');wrap.className='rmStatusV2';while(root.firstChild)wrap.append(root.firstChild);root.append(wrap);const back=document.createElement('button');back.className='smallbtn';back.textContent='← Voltar ao personagem';back.onclick=()=>showTab('character');wrap.prepend(back)};
+ const old=window.renderCharacter;
+ let template=null, loading=null;
+ const fmt=n=>Number(n||0).toLocaleString('pt-BR');
+ function load(){return loading||(loading=fetch('/rm-status-layout.html?v=20261203').then(r=>{if(!r.ok)throw Error(r.status);return r.text()}).then(t=>template=new DOMParser().parseFromString(t,'text/html')).catch(e=>{loading=null;throw e}))}
+ function mount(host){
+ if(!host.isConnected||!P)return;
+ const d=host.shadowRoot||host.attachShadow({mode:'open'});d.replaceChildren();
+ const style=template.querySelector('style').cloneNode(true);d.append(style);
+ const font=template.querySelector('link[rel=stylesheet]').cloneNode(true);d.append(font);
+ const root=template.body.firstElementChild.cloneNode(true);d.append(root);
+ const q=x=>root.querySelector(x), all=x=>Array.from(root.querySelectorAll(x));
+ const sec=x=>q('section[aria-label="'+x+'"]');
+ const click=(e,fn)=>{if(e)e.onclick=ev=>{ev.preventDefault();fn()}};
+ const hero=sec('Herói'), spans=hero.querySelectorAll('span');
+ spans[0].textContent=P.name;spans[2].textContent=activeSubclass(P)||P.cls;spans[3].textContent='Nv. '+P.level;
+ const power=spans[5];if(power)for(const n of power.childNodes)if(n.nodeType===3)n.textContent=fmt(characterPower());
+ const title=hero.querySelector('a'), art=document.querySelector('#heroTitle img');if(art){title.querySelector('img').src=art.src;title.setAttribute('aria-label',art.alt)}else{title.querySelector('img').remove();title.textContent=P.equippedTitle?(titleDefs.find(t=>t.id===P.equippedTitle)?.name||'Título equipado'):'Sem título equipado'}click(title,()=>showTab('titles'));
+ const nav=q('nav');click(nav.querySelectorAll('a')[0],()=>setCharacterSubTab('skills'));click(nav.querySelectorAll('a')[1],()=>showTab('titles'));
+ const header=q('header');for(const [label,value] of [['Ouro',P.gold],['Diamantes',P.diamonds??P.gems??0],['Cristais',P.crystals]]){const e=header.querySelector('[aria-label="'+label+'"] span');if(e)e.textContent=fmt(value)}
+ click(header.querySelector('a'),()=>logoutOnline());const sound=header.querySelector('[data-act=som]');click(sound,()=>{const b=document.querySelector('#musicToggle,#muteBtn,[onclick*="toggleMute"]');if(b)b.click();else toast('Use o controle de som do jogo.')});
+ const gear=sec('Equipamento');const avatar=gear.querySelector('img[alt="Nanzin"]');if(avatar){const a=document.createElement('div');a.style.cssText=avatar.style.cssText;a.innerHTML=profileAvatarHtml(P);a.querySelectorAll('img,svg').forEach(e=>{e.style.width='100%';e.style.height='auto';e.style.maxWidth='190px'});avatar.replaceWith(a)}
+ gear.querySelectorAll('.slot').forEach((b,i)=>{const slot=['Arma','Armadura','Elmo','Botas','Anel'][i],x=P.equip?.[slot];const label=b.children[b.children.length-2].cloneNode(true),name=b.lastElementChild.cloneNode(true);b.replaceChildren();const icon=document.createElement('div');icon.style.cssText='width:58px;height:58px;display:grid;place-items:center;font-size:30px';if(x&&equipArtPath(x)){const img=document.createElement('img');img.src=equipArtPath(x);icon.append(img)}else icon.textContent=gearVisualIcon(slot,x);const color=x?(rar.find(z=>z[0]===x.rar)?.[1]||'#a855f7'):'#334a73';const palette={white:'#d1d5db',green:'#4ade80',blue:'#60a5fa',purple:'#a855f7',yellow:'#facc15',orange:'#fb923c',abyss:'#ef4444'};const c=palette[color]||(/^#/.test(color)?color:'#a855f7');b.style.border='1.5px '+(x?'solid ':'dashed ')+c;b.style.background='radial-gradient(circle at 50% 35%,'+c+'44,#0a0e22 70%)';b.style.boxShadow=x?'0 0 16px '+c+'55':'none';name.textContent=x?x.name:'Vazio · Equipar';name.style.color=c;if(x){const en=document.createElement('span');en.style.cssText='position:absolute;right:8px;top:6px;color:white;font-weight:900';en.textContent='+'+(x.enchant||0);b.append(en)}b.append(icon,label,name);click(b,()=>x?showEquippedItemDetail(slot):showTab('bag'))});
+ const S=calcStats();sec('Atributos').querySelectorAll('.card').forEach((c,i)=>c.lastElementChild.textContent=[fmt(S.hp),fmt(S.atk),fmt(S.def),fmt(S.crit)+'%',fmt(S.dodge)+'%',fmt(S.int)][i]);
+ const tip=sec('Dica da classe');const tipText=tip.querySelector('span[style*="Cinzel"]');if(tipText)tipText.textContent='Status principais de '+P.cls;const tipBody=tipText?.nextElementSibling;if(tipBody)tipBody.innerHTML=classStatGuide();
+ const map={atk:'atk',def:'def',agi:'agi',int:'int',hp:'hpMax',mp:'mpMax'};q('[data-k=ptsn]').textContent=fmt(P.statPts);all('[data-val]').forEach(e=>e.textContent=fmt(P[map[e.dataset.val]]));all('[data-add]').forEach(b=>{b.disabled=P.statPts<Number(b.dataset.n);click(b,()=>addStat(map[b.dataset.add],Number(b.dataset.n)))});
+ all('[data-copy]').forEach((b,i)=>{const id=i?onlineUser?.id:ensureCharacterId(P);b.previousElementSibling.textContent=id||'—';b.disabled=!id;click(b,async()=>{try{await navigator.clipboard.writeText(id);b.textContent='Copiado'}catch(e){toast('Não foi possível copiar o ID.')}})});
+ const opts=sec('Opções do personagem');const custom=opts.querySelector('button');custom.disabled=!!P.appearanceEditUsed;if(custom.disabled)custom.lastElementChild.textContent='Utilizado';click(custom,()=>openCharacterRecustomize());click(opts.querySelector('a'),()=>switchCharacterSlot());click(sec('Zona de perigo').querySelector('button'),()=>deleteCharacter());
+ }
+ window.renderCharacter=function(){if(characterSubTab==='skills')return old.apply(this,arguments);const root=document.getElementById('tab');if(!root)return old.apply(this,arguments);const host=document.createElement('div');root.replaceChildren(host);if(template){try{mount(host)}catch(e){console.error(e);old.apply(this,arguments)}}else{host.textContent='Carregando herói…';load().then(()=>{if(host.isConnected)mount(host)}).catch(e=>{console.error(e);if(host.isConnected)old.apply(this,arguments)})}};
+ load().catch(console.warn);
 })();
