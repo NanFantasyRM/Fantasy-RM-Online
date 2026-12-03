@@ -66,8 +66,8 @@ function css(){
   '#snBanner .in:after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.22) 50%,transparent 65%);transform:translateX(-100%);animation:snShine 1.6s .3s ease-out}'+
   '@keyframes snShine{to{transform:translateX(100%)}}'+
   '#snBanner .ic{width:60px;height:60px;flex:0 0 60px;border-radius:14px;display:grid;place-items:center;font-size:30px;border:1.5px solid rgb(var(--sc));background:radial-gradient(circle at 50% 40%,rgba(var(--sc),.45),#0a0e22 72%);box-shadow:0 0 14px rgba(var(--sc),.6);overflow:hidden}'+
-  '#snBanner .ic img{width:88%;height:88%;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))}'+
-  '#snBanner .ic.god img{width:100%;height:100%;object-fit:cover;object-position:50% 15%}'+
+  '#snBanner .ic img{width:84%;height:84%;object-fit:contain;object-position:center;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))}'+
+  '#snBanner .ic.god{height:82px}#snBanner .ic.god img{width:96%;height:96%;object-fit:contain}'+
   '#snBanner .k{font:700 10px Cinzel,serif;letter-spacing:.22em;color:rgb(var(--sc))}'+
   '#snBanner .t{font-size:13.5px;line-height:1.35}#snBanner b{color:#fff}#snBanner .sn-item{font-weight:900;color:rgb(var(--sc))}';
   document.head.appendChild(st);
