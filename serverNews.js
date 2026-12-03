@@ -50,6 +50,14 @@ function text(a){
   if(a.kind==='goddess')return n+' recebeu a bênção da deusa '+i+'!';
   return n+' foi abençoado pela Deusa de Aetheria e ganhou '+i+'!';
 }
+function artFor(a){
+  try{
+    if(a.kind==='pet'){const f=typeof PET_IMAGE_FILES!=='undefined'&&PET_IMAGE_FILES[a.item_name];return f?'pets/'+encodeURIComponent(f):''}
+    if(a.kind==='goddess')return typeof gdArt==='function'?gdArt(a.item_name):'';
+    const n=String(a.item_name||''),type=/capuz|m[aá]scara|diadema|elmo|capacete|coroa/i.test(n)?'Elmo':/manto|armadura|traje|peitoral|t[uú]nica/i.test(n)?'Armadura':/sapato|bota|cal[cç]ado/i.test(n)?'Botas':/anel|an[eé]is/i.test(n)?'Anel':'Arma';
+    return typeof equipArtPath==='function'?equipArtPath({name:n,rar:a.rarity,type}):'';
+  }catch(e){return ''}
+}
 function css(){
   if(document.getElementById('snCSS'))return;const st=document.createElement('style');st.id='snCSS';
   st.textContent='#snBanner{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 74px);z-index:2147483647;width:min(94vw,520px);transform:translate(-50%,-30px);opacity:0;pointer-events:none;transition:transform .45s cubic-bezier(.2,1.4,.4,1),opacity .35s}'+
@@ -57,7 +65,9 @@ function css(){
   '#snBanner .in{position:relative;overflow:hidden;display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:16px;border:1px solid rgba(var(--sc),.8);background:radial-gradient(120% 140% at 0 0,rgba(var(--sc),.35),transparent 60%),linear-gradient(160deg,#1a2a52,#0a1226);box-shadow:0 0 0 1px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.55),0 0 26px rgba(var(--sc),.45);font-family:"Nunito Sans",system-ui,sans-serif;color:#eef3ff}'+
   '#snBanner .in:after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.22) 50%,transparent 65%);transform:translateX(-100%);animation:snShine 1.6s .3s ease-out}'+
   '@keyframes snShine{to{transform:translateX(100%)}}'+
-  '#snBanner .ic{font-size:30px;flex:0 0 auto;filter:drop-shadow(0 0 8px rgba(var(--sc),.9))}'+
+  '#snBanner .ic{width:60px;height:60px;flex:0 0 60px;border-radius:14px;display:grid;place-items:center;font-size:30px;border:1.5px solid rgb(var(--sc));background:radial-gradient(circle at 50% 40%,rgba(var(--sc),.45),#0a0e22 72%);box-shadow:0 0 14px rgba(var(--sc),.6);overflow:hidden}'+
+  '#snBanner .ic img{width:88%;height:88%;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))}'+
+  '#snBanner .ic.god img{width:100%;height:100%;object-fit:cover;object-position:50% 15%}'+
   '#snBanner .k{font:700 10px Cinzel,serif;letter-spacing:.22em;color:rgb(var(--sc))}'+
   '#snBanner .t{font-size:13.5px;line-height:1.35}#snBanner b{color:#fff}#snBanner .sn-item{font-weight:900;color:rgb(var(--sc))}';
   document.head.appendChild(st);
@@ -67,7 +77,8 @@ function next(){
   const a=queue.shift(),L=LOOK[a.rarity]||LOOK.Amarelo,icon=a.kind==='pet'?'🐾':a.kind==='goddess'?'👼':'⚔️';
   let el=document.getElementById('snBanner');if(!el){el=document.createElement('div');el.id='snBanner';el.setAttribute('role','status');document.body.appendChild(el)}
   el.style.setProperty('--sc',L.c);
-  el.innerHTML='<div class="in"><span class="ic">'+icon+'</span><div><div class="k">'+L.k+'</div><div class="t">'+text(a)+'</div></div></div>';
+  const art=artFor(a);
+  el.innerHTML='<div class="in"><span class="ic'+(a.kind==='goddess'?' god':'')+'">'+(art?'<img src="'+esc(art)+'" alt="'+esc(a.item_name)+'" onerror="this.replaceWith(document.createTextNode(\''+icon+'\'))">':icon)+'</span><div><div class="k">'+L.k+'</div><div class="t">'+text(a)+'</div></div></div>';
   requestAnimationFrame(()=>el.classList.add('on'));
   setTimeout(()=>{el.classList.remove('on');setTimeout(()=>{busy=false;next()},450)},5500);
 }
