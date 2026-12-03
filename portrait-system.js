@@ -292,6 +292,22 @@
 
 /* Visual effects use the same frame layer without changing portrait cropping. */
 
+
+/* Shared equipped-title effects, matching the title collection. */
+function rmEquippedTitleEffects(img,id){
+ const t=titleDefs.find(x=>x.id===id);if(!t||!img)return;
+ const color={common:'200,210,225',rare:'95,176,255',epic:'180,92,255',legendary:'255,201,77'}[t.rar]||'255,201,77';
+ const w=document.createElement('span');w.style.cssText='position:relative;display:block;width:100%;isolation:isolate;pointer-events:none';
+ img.replaceWith(w);
+ const g=document.createElement('span');g.style.cssText='position:absolute;inset:8% 14%;border-radius:50%;filter:blur(12px);background:radial-gradient(circle,rgba('+color+',.75),transparent 70%)';
+ w.append(g,img);img.style.position='relative';
+ const sh=document.createElement('span');sh.style.cssText='position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.85) 50%,transparent 60%);background-size:320% 100%;background-repeat:no-repeat;mask-size:100% 100%;-webkit-mask-size:100% 100%;mix-blend-mode:overlay;pointer-events:none';
+ sh.style.maskImage='url("'+img.src+'")';sh.style.webkitMaskImage=sh.style.maskImage;w.append(sh);
+ g.animate([{opacity:.55},{opacity:1},{opacity:.55}],{duration:2800,iterations:Infinity});
+ sh.animate([{backgroundPosition:'100% 0'},{backgroundPosition:'0% 0',offset:.6},{backgroundPosition:'0% 0'}],{duration:3600,iterations:Infinity});
+ if(['epic','legendary'].includes(t.rar))[[14,10],[84,18],[46,0]].forEach(([x,y],i)=>{const p=document.createElement('i');p.style.cssText='position:absolute;width:9px;height:9px;left:'+x+'%;top:'+y+'%;background:white;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);filter:drop-shadow(0 0 4px #fff6c8)';w.append(p);p.animate([{opacity:0,transform:'scale(.3) rotate(45deg)'},{opacity:1,transform:'scale(1) rotate(45deg)'},{opacity:0,transform:'scale(.3) rotate(45deg)'}],{duration:2200,delay:-800*i,iterations:Infinity})});
+}
+
 /* Equipped title artwork in combat; independent of collection lifetime. */
 (function(){
  const keys={first_boss:'primeiro',mob100:'cacador',mob500:'veterano',boss10:'cacbosses',pvp1500:'bravo',dungeon_veteran:'explorador',world_hunter:'colossos',mob1000:'exterminador',boss50:'destruidor',pvp1750:'guerreiro',dungeon_master:'abismo',world_slayer:'carrasco',mob5000:'flagelo',boss100:'lendabosses',pvp2000:'divindade',pvp2250:'supremo',pvp2500:'eterna',dungeon_legend:'senhor',world_legend:'mundial',eternal_conqueror:'eterno'};
@@ -329,7 +345,7 @@
    if(el.dataset.rmArt===id&&el.querySelector('img'))return;
    const img=document.createElement('img');img.src=url;img.alt=t.name;
    img.style.cssText='display:block;width:clamp(92px,15vw,145px);height:52px;object-fit:contain;filter:drop-shadow(0 2px 4px #000);pointer-events:none';
-   el.dataset.rmArt=id;el.replaceChildren(img);
+   el.dataset.rmArt=id;el.replaceChildren(img);rmEquippedTitleEffects(img,id);
  }
  if(typeof original==='function')window.updateHeroTitle=function(){original.apply(this,arguments);paint()};
  fetch('/rm-title-layout.html?v=20261203').then(r=>{if(!r.ok)throw Error(r.status);return r.text()}).then(html=>{const m=html.match(/var IMG_B64\s*=\s*(\{[^;]+\});/);if(m)artwork=JSON.parse(m[1]);paint()}).catch(e=>console.warn('Title artwork:',e));
@@ -355,8 +371,8 @@
  const click=(e,fn)=>{if(e)e.onclick=ev=>{ev.preventDefault();fn()}};
  const hero=sec('Herói'), spans=hero.querySelectorAll('span');
  spans[0].textContent=P.name;spans[2].textContent=activeSubclass(P)||P.cls;spans[3].textContent='Nv. '+P.level;
- const power=spans[5];if(power)for(const n of power.childNodes)if(n.nodeType===3)n.textContent=fmt(characterPower());
- const title=hero.querySelector('a'), art=document.querySelector('#heroTitle img');if(art){title.querySelector('img').src=art.src;title.setAttribute('aria-label',art.alt)}else{title.querySelector('img').remove();title.textContent=P.equippedTitle?(titleDefs.find(t=>t.id===P.equippedTitle)?.name||'Título equipado'):'Sem título equipado'}click(title,()=>showTab('titles'));
+ const power=spans[5];if(power){for(const n of Array.from(power.childNodes))if(n.nodeType===3)n.remove();power.append(document.createTextNode(fmt(characterPower())));}
+ const title=hero.querySelector('a'), art=document.querySelector('#heroTitle img');if(art){title.querySelector('img').src=art.src;title.setAttribute('aria-label',art.alt);rmEquippedTitleEffects(title.querySelector('img'),P.equippedTitle)}else{title.querySelector('img').remove();title.textContent=P.equippedTitle?(titleDefs.find(t=>t.id===P.equippedTitle)?.name||'Título equipado'):'Sem título equipado'}click(title,()=>showTab('titles'));
  const nav=q('nav');click(nav.querySelectorAll('a')[0],()=>setCharacterSubTab('skills'));click(nav.querySelectorAll('a')[1],()=>showTab('titles'));
  const header=q('header');for(const [label,value] of [['Ouro',P.gold],['Diamantes',P.diamonds??P.gems??0],['Cristais',P.crystals]]){const e=header.querySelector('[aria-label="'+label+'"] span');if(e)e.textContent=fmt(value)}
  click(header.querySelector('a'),()=>logoutOnline());const sound=header.querySelector('[data-act=som]');click(sound,()=>{const b=document.querySelector('#musicToggle,#muteBtn,[onclick*="toggleMute"]');if(b)b.click();else toast('Use o controle de som do jogo.')});
