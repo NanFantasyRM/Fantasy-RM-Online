@@ -297,6 +297,24 @@
  const keys={first_boss:'primeiro',mob100:'cacador',mob500:'veterano',boss10:'cacbosses',pvp1500:'bravo',dungeon_veteran:'explorador',world_hunter:'colossos',mob1000:'exterminador',boss50:'destruidor',pvp1750:'guerreiro',dungeon_master:'abismo',world_slayer:'carrasco',mob5000:'flagelo',boss100:'lendabosses',pvp2000:'divindade',pvp2250:'supremo',pvp2500:'eterna',dungeon_legend:'senhor',world_legend:'mundial',eternal_conqueror:'eterno'};
  let artwork=null;
  const original=window.updateHeroTitle;
+ function alignTitle(el){
+   const runner=document.getElementById('runner');
+   const host=el.offsetParent;
+   if(!runner||!host||!runner.getClientRects().length)return;
+   const sprite=runner.querySelector('img')||runner;
+   const b=sprite.getBoundingClientRect(), h=host.getBoundingClientRect();
+   if(!b.width||!b.height)return;
+   const scale=h.width/(host.offsetWidth||h.width)||1;
+   const x=(b.left+b.width*.5-h.left)/scale-host.clientLeft+host.scrollLeft;
+   const y=(b.top-h.top)/scale-host.clientTop+host.scrollTop;
+   el.style.setProperty('left',x+'px','important');
+   el.style.setProperty('top',(y-2)+'px','important');
+   el.style.setProperty('bottom','auto','important');
+   el.style.setProperty('right','auto','important');
+   el.style.setProperty('transform','translate(-50%,-100%)','important');
+ }
+ window.addEventListener('resize',()=>{const el=document.getElementById('heroTitle');if(el)alignTitle(el)});
+
  function paint(){
    const el=document.getElementById('heroTitle');
    if(!el||typeof P==='undefined'||!P)return;
@@ -304,6 +322,7 @@
    const t=typeof titleDefs!=='undefined'?titleDefs.find(x=>x.id===id):null;
    if(!t){el.classList.add('hidden');if(el.childNodes.length)el.replaceChildren();return;}
    el.classList.remove('hidden');
+   alignTitle(el);
    const src=artwork?.[keys[id]];
    if(!src)return;
    const url='data:image/webp;base64,'+src;
