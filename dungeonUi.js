@@ -128,6 +128,12 @@
     '#raidArena#raidArena#raidArena #raidSkillBar.rmCoopDock .frm-dock{margin:0 auto!important;max-width:640px}',
     '#raidArena#raidArena#raidArena #raidSkillBar.rmCoopDock .frm-slot{max-width:64px}',
 
+    /* jogador sozinho: boss maior e o herói numa coluna mais estreita */
+    '#coopArena#coopArena .coopField:has(.coopParty[data-count="1"]),#raidArena#raidArena#raidArena .coopField:has(.coopParty[data-count="1"]){grid-template-columns:minmax(0,.8fr) minmax(0,1.5fr)!important}',
+    '#coopArena#coopArena .coopParty[data-count="1"],#raidArena#raidArena#raidArena .coopParty[data-count="1"]{grid-template-columns:1fr!important}',
+    '#coopArena#coopArena .coopField:has(.coopParty[data-count="1"]) .coopBoss,#raidArena#raidArena#raidArena .coopField:has(.coopParty[data-count="1"]) .coopBoss{min-height:clamp(300px,52vh,520px)!important}',
+    '#coopArena#coopArena .coopParty[data-count="1"] .coopAvatar,#raidArena#raidArena#raidArena .coopParty[data-count="1"] .coopAvatar{height:clamp(150px,24vh,240px)!important}',
+
     /* ---------------- DG solo em tela cheia (EXP e Pets): layout padrão */
     'body #game .battle.expSoloArena .hud,body #game .battle.petSoloArena .hud{top:66px!important}',
     'body #game .battle.expSoloArena #dungeonLives,body #game .battle.petSoloArena #dungeonLives{top:118px!important;bottom:auto!important;left:3%!important;right:3%!important;width:auto!important;transform:none!important;padding:9px 12px!important;border-radius:14px!important;z-index:15!important;background:rgba(6,10,24,.86)!important;border:1px solid rgba(232,183,90,.4)!important}',
