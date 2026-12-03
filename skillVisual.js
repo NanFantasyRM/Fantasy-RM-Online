@@ -175,6 +175,12 @@
     '.frm-nv{padding:1px 7px;border-radius:99px;border:1px solid rgba(232,183,90,.55);font:900 11px "Nunito Sans",sans-serif;color:#f3cf7f}',
     '.frm-tag{margin-left:auto;padding:2px 8px;border-radius:99px;font:900 10px "Nunito Sans",sans-serif;letter-spacing:.06em;color:rgb(var(--c));border:1px solid rgba(var(--c),.6);background:rgba(var(--c),.12)}',
     '.frm-desc{font-size:13px;line-height:1.35;color:#9fb2d8}',
+    '.frm-stats{display:flex;flex-direction:column;gap:5px;padding:8px 10px;border-radius:12px;background:rgba(3,8,22,.55);border:1px solid rgba(var(--c),.25)}',
+    '.frm-stat{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:12.5px;line-height:1.3}',
+    '.frm-stat-k{color:#8fa6d1;font-weight:700;min-width:104px}',
+    '.frm-stat-v{color:rgb(var(--c));font-weight:900}',
+    '.frm-next{color:#86efac;font-weight:900;white-space:nowrap}',
+    '.frm-stat-x{color:#7d8fb3;font-size:12px}',
     '.frm-counter{align-self:flex-start;display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:8px;background:rgba(34,197,94,.15);border:1px solid rgba(74,222,128,.5);font:900 11px "Nunito Sans",sans-serif;letter-spacing:.04em;color:#86efac}',
     '.frm-counter svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linejoin:round}',
     '.frm-linha{display:flex;align-items:center;gap:6px;flex-wrap:wrap}',
@@ -247,6 +253,18 @@
       '</div>';
   }
 
+  /* Números reais da skill. next = mesmos números no próximo nível (tela Aprimorar). */
+  function statsBlock(rows, next) {
+    if (!rows || !rows.length) return '';
+    return '<div class="frm-stats">' + rows.map(function (r, j) {
+      var n = next && next[j], up = '';
+      if (n && n.v !== r.v) up = '<span class="frm-next">→ ' + esc(n.v) + '</span>';
+      else if (n && n.x !== r.x) up = '<span class="frm-next">→ ' + esc(n.x) + '</span>';
+      return '<div class="frm-stat"><span class="frm-stat-k">' + esc(r.k) + '</span><span class="frm-stat-v">' + esc(r.v) + '</span>' + up +
+        '<span class="frm-stat-x">' + esc(r.x) + '</span></div>';
+    }).join('') + '</div>';
+  }
+
   /* ------------------------------------------------------------------ Combate */
   /**
    * skill = { name, i, lv, type, label, color, desc, counter, mp, cd (segundos), rem (ms), playerMp }
@@ -263,6 +281,7 @@
       '<div class="frm-corpo">' +
       '<div class="frm-topo"><span class="frm-nome">' + esc(k.name) + '</span><span class="frm-nv">Nv.' + esc(k.lv) + '</span><span class="frm-tag">' + esc(k.label) + '</span></div>' +
       '<span class="frm-desc">' + esc(k.desc) + '</span>' +
+      statsBlock(k.stats) +
       (k.counter ? '<span class="frm-counter">' + SVG.escudo + 'COUNTER · Interrompe ataque carregado</span>' : '') +
       '<div class="frm-linha">' +
       '<span class="frm-chip frm-mp">' + SVG.gota + esc(k.mp) + ' MP</span>' +
@@ -327,6 +346,7 @@
       '<div class="frm-corpo">' +
       '<div class="frm-topo"><span class="frm-nome">' + esc(k.name) + '</span><span class="frm-tag">' + esc(k.label) + '</span></div>' +
       '<span class="frm-desc">' + esc(k.upDesc || k.desc) + '</span>' +
+      statsBlock(k.stats, isMax ? null : k.nextStats) +
       '<div class="frm-linha" style="gap:8px"><span class="frm-nivel">Nv.' + lv + '/' + max + '</span><div class="frm-barra" aria-hidden="true">' + bars + '</div></div>' +
       (isMax
         ? '<span class="frm-maxselo">' + SVG.coroa + 'NÍVEL MÁXIMO</span>'
