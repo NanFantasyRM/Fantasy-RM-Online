@@ -360,6 +360,16 @@ function rmEquippedTitleEffects(img,id){
  let template=null, loading=null;
  const fmt=n=>Number(n||0).toLocaleString('pt-BR');
  function load(){return loading||(loading=fetch('/rm-status-layout.html?v=20261203').then(r=>{if(!r.ok)throw Error(r.status);return r.text()}).then(t=>template=new DOMParser().parseFromString(t,'text/html')).catch(e=>{loading=null;throw e}))}
+ /* Arte do herói como endereço de imagem: evolução 40 › subclasse › classe base com o cabelo escolhido.
+    As artes do jogo usam classes CSS da página, que não chegam dentro do shadow DOM; por isso usamos <img>. */
+ function heroArtSrc(p){
+  try{
+   const b=activeSubclass(p);
+   const html=b?subclassArtHtml(b,'aparência',true,p.level>=40&&p.classEvo40===b?40:20):avatarHtml(p.avatar||defaultAvatar(p.cls),p.cls,true);
+   const m=String(html).match(/src="([^"]+)"/)||String(html).match(/background-image:\s*url\((?:'|&quot;|")?([^'")&]+)/);
+   return m?m[1]:'';
+  }catch(e){console.warn('Hero art:',e);return ''}
+ }
  function mount(host){
  if(!host.isConnected||!P)return;
  const d=host.shadowRoot||host.attachShadow({mode:'open'});d.replaceChildren();
@@ -374,9 +384,13 @@ function rmEquippedTitleEffects(img,id){
  const power=spans[5];if(power){for(const n of Array.from(power.childNodes))if(n.nodeType===3)n.remove();power.append(document.createTextNode(fmt(characterPower())));}
  const title=hero.querySelector('a'), art=document.querySelector('#heroTitle img');if(art){title.querySelector('img').src=art.src;title.setAttribute('aria-label',art.alt);rmEquippedTitleEffects(title.querySelector('img'),P.equippedTitle)}else{title.querySelector('img').remove();title.textContent=P.equippedTitle?(titleDefs.find(t=>t.id===P.equippedTitle)?.name||'Título equipado'):'Sem título equipado'}click(title,()=>showTab('titles'));
  const nav=q('nav');click(nav.querySelectorAll('a')[0],()=>setCharacterSubTab('skills'));click(nav.querySelectorAll('a')[1],()=>showTab('titles'));
- const header=q('header');for(const [label,value] of [['Ouro',P.gold],['Diamantes',P.diamonds??P.gems??0],['Cristais',P.crystals]]){const e=header.querySelector('[aria-label="'+label+'"] span');if(e)e.textContent=fmt(value)}
+ const header=q('header');
+ /* Ícone de diamante = Cristais do jogo (💎); pedra azul = Pedras de Encantamento (🔷). */
+ const wallet=[[header.querySelector('[aria-label="Ouro"]'),'Ouro',()=>Math.floor(P.gold||0)],[header.querySelector('[aria-label="Diamantes"]'),'Cristais',()=>P.crystals],[header.querySelector('[aria-label="Cristais"]'),'Pedras de Encantamento',()=>P.stones]];
+ const paintWallet=()=>wallet.forEach(([box,label,get])=>{if(!box)return;box.setAttribute('aria-label',label);box.title=label;const e=box.querySelector('span');if(e){const v=fmt(get());if(e.textContent!==v)e.textContent=v}});
+ paintWallet();const walletTimer=setInterval(()=>{if(!host.isConnected||!P)return clearInterval(walletTimer);paintWallet()},1000);
  click(header.querySelector('a'),()=>logoutOnline());const sound=header.querySelector('[data-act=som]');click(sound,()=>{const b=document.querySelector('#musicToggle,#muteBtn,[onclick*="toggleMute"]');if(b)b.click();else toast('Use o controle de som do jogo.')});
- const gear=sec('Equipamento');const avatar=gear.querySelector('img[alt="Nanzin"]');if(avatar){const a=document.createElement('div');a.style.cssText=avatar.style.cssText;a.innerHTML=profileAvatarHtml(P);a.querySelectorAll('img,svg').forEach(e=>{e.style.width='100%';e.style.height='auto';e.style.maxWidth='190px'});avatar.replaceWith(a)}
+ const gear=sec('Equipamento');const avatar=gear.querySelector('img[alt="Nanzin"]');if(avatar){const src=heroArtSrc(P);if(src){avatar.src=src;avatar.alt=P.name;avatar.onerror=()=>{avatar.onerror=null;avatar.style.visibility='hidden'}}else{const a=document.createElement('div');a.style.cssText=avatar.style.cssText;a.innerHTML=profileAvatarHtml(P);a.querySelectorAll('img,svg').forEach(e=>{e.style.width='100%';e.style.height='auto';e.style.maxWidth='190px'});avatar.replaceWith(a)}}
  gear.querySelectorAll('.slot').forEach((b,i)=>{const slot=['Arma','Armadura','Elmo','Botas','Anel'][i],x=P.equip?.[slot];const label=b.children[b.children.length-2].cloneNode(true),name=b.lastElementChild.cloneNode(true);b.replaceChildren();const icon=document.createElement('div');icon.style.cssText='width:58px;height:58px;display:grid;place-items:center;font-size:30px';if(x&&equipArtPath(x)){const img=document.createElement('img');img.src=equipArtPath(x);icon.append(img)}else icon.textContent=gearVisualIcon(slot,x);const color=x?(rar.find(z=>z[0]===x.rar)?.[1]||'#a855f7'):'#334a73';const palette={white:'#d1d5db',green:'#4ade80',blue:'#60a5fa',purple:'#a855f7',yellow:'#facc15',orange:'#fb923c',abyss:'#ef4444'};const c=palette[color]||(/^#/.test(color)?color:'#a855f7');b.style.border='1.5px '+(x?'solid ':'dashed ')+c;b.style.background='radial-gradient(circle at 50% 35%,'+c+'44,#0a0e22 70%)';b.style.boxShadow=x?'0 0 16px '+c+'55':'none';name.textContent=x?x.name:'Vazio · Equipar';name.style.color=c;if(x){const en=document.createElement('span');en.style.cssText='position:absolute;right:8px;top:6px;color:white;font-weight:900';en.textContent='+'+(x.enchant||0);b.append(en)}b.append(icon,label,name);click(b,()=>x?showEquippedItemDetail(slot):showTab('bag'))});
  const S=calcStats();sec('Atributos').querySelectorAll('.card').forEach((c,i)=>c.lastElementChild.textContent=[fmt(S.hp),fmt(S.atk),fmt(S.def),fmt(S.crit)+'%',fmt(S.dodge)+'%',fmt(S.int)][i]);
  const tip=sec('Dica da classe');const tipText=tip.querySelector('span[style*="Cinzel"]');if(tipText)tipText.textContent='Status principais de '+P.cls;const tipBody=tipText?.nextElementSibling;if(tipBody)tipBody.innerHTML=classStatGuide();
