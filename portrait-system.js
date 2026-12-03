@@ -288,6 +288,15 @@
     .bars:has(#rmCurrentPortrait)>div:not(.bar){font-size:10px!important}
   }
   `;
+
+  // Reserve extra room for animated frame ornaments on narrow screens.
+  style.textContent+=`
+  @media(max-width:600px){
+    #arena .bars:has(#rmCurrentPortrait), .battle .bars:has(#rmCurrentPortrait), .arena .bars:has(#rmCurrentPortrait), .bars:has(#rmCurrentPortrait){
+      padding-left:82px!important;
+    }
+  }
+  `;
 })();
 
 /* Visual effects use the same frame layer without changing portrait cropping. */
