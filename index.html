@@ -2510,17 +2510,41 @@ body #gdCollectionOverlay .gdCatalogGrid .gdCard .gdStars.gdStarRail{width:6%;ga
 @media(prefers-reduced-motion:reduce){#select .rmHeroChoiceActive{animation:none}}
 </style><link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@500;700;900&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet"><style>
 #login.rmNewLogin{padding:0!important;display:block}#login.rmNewLogin.hidden{display:none!important}#login.rmNewLogin:before,#login.rmNewLogin:after{display:none}#login .f{width:100%;height:50px;color:#eaf1ff;background:#040a1c;border:1px solid #24406e;border-radius:12px;padding:0 44px!important}#login .tab{height:44px;background:transparent;color:#a9bbdf;border:0;font-family:Cinzel,serif}#login .tab.on{background:linear-gradient(#f3cf7f,#c48d34);color:#1a1205}#login .primary{width:100%}#rmCharacterSlots:has(#heroImg)>.rmHeroSelectHeader,#select:has(#heroImg)>.top{display:none}#rmCharacterSlots:has(#heroImg),#rmHeroCarousel:has(#heroImg){width:100%;max-width:none;padding:0;margin:0;display:block}.rmNewHeroArt{position:relative;width:100%;height:90%;display:grid;place-items:center}.rmNewHeroArt img{max-width:100%;max-height:460px;object-fit:contain}.rmNewStars{background-image:radial-gradient(circle,#9fd4ff 1px,transparent 2px);background-size:79px 93px;opacity:.35}.rmNewLogin .btn:hover,#rmHeroCarousel .btn:hover{filter:brightness(1.12)}@keyframes spin{to{transform:rotate(360deg)}}@keyframes spinr{to{transform:rotate(-360deg)}}@keyframes float{50%{transform:translateY(-12px)}}@keyframes shine{to{background-position:0% 0}}@keyframes sweep{55%,100%{left:140%}}@keyframes glow{50%{opacity:1}}@keyframes fadeup{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}@keyframes aurora{50%{transform:translate(10%,-6%) scale(1.15)}}@keyframes dash{to{stroke-dashoffset:-40}}
+</style><style>
+body.login-mode{overflow-x:hidden!important;overflow-y:auto!important;height:auto!important;touch-action:pan-y}
+#login.rmNewLogin{height:auto!important;max-height:none!important;overflow:visible!important;min-height:100dvh}
+#login .rmAuthPage{min-height:100dvh!important}
+#login.rmNewLogin input.f{padding:0 44px!important;font-size:16px}
+@media(max-width:760px){
+#login .rmAuthPage{padding:16px 14px 24px!important;align-items:flex-start!important}
+#login .rmAuthLayout{flex-direction:column!important;gap:16px!important}
+#login .rmAuthBrand{flex:0 0 auto!important;width:100%;gap:5px!important}
+#login .rmAuthBrand>svg{width:clamp(82px,25vw,125px)!important;height:clamp(82px,25vw,125px)!important}
+#login .rmAuthBrand>h1{font-size:clamp(28px,9vw,44px)!important}
+#login .rmAuthBrand>p:nth-of-type(1){font-size:9px!important;letter-spacing:.15em!important;margin:0!important}
+#login .rmAuthBrand>p:nth-of-type(2){font-size:15px!important}
+#login .rmAuthBrand>p:nth-of-type(3){font-size:12px!important;margin:0!important}
+#login .rmAuthCard{flex:0 0 auto!important;max-width:420px;width:100%!important}
+#login .rmAuthCard>div:nth-child(2){padding:14px 16px!important;gap:10px!important}
+#login.rmNewLogin input.f{height:44px!important;min-height:44px!important}
+#login .rmAuthCard .primary,#login .rmAuthCard #swap{height:44px!important;min-height:44px!important;font-size:13px!important}
+#login .rmAuthCard .tab{height:36px!important;font-size:12px}
+#login #loginRow label{min-height:30px!important}
+#login #loginRow>div{font-size:12px!important}
+#login .rmAuthCard input.f+button{height:38px!important}
+}
+@media(max-height:500px) and (orientation:landscape){#login .rmAuthPage{padding:12px!important;align-items:flex-start!important}#login .rmAuthBrand>svg{width:110px!important;height:110px!important}}
 </style></head><body class="login-mode">
-<div id="rerollOverlay" class="updateOverlay hidden"><div class="updateCard rerollForgeCard"><div class="rerollForgeTop"><span>✦ FORJA ARCANA • EQUIPAMENTOS</span><button class="rerollForgeClose" onclick="closeRerollWindow()" aria-label="Fechar">✕</button></div><div class="rerollForgeHero"><div class="rerollForgeIcon">🎲</div><div><h2>REFORJAR ATRIBUTOS</h2><p>Escolha o destino do seu equipamento</p></div></div><div id="rerollBody"></div><div class="updateActions rerollForgeActions"><button class="smallbtn" onclick="closeRerollWindow()">Cancelar</button><button id="rerollConfirmBtn" class="primary" onclick="confirmRerollWindow()">🎲 ROLAR STATUS</button></div></div></div><div id="offlineRewardOverlay" class="updateOverlay hidden"><div class="updateCard offlineRewardCard"><div class="offlineRewardIcon"><span>🌙</span><span>✦</span><span>🪙</span></div><div class="offlineEyebrow">TESOUROS DA SUA JORNADA</div><h2>RECOMPENSA OFFLINE</h2><div id="offlineRewardBody"></div><div class="updateActions"><button class="primary" onclick="claimOfflineReward()">🎁 RECEBER RECOMPENSA</button></div></div></div><div id="updateOverlay" class="updateOverlay hidden"><div class="updateCard"><div class="updateBadge">✨📢✨</div><h2>NOVIDADES DO FANTASYRM</h2><div id="updateVersion" class="updateVersion"></div><div id="updateBody"></div><div class="updateActions"><button class="primary" onclick="closeUpdateNews()">Fechar</button></div></div></div><div id="login" class="screen login rmNewLogin"><div style="position: relative; min-height: 100vh; overflow: hidden; background: radial-gradient(ellipse at 30% 40%, #16336b 0%, #0a1838 40%, #050b1c 80%); font-family: 'Nunito Sans', sans-serif; color: #dbe6ff; display: flex; align-items: center; justify-content: center; padding: 48px 24px; box-sizing: border-box">
+<div id="rerollOverlay" class="updateOverlay hidden"><div class="updateCard rerollForgeCard"><div class="rerollForgeTop"><span>✦ FORJA ARCANA • EQUIPAMENTOS</span><button class="rerollForgeClose" onclick="closeRerollWindow()" aria-label="Fechar">✕</button></div><div class="rerollForgeHero"><div class="rerollForgeIcon">🎲</div><div><h2>REFORJAR ATRIBUTOS</h2><p>Escolha o destino do seu equipamento</p></div></div><div id="rerollBody"></div><div class="updateActions rerollForgeActions"><button class="smallbtn" onclick="closeRerollWindow()">Cancelar</button><button id="rerollConfirmBtn" class="primary" onclick="confirmRerollWindow()">🎲 ROLAR STATUS</button></div></div></div><div id="offlineRewardOverlay" class="updateOverlay hidden"><div class="updateCard offlineRewardCard"><div class="offlineRewardIcon"><span>🌙</span><span>✦</span><span>🪙</span></div><div class="offlineEyebrow">TESOUROS DA SUA JORNADA</div><h2>RECOMPENSA OFFLINE</h2><div id="offlineRewardBody"></div><div class="updateActions"><button class="primary" onclick="claimOfflineReward()">🎁 RECEBER RECOMPENSA</button></div></div></div><div id="updateOverlay" class="updateOverlay hidden"><div class="updateCard"><div class="updateBadge">✨📢✨</div><h2>NOVIDADES DO FANTASYRM</h2><div id="updateVersion" class="updateVersion"></div><div id="updateBody"></div><div class="updateActions"><button class="primary" onclick="closeUpdateNews()">Fechar</button></div></div></div><div id="login" class="screen login rmNewLogin"><div class="rmAuthPage" style="position: relative; min-height: 100vh; overflow: hidden; background: radial-gradient(ellipse at 30% 40%, #16336b 0%, #0a1838 40%, #050b1c 80%); font-family: 'Nunito Sans', sans-serif; color: #dbe6ff; display: flex; align-items: center; justify-content: center; padding: 48px 24px; box-sizing: border-box">
 
   <div aria-hidden="true" style="position: absolute; width: 900px; height: 900px; left: 5%; top: -10%; background: radial-gradient(circle, rgba(46,120,255,.28), transparent 60%); animation: aurora 14s ease-in-out infinite; pointer-events: none"></div>
   <div aria-hidden="true" style="position: absolute; width: 700px; height: 700px; right: -5%; bottom: -20%; background: radial-gradient(circle, rgba(232,183,90,.14), transparent 60%); animation: aurora 18s ease-in-out infinite reverse; pointer-events: none"></div>
 
   <div class="rmNewStars" aria-hidden="true" style="position:absolute;inset:0;pointer-events:none"></div>
 
-  <div style="position: relative; z-index: 2; width: 100%; max-width: 1180px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 56px">
+  <div class="rmAuthLayout" style="position: relative; z-index: 2; width: 100%; max-width: 1180px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 56px">
 
-    <section style="flex: 1 1 460px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 18px; animation: fadeup .9s ease-out both">
+    <section class="rmAuthBrand" style="flex: 1 1 460px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 18px; animation: fadeup .9s ease-out both">
       <svg role="img" aria-label="Emblema do FantasyRM: espadas cruzadas num círculo mágico" viewBox="0 0 260 260" preserveAspectRatio="xMidYMid meet" style="width: 455px; height: 412px; max-width: 100%; overflow: visible; animation: float 6s ease-in-out infinite">
         <defs>
           <radialGradient id="emCore" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#1d3f7d"></stop><stop offset="0.7" stop-color="#08142f"></stop></radialGradient>
@@ -2550,7 +2574,7 @@ body #gdCollectionOverlay .gdCatalogGrid .gdCard .gdStars.gdStarRail{width:6%;ga
       <p style="margin: 4px 0 0; font-size: 17px; color: #a9bbdf; max-width: 420px">Forje seu destino. Conquiste o impossível.</p>
     </section>
 
-    <section style="flex: 0 1 440px; width: 100%; position: relative; border-radius: 26px; padding: 2px; overflow: hidden; animation: fadeup .9s .2s ease-out both; box-shadow: 0 30px 80px rgba(0,0,0,.55), 0 0 60px rgba(46,120,255,.18)">
+    <section class="rmAuthCard" style="flex: 0 1 440px; width: 100%; position: relative; border-radius: 26px; padding: 2px; overflow: hidden; animation: fadeup .9s .2s ease-out both; box-shadow: 0 30px 80px rgba(0,0,0,.55), 0 0 60px rgba(46,120,255,.18)">
       <div aria-hidden="true" style="position: absolute; left: -50%; top: -50%; width: 200%; height: 200%; background: conic-gradient(from 0deg, transparent 0 60%, #e8b75a 72%, #fff1c4 76%, #4a9eff 84%, transparent 92%); animation: spin 6s linear infinite"></div>
       <div style="position: relative; border-radius: 24px; background: linear-gradient(180deg, rgba(14,30,66,.97), rgba(6,13,34,.98)); padding: 36px 34px 26px; display: flex; flex-direction: column; gap: 18px">
 
