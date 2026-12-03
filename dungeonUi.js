@@ -106,6 +106,19 @@
     'body #game .battle.expSoloArena>.bfx-bg,body #game .battle.petSoloArena>.bfx-bg,body #game .battle.bfx-nobg>.bfx-bg{display:none!important}',
     'body #game .battle.expSoloArena .bars,body #game .battle.petSoloArena .bars{top:auto!important;bottom:calc(var(--dock-h,150px) + 14px)!important;left:12px!important;width:min(300px,62%)!important;z-index:16!important}',
     'body #game .battle.expSoloArena .battleQuickActions,body #game .battle.petSoloArena .battleQuickActions{bottom:calc(var(--dock-h,150px) + 14px)!important}',
+    /* barra de mana visível na vida do herói das DGs em tela cheia (a de EXP continua escondida) */
+    'body #game .battle.expSoloArena .bars .bar:has(#mpbar),body #game .battle.petSoloArena .bars .bar:has(#mpbar){display:block!important;height:9px!important;margin:4px 0 2px!important}',
+    'body #game .battle.expSoloArena .bars .bar:has(#xpbar),body #game .battle.petSoloArena .bars .bar:has(#xpbar),body #game .battle.expSoloArena .bars>div:has(#xpText),body #game .battle.petSoloArena .bars>div:has(#xpText){display:none!important}',
+    /* Torre Divina: botões de skill com ícone */
+    '.rmDivSk{--c:232,183,90;position:relative;display:flex!important;flex-direction:column!important;align-items:center!important;gap:3px!important;padding:6px 4px 7px!important;border-radius:14px!important;border:1px solid rgba(var(--c),.55)!important;background:linear-gradient(180deg,rgba(var(--c),.16),rgba(7,14,34,.92))!important;color:#fff4d6!important;font:800 11px/1.15 "Nunito Sans",sans-serif!important;cursor:pointer;min-width:0}',
+    '.rmDivSk small{font:800 10px "Nunito Sans",sans-serif;color:#93c5fd}',
+    '.rmDivNm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '.rmDivIc{position:relative;width:46px;height:46px;border-radius:12px;overflow:hidden;border:1.5px solid rgba(var(--c),.9);box-shadow:0 0 10px rgba(var(--c),.45)}',
+    '.rmDivIc img{width:100%;height:100%;object-fit:cover;display:block}',
+    '.rmDivIc b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(2,6,18,.6);font:900 14px "Nunito Sans",sans-serif;color:#fff;text-shadow:0 1px 3px #000}',
+    '.rmDivSk.cd .rmDivIc img{filter:grayscale(.6) brightness(.6)}',
+    '.rmDivSk.nomp .rmDivIc img{filter:grayscale(.3) brightness(.55)}',
+    '.rmDivSk.nomp small{color:#fca5a5}',
     'body:has(.battle.expSoloArena) #rmSkillDock,body:has(.battle.petSoloArena) #rmSkillDock{position:fixed;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));z-index:8950;max-width:640px;margin:0 auto}',
     'body:has(.battle.expSoloArena) #rmSkillDock .frm-dock,body:has(.battle.petSoloArena) #rmSkillDock .frm-dock{margin:0}',
     'body:has(.battle.expSoloArena) #rmSkillDock .frm-dock-hint,body:has(.battle.petSoloArena) #rmSkillDock .frm-dock-hint{display:none}'

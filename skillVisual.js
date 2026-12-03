@@ -222,6 +222,7 @@
     '.frm-dock-row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}',
     '.frm-slot{--c:232,183,90;position:relative;width:100%;max-width:72px;justify-self:center;aspect-ratio:1;padding:0;border-radius:16px;overflow:visible;cursor:pointer;border:2px solid rgba(var(--c),.9);background:radial-gradient(circle at 50% 35%,rgba(var(--c),.35),rgba(8,14,32,.95) 75%);box-shadow:0 0 14px rgba(var(--c),.45),0 6px 14px rgba(0,0,0,.5);transition:transform .12s,box-shadow .2s;touch-action:manipulation}',
     '.frm-slot:active{transform:scale(.93)}',
+    '.frm-slot,[data-frm-tip]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:none}',
     '.frm-slot .frm-slot-img{position:absolute;inset:0;border-radius:14px;overflow:hidden}',
     '.frm-slot img{width:100%;height:100%;object-fit:cover;display:block;transition:filter .25s;pointer-events:none}',
     '.frm-slot-cd{position:absolute;inset:0;border-radius:14px;display:none;align-items:center;justify-content:center;font:900 15px "Nunito Sans",sans-serif;color:#fff;text-shadow:0 1px 3px #000,0 0 6px #000}',
@@ -239,7 +240,7 @@
     '.frm-slot.cast{animation:frm-cast .45s ease-out}',
     '.frm-slot.vazio{border:2px dashed #2c4a7c;background:rgba(3,8,22,.6);box-shadow:none;color:#5b7299;font:900 22px "Nunito Sans",sans-serif;animation:none}',
     '.frm-dock-hint{margin-top:14px;text-align:center;font-size:11.5px;color:#6f86b3}',
-    '.frm-tip{position:fixed;z-index:9999;width:min(280px,calc(100vw - 24px));padding:10px 12px;border-radius:14px;border:1px solid rgba(var(--c),.6);background:linear-gradient(180deg,#0f1f45,#070f26);box-shadow:0 16px 40px rgba(0,0,0,.6);color:#dbe6ff;font-family:"Nunito Sans",sans-serif;pointer-events:none;animation:frm-pop .18s both}',
+    '.frm-tip{position:fixed;z-index:10050;width:min(280px,calc(100vw - 24px));padding:10px 12px;border-radius:14px;border:1px solid rgba(var(--c),.6);background:linear-gradient(180deg,#0f1f45,#070f26);box-shadow:0 16px 40px rgba(0,0,0,.6);color:#dbe6ff;font-family:"Nunito Sans",sans-serif;pointer-events:none;animation:frm-pop .18s both}',
     '.frm-tip b{font:900 15px "Cinzel",Georgia,serif;color:#fff4d6}',
     '.frm-tip .frm-stats{margin-top:6px}',
     /* montar build */
@@ -558,7 +559,7 @@
   function hideTip() { if (tipEl) { tipEl.remove(); tipEl = null; } }
   function showTip(btn) {
     hideTip();
-    var name = btn.getAttribute('data-skill');
+    var name = tipName(btn);
     var k = details && details(name);
     if (!k) return;
     tipEl = document.createElement('div');
@@ -572,18 +573,33 @@
     var top = r.top - h - 14; if (top < 8) top = r.bottom + 14;
     tipEl.style.left = left + 'px'; tipEl.style.top = top + 'px';
   }
+  /* Segurar: mostra a janela de detalhes e não usa a skill. Vale para a barra de skills e para
+     qualquer botão marcado com data-frm-tip="Nome da skill" (ex.: Torre Divina). */
+  var TIP_SEL = '.frm-dock .frm-slot[data-skill],[data-frm-tip]';
+  var tipX = 0, tipY = 0, tipBtn = null;
+  function tipName(b) { return b.getAttribute('data-skill') || b.getAttribute('data-frm-tip'); }
   if (typeof document !== 'undefined') {
     document.addEventListener('pointerdown', function (ev) {
-      var btn = ev.target && ev.target.closest ? ev.target.closest('.frm-dock .frm-slot[data-skill]') : null;
-      if (!btn) return;
+      var btn = ev.target && ev.target.closest ? ev.target.closest(TIP_SEL) : null;
+      if (tipEl) hideTip();
       tipFor = null;
       clearTimeout(tipTimer);
-      tipTimer = setTimeout(function () { tipFor = btn; showTip(btn); }, 420);
+      if (!btn) return;
+      tipBtn = btn; tipX = ev.clientX; tipY = ev.clientY;
+      tipTimer = setTimeout(function () { tipFor = btn; showTip(btn); if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {} }, 380);
+    }, true);
+    document.addEventListener('pointermove', function (ev) {
+      if (tipBtn && !tipFor && (Math.abs(ev.clientX - tipX) > 12 || Math.abs(ev.clientY - tipY) > 12)) clearTimeout(tipTimer);
+    }, true);
+    ['pointerup', 'pointercancel'].forEach(function (t) {
+      document.addEventListener(t, function () { clearTimeout(tipTimer); tipBtn = null; }, true);
     });
-    ['pointerup', 'pointercancel', 'scroll'].forEach(function (t) {
-      document.addEventListener(t, function () { clearTimeout(tipTimer); if (tipEl) setTimeout(hideTip, t === 'pointerup' ? 1200 : 0); }, true);
-    });
-    document.addEventListener('contextmenu', function (ev) { if (ev.target && ev.target.closest && ev.target.closest('.frm-dock .frm-slot')) ev.preventDefault(); });
+    /* o toque que terminou de segurar não usa a skill */
+    document.addEventListener('click', function (ev) {
+      var btn = ev.target && ev.target.closest ? ev.target.closest(TIP_SEL) : null;
+      if (btn && tipFor === btn) { ev.preventDefault(); ev.stopImmediatePropagation(); ev.stopPropagation(); }
+    }, true);
+    document.addEventListener('contextmenu', function (ev) { if (ev.target && ev.target.closest && ev.target.closest(TIP_SEL)) ev.preventDefault(); });
   }
 
   /* ------------------------------------------------------------------ montar build */
@@ -619,7 +635,7 @@
   function onClick(ev) {
     var btn = ev.target && ev.target.closest ? ev.target.closest('[data-frm-act]') : null;
     if (!btn || btn.disabled || !btn.closest('.frm-view,.frm-dock,.frm-build')) return;
-    if (tipFor && tipFor === btn) { tipFor = null; return; }
+    if (tipFor && tipFor === btn) return;
     var act = btn.getAttribute('data-frm-act');
     var card = btn.closest('.frm-sk');
     var name = card ? card.getAttribute('data-skill') : null;
