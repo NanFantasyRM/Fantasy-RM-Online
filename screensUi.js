@@ -526,6 +526,53 @@ async function sendWorldChat(){
  inp.value='';await refreshWorldChat();
 }
 
+
+/* ---------- DG em grupo: só o meu herói + o boss; aliados como retratos com HP/MP no painel do boss ---------- */
+const COOP_CSS=`
+#coopArena#coopArena #coopParty .coopPlayer:not(.me){display:none!important}
+#coopArena#coopArena .frs-allies{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+#coopArena#coopArena .frs-ally{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:6px;padding:4px 6px 4px 4px;border-radius:12px;background:rgba(6,11,25,.7);border:1px solid rgba(233,196,106,.25)}
+#coopArena#coopArena .frs-ally.dead{filter:grayscale(1) brightness(.6)}
+#coopArena#coopArena .frs-ally .pf{flex:0 0 38px;width:38px;height:38px;display:grid;place-items:center}
+#coopArena#coopArena .frs-ally .pf .rmPortrait{--portrait-size:34px!important}
+#coopArena#coopArena .frs-ally .in{flex:1;min-width:0}
+#coopArena#coopArena .frs-ally b{display:block;font-size:10.5px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+#coopArena#coopArena .frs-ally .hb,#coopArena#coopArena .frs-ally .mb{height:5px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:3px}
+#coopArena#coopArena .frs-ally .hb i{display:block;height:100%;background:linear-gradient(90deg,#e11d48,#fb7185);transition:width .3s}
+#coopArena#coopArena .frs-ally .mb i{display:block;height:100%;background:linear-gradient(90deg,#2563eb,#60a5fa);transition:width .3s}
+`;
+let baseMap=null;
+function baseOf(name){
+ if(!baseMap){baseMap={};try{Object.keys(classBranches||{}).forEach(base=>{baseMap[base]=base;(classBranches[base]||[]).forEach(b=>{baseMap[b.name]=base;(classEvo40[b.name]||[]).forEach(e=>baseMap[e.name]=base)})})}catch(e){}}
+ return baseMap[name]||(['Guerreiro','Mago','Arqueiro','Assassino'].includes(name)?name:'Guerreiro');
+}
+function allyPortrait(m){try{return rmPortraitHtml({cls:baseOf(m.class_name)},{size:34,frame:'iniciante'})}catch(e){return '<span>'+esc(String(m.character_name||'?').charAt(0))+'</span>'}}
+function coopAllies(){
+ const arena=document.getElementById('coopArena'),info=arena&&arena.querySelector('.coopBossInfo');if(!info||typeof coopDungeonRoster==='undefined')return;
+ if(!document.getElementById('frsCoopCSS')){const st=document.createElement('style');st.id='frsCoopCSS';st.textContent=COOP_CSS;document.body.appendChild(st)}
+ const party=document.getElementById('coopParty');if(party)party.dataset.count='1';      // layout "sozinho": boss maior
+ const others=(coopDungeonRoster||[]).slice(0,4).filter(m=>!onlineUser||m.user_id!==onlineUser.id),map=new Map((coopArenaStates||[]).map(x=>[x.user_id,x]));
+ let box=info.querySelector('.frs-allies');
+ const sig=others.map(m=>m.user_id+':'+m.class_name).join('|');
+ if(!others.length){if(box)box.remove();return}
+ if(!box||box.dataset.sig!==sig){
+  if(!box){box=document.createElement('div');box.className='frs-allies';info.appendChild(box)}
+  box.dataset.sig=sig;
+  box.innerHTML=others.map(m=>'<div class="frs-ally" data-uid="'+esc(m.user_id)+'"><div class="pf">'+allyPortrait(m)+'</div><div class="in"><b>'+(m.role==='leader'?'👑 ':'')+esc(m.character_name||'Aliado')+'</b><div class="hb"><i></i></div><div class="mb"><i></i></div></div></div>').join('');
+ }
+ others.forEach(m=>{
+  const el=box.querySelector('.frs-ally[data-uid="'+CSS.escape(String(m.user_id))+'"]');if(!el)return;
+  const st=map.get(m.user_id),bot=m.is_bot,botHp=Math.max(1,Math.round((m.level||20)*18));
+  const hp=bot?botHp:st?Number(st.hp):0,max=bot?botHp:st?Math.max(1,Number(st.hp_max)):1,mp=st?Number(st.mp):bot?1:0,mmax=st?Math.max(1,Number(st.mp_max)):1;
+  el.querySelector('.hb i').style.width=Math.max(0,Math.min(100,hp/max*100))+'%';
+  el.querySelector('.mb i').style.width=Math.max(0,Math.min(100,mp/mmax*100))+'%';
+  el.classList.toggle('dead',!bot&&!!st&&hp<=0);
+  el.title=(m.character_name||'')+' • ❤️ '+Math.round(hp)+'/'+Math.round(max)+' • 💧 '+Math.round(mp)+'/'+Math.round(mmax);
+ });
+}
+const legacyCoopArena=window.renderCoopArena;
+if(typeof legacyCoopArena==='function')window.renderCoopArena=function(){const r=legacyCoopArena.apply(this,arguments);try{coopAllies()}catch(e){console.warn('coop allies:',e)}return r};
+
 /* ---------- registrar ---------- */
 window.FRMScreens={shopCat(k){shopCat=k;renderShop()},bagFilter(k){bagFilter=k;window.renderBag()},bagSort(k){bagSort=k;window.renderBag()},injectCSS};
 window.renderPvp=async function(){try{return await renderPvp.apply(this,arguments)}catch(e){console.warn('screensUi pvp:',e);return legacyPvp&&legacyPvp.apply(this,arguments)}};
