@@ -291,3 +291,29 @@
 })();
 
 /* Visual effects use the same frame layer without changing portrait cropping. */
+
+/* Equipped title artwork in combat; independent of collection lifetime. */
+(function(){
+ const keys={first_boss:'primeiro',mob100:'cacador',mob500:'veterano',boss10:'cacbosses',pvp1500:'bravo',dungeon_veteran:'explorador',world_hunter:'colossos',mob1000:'exterminador',boss50:'destruidor',pvp1750:'guerreiro',dungeon_master:'abismo',world_slayer:'carrasco',mob5000:'flagelo',boss100:'lendabosses',pvp2000:'divindade',pvp2250:'supremo',pvp2500:'eterna',dungeon_legend:'senhor',world_legend:'mundial',eternal_conqueror:'eterno'};
+ let artwork=null;
+ const original=window.updateHeroTitle;
+ function paint(){
+   const el=document.getElementById('heroTitle');
+   if(!el||typeof P==='undefined'||!P)return;
+   const id=P.equippedTitle;
+   const t=typeof titleDefs!=='undefined'?titleDefs.find(x=>x.id===id):null;
+   if(!t){el.classList.add('hidden');if(el.childNodes.length)el.replaceChildren();return;}
+   el.classList.remove('hidden');
+   const src=artwork?.[keys[id]];
+   if(!src)return;
+   const url='data:image/webp;base64,'+src;
+   if(el.dataset.rmArt===id&&el.querySelector('img'))return;
+   const img=document.createElement('img');img.src=url;img.alt=t.name;
+   img.style.cssText='display:block;width:clamp(92px,15vw,145px);height:52px;object-fit:contain;filter:drop-shadow(0 2px 4px #000);pointer-events:none';
+   el.dataset.rmArt=id;el.replaceChildren(img);
+ }
+ if(typeof original==='function')window.updateHeroTitle=function(){original.apply(this,arguments);paint()};
+ fetch('/rm-title-layout.html?v=20261203').then(r=>{if(!r.ok)throw Error(r.status);return r.text()}).then(html=>{const m=html.match(/var IMG_B64\s*=\s*(\{[^;]+\});/);if(m)artwork=JSON.parse(m[1]);paint()}).catch(e=>console.warn('Title artwork:',e));
+ const css=document.createElement('style');css.textContent='#heroTitle:not(.hidden):has(img){display:flex!important;justify-content:center;align-items:center;overflow:visible!important;pointer-events:none!important;z-index:12!important}';document.head.append(css);
+ let pending=false;new MutationObserver(()=>{if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;paint()})}).observe(document.body,{childList:true,subtree:true});
+})();
