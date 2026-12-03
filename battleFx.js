@@ -82,7 +82,30 @@
     '@keyframes bfx-dodge{0%{transform:translate(0,0);opacity:1}35%{transform:translate(-34px,-10px);opacity:.45}100%{transform:translate(0,0);opacity:1}}',
     '@keyframes bfx-shake{0%,100%{transform:translate(0,0)}20%{transform:translate(-4px,2px)}40%{transform:translate(4px,-2px)}60%{transform:translate(-3px,1px)}80%{transform:translate(2px,-1px)}}',
     '@keyframes bfx-shake-big{0%,100%{transform:translate(0,0)}15%{transform:translate(-9px,4px)}30%{transform:translate(8px,-5px)}45%{transform:translate(-7px,3px)}60%{transform:translate(6px,-2px)}80%{transform:translate(-3px,1px)}}',
-    '@media (prefers-reduced-motion:reduce){.bfx-bg,.bfx-ray,.bfx-p,.bfx-mist,.battle.bfx-shake,.battle.bfx-shake-big{animation:none!important}.bfx-p{display:none}}'
+    '@media (prefers-reduced-motion:reduce){.bfx-bg,.bfx-ray,.bfx-p,.bfx-mist,.battle.bfx-shake,.battle.bfx-shake-big{animation:none!important}.bfx-p{display:none}}',
+    /* desempenho: só transform/opacity animados; sem blur, blend e sombras em camadas permanentes */
+    '.bfx-amb,.bfx-fx{contain:strict}',
+    '.bfx-bg{will-change:transform}',
+    '.bfx-ray{filter:none!important;mix-blend-mode:normal!important;opacity:.35;transform:rotate(var(--rr));background:linear-gradient(180deg,rgba(var(--rc),.32),rgba(var(--rc),0) 70%)!important;animation:bfx-op 7s ease-in-out infinite!important;will-change:opacity}',
+    '.bfx-glow,.bfx-bossaura{filter:none!important;mix-blend-mode:normal!important;will-change:opacity}',
+    '.bfx-mist{filter:none!important;will-change:transform}',
+    '.bfx-danger{will-change:opacity}',
+    '.bfx-p{box-shadow:none!important;will-change:transform,opacity}',
+    '.bfx-p.pollen{background:radial-gradient(circle,#fff 0,#fde68a 45%,rgba(253,230,138,0) 72%)!important}',
+    '.bfx-p.ember{background:radial-gradient(circle,#fff7ed 0,#f97316 45%,rgba(234,88,12,0) 72%)!important}',
+    '.bfx-p.spark{background:radial-gradient(circle,#fff 0,#a855f7 45%,rgba(124,58,237,0) 72%)!important}',
+    '.bfx-p.snow{background:radial-gradient(circle,#fff 0,#e0f2fe 50%,rgba(224,242,254,0) 75%)!important}',
+    '.bfx-burst,.bfx-flash,.bfx-flame{mix-blend-mode:normal!important;filter:none!important}',
+    '.bfx-orb,.bfx-claw,.bfx-ring,.bfx-charge,.bfx-root{box-shadow:none!important}',
+    '.bfx-arc,.bfx-shard{filter:none!important}',
+    '.battle .mob.bfx-charging{filter:drop-shadow(0 0 14px rgb(var(--c)))!important}',
+    '.battle.bfx-shake,.battle.bfx-shake-big{animation:none!important}',
+    '.battle .runner.bfx-hurt{animation:bfx-hurt2 .38s ease-out both!important}',
+    '@keyframes bfx-hurt2{0%,100%{transform:translateX(0)}25%{transform:translateX(-14px)}60%{transform:translateX(5px)}}',
+    '@keyframes bfx-op{0%,100%{opacity:.2}50%{opacity:.45}}',
+    /* modo leve, ativado automaticamente quando o FPS cai */
+    '.bfx-lite .bfx-p,.bfx-lite .bfx-ray,.bfx-lite .bfx-mist{display:none!important}',
+    '.bfx-lite .bfx-bg,.bfx-lite .bfx-glow,.bfx-lite .bfx-bossaura,.bfx-lite .bfx-danger{animation:none!important}'
   ].join('\n');
 
   function injectCSS() {
@@ -137,10 +160,11 @@
   }
   function play(node, cls, ms) {
     if (!node) return;
-    node.classList.remove(cls);
-    void node.offsetWidth;
-    node.classList.add(cls);
-    setTimeout(function () { node.classList.remove(cls); }, ms);
+    clearTimeout(node['_bfx_' + cls]);
+    var go = function () { node.classList.add(cls); node['_bfx_' + cls] = setTimeout(function () { node.classList.remove(cls); }, ms); };
+    /* reinicia sem forçar layout (antes: offsetWidth a cada golpe) */
+    if (node.classList.contains(cls)) { node.classList.remove(cls); requestAnimationFrame(function () { requestAnimationFrame(go); }); }
+    else go();
   }
   function lungeDistance(mob, hero) {
     var m = center(mob), h = center(hero);
@@ -159,8 +183,36 @@
   var THEME_BY_BG = ['forest', 'desert', 'night', 'ice'];
   var current = null;
 
+  /* Se o aparelho não aguentar (< 40 FPS em batalha), liga o modo leve e lembra disso. */
+  var fpsWatch = false;
+  function watchFps() {
+    if (fpsWatch) return;
+    fpsWatch = true;
+    try { if (global.localStorage && localStorage.getItem('bfxLite') === '1') { document.documentElement.classList.add('bfx-lite'); return; } } catch (e) {}
+    var frames = 0, start = 0, bad = 0;
+    function step(t) {
+      if (!start) start = t;
+      frames++;
+      if (t - start >= 2000) {
+        var b = battle();
+        if (document.hidden || !b || !b.offsetParent || !b.querySelector('.bfx-amb')) { start = t; frames = 0; return requestAnimationFrame(step); }
+        var fps = frames * 1000 / (t - start);
+        bad = fps < 40 ? bad + 1 : 0;
+        if (bad >= 2) {
+          document.documentElement.classList.add('bfx-lite');
+          try { localStorage.setItem('bfxLite', '1'); } catch (e) {}
+          return;
+        }
+        frames = 0; start = t;
+      }
+      requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
   function ambient(themeKey) {
     injectCSS();
+    watchFps();
     var b = battle();
     if (!b) return;
     var t = THEMES[themeKey] || THEMES.forest;
@@ -182,7 +234,7 @@
     if (t.glow) html += '<div class="bfx-glow" style="left:calc(' + t.glow[1] + '% - ' + t.glow[3] / 2 + 'px);top:calc(' + t.glow[2] + '% - ' + t.glow[3] / 2 + 'px);width:' + t.glow[3] + 'px;height:' + t.glow[3] + 'px;background:radial-gradient(circle,rgba(' + t.glow[0] + ',.8),rgba(' + t.glow[0] + ',0) 70%)"></div>';
     html += '<div class="bfx-mist"></div><div class="bfx-vig"></div>';
     if (!reduced()) t.parts.forEach(function (p) {
-      for (var i = 0; i < p[1]; i++) {
+      for (var i = 0, n = Math.ceil(p[1] * .5); i < n; i++) {
         var s = rnd(p[3], p[4]);
         html += '<i class="bfx-p ' + p[0] + '" style="--x:' + rnd(-5, 100).toFixed(1) + '%;--s:' + s.toFixed(1) + 'px;--an:' + p[2] + ';--d:' + rnd(6, 13).toFixed(1) + 's;--dl:-' + rnd(0, 12).toFixed(1) + 's;--dx:' + rnd(-60, 60).toFixed(0) + 'px;--h:' + h + 'px"></i>';
       }
@@ -201,10 +253,12 @@
     if (!on) { if (d) d.remove(); if (aura) aura.remove(); return; }
     if (amb && !d) { d = document.createElement('div'); d.className = 'bfx-danger'; amb.appendChild(d); }
     if (!aura) { aura = document.createElement('div'); aura.className = 'bfx-bossaura'; b.appendChild(aura); }
-    aura.style.setProperty('--bc', color || '220,38,38');
-    var p = center(el('mob'), 0, .97);
-    aura.style.left = p.x + 'px';
-    aura.style.top = p.y + 'px';
+    var bc = color || '220,38,38';
+    if (aura._bc !== bc) { aura.style.setProperty('--bc', bc); aura._bc = bc; }
+    var mob = el('mob');
+    if (mob && /bfx-(lunge|leap|recoil)/.test(mob.className)) return;
+    var p = center(mob, 0, .97), x = Math.round(p.x), y = Math.round(p.y);
+    if (aura._x !== x || aura._y !== y) { aura.style.left = x + 'px'; aura.style.top = y + 'px'; aura._x = x; aura._y = y; }
   }
 
   /* ------------------------------------------------------------------ ataque básico */
@@ -357,6 +411,7 @@
   function reset() { castClear(); var l = battle() && battle().querySelector(':scope > .bfx-fx'); if (l) l.innerHTML = ''; }
 
   global.BattleFX = {
+    lite: function (on) { document.documentElement.classList.toggle("bfx-lite", !!on); try { localStorage.setItem("bfxLite", on ? "1" : "0"); } catch (e) {} },
     ambient: ambient,
     themeForBackground: function (i) { return THEME_BY_BG[i] || 'forest'; },
     bossMood: bossMood,
