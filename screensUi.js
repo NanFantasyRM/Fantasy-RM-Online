@@ -399,6 +399,65 @@ function renderBag(){
  if(tools){document.getElementById('frsBagTools').replaceWith(tools);try{updateLootBulkPreview()}catch(e){}}
 }
 
+
+/* ---------- Dungeons ---------- */
+const DG_CSS=`
+.frs-dg .dungeonCard{border-radius:14px!important;border:1px solid var(--ln)!important;background:linear-gradient(170deg,var(--n2),var(--n1))!important;padding:12px!important;margin:0!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.05)!important}
+.frs-dg .dungeonCard p{margin:6px 0!important;font-size:12.5px;color:var(--mut)}
+.frs-dg .smallbtn{border-radius:10px!important}
+.frs-dg .smallbtn.good{border:0!important;color:#1c1203!important;background:linear-gradient(180deg,#f6d886,#d9a743)!important;box-shadow:0 3px 0 #8a6420!important;font-weight:800!important}
+.frs-dgc{position:relative;overflow:hidden;border-radius:16px;border:1px solid rgba(var(--c),.55);min-height:158px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;background:linear-gradient(90deg,rgba(7,12,28,.96) 30%,rgba(7,12,28,.55) 62%,rgba(7,12,28,.2)),var(--bg,linear-gradient(160deg,#1a2a52,#0a1226)) center/cover no-repeat;box-shadow:0 8px 24px rgba(0,0,0,.35),inset 0 0 40px rgba(var(--c),.12)}
+.frs-dgc:after{content:'';position:absolute;inset:auto 0 0 0;height:3px;background:linear-gradient(90deg,rgba(var(--c),.9),transparent)}
+.frs-dgc .art{position:absolute;right:-4px;bottom:0;height:100%;width:46%;display:flex;align-items:flex-end;justify-content:center;pointer-events:none;contain:size}
+.frs-dgc .art img{max-height:100%;max-width:100%;object-fit:contain;filter:drop-shadow(0 6px 16px rgba(0,0,0,.7)) drop-shadow(0 0 14px rgba(var(--c),.45))}
+.frs-dgc .art .em{font-size:72px;align-self:center;opacity:.85}
+.frs-dgc .tx{position:relative;z-index:1;max-width:62%}
+.frs-dgc .k{font:700 9.5px Cinzel,serif;letter-spacing:.2em;color:rgb(var(--c))}
+.frs-dgc h3{font:700 17px Cinzel,serif!important;color:#fff;margin:4px 0 6px!important;text-shadow:0 2px 8px #000}
+.frs-dgc p{margin:0;font-size:12px;color:#c9d4ee;line-height:1.35;text-shadow:0 1px 4px #000}
+.frs-dgc .frs-chips{margin-top:8px}
+.frs-dgc .act{position:relative;z-index:1;display:flex;gap:6px;flex-wrap:wrap}
+.frs-dgc .frs-btn{padding:8px 14px}
+.frs-dgc .frs-btn.ghost{background:rgba(7,12,28,.85);backdrop-filter:none}
+.frs-dgc .act{z-index:2}
+.frs-dgc.lock{filter:saturate(.35)}
+.frs-dgc.lock .art img{filter:grayscale(.8) brightness(.55)}
+.frs-dgc .lk{position:absolute;top:10px;right:10px;z-index:2}
+.frs-dglist{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:760px){.frs-dglist{grid-template-columns:repeat(2,minmax(0,1fr))}}
+`;
+const legacyDungeon=window.renderDungeon;
+const url=u=>{try{return encodeURI(decodeURI(String(u)))}catch(e){return encodeURI(String(u))}};
+function dgCard(o){
+ return '<div class="frs-dgc'+(o.lock?' lock':'')+'" style="--c:'+(o.c||'233,196,106')+(o.bg?';--bg:url(\''+url(o.bg)+'\')':'')+'">'+
+  '<div class="art">'+(o.art?'<img src="'+esc(url(o.art))+'" alt="" loading="lazy" onerror="this.outerHTML=\'<span class=em>'+(o.icon||'🏰')+'</span>\'">':'<span class="em">'+(o.icon||'🏰')+'</span>')+'</div>'+
+  (o.tag?'<span class="frs-chip lk '+(o.lock?'':'g')+'">'+o.tag+'</span>':'')+
+  '<div class="tx"><div class="k">'+o.kick+'</div><h3>'+esc(o.name)+'</h3>'+(o.desc?'<p>'+o.desc+'</p>':'')+(o.chips?'<div class="frs-chips">'+o.chips.map(c=>'<span class="frs-chip">'+c+'</span>').join('')+'</div>':'')+'</div>'+
+  '<div class="act">'+o.act+'</div></div>';
+}
+async function renderDungeon(){
+ const r=await legacyDungeon.apply(this,arguments);
+ if(typeof coopDungeonViewing!=='undefined'&&coopDungeonViewing)return r;
+ injectCSS();
+ if(!document.getElementById('frsDgCSS')){const st=document.createElement('style');st.id='frsDgCSS';st.textContent=DG_CSS;document.body.appendChild(st)}
+ const tab=tabEl(),first=tab.querySelector('.dungeonCard');
+ const coop=first&&!/Torre Divina|Santuário|Câmara/.test(first.textContent)?first:null;
+ const lv=Number(P.level||1),unlocked=lv>=20,A=typeof RM_DG_ART!=='undefined'?RM_DG_ART:{},weekend=typeof weekendMultiplier==='function'&&weekendMultiplier()===2;
+ const petLeft=lv>=30?petDungeonEntriesLeft():0,expLeft=lv>=50?expDungeonEntriesLeft():0;
+ let html='<div class="frs frs-dg">'+hero({kick:'✦ PORTAL DAS DUNGEONS ✦',title:'Dungeons',sub:unlocked?'Enfrente chefes sozinho ou com até 4 jogadores.':'🔒 Dungeons de chefe liberam no nível 20 (você está no '+lv+').',art:A[0]&&A[0].art?'<img src="'+esc(A[0].art)+'" alt="">':'',c:'239,68,68',extra:'<div class="frs-chips"><span class="frs-chip g">⚔️ Nv. 20+</span><span class="frs-chip">👥 Até 4 jogadores</span>'+(weekend?'<span class="frs-chip" style="color:#7ee2a8">✨ Evento 2× ativo</span>':'')+'</div>'});
+ html+=sec('👥 Grupo')+'<div id="frsDgCoop"></div>';
+ html+=sec('✦ Modos especiais')+'<div class="frs-dglist">';
+ html+=dgCard({kick:'DESAFIO INFINITO',name:'Torre Divina',desc:'Suba andar por andar e ganhe recompensas das deusas.',art:typeof gdArt==='function'?gdArt('torre divina'):'',c:'216,182,106',chips:['🗼 Andar '+(typeof divineFloor==='function'?divineFloor():1),'Nv. 60'],act:'<button class="frs-btn" onclick="showTab(\'divineTower\')">Acessar Torre</button><button class="frs-btn ghost" onclick="divineRewards()">🎁 Recompensas</button>'});
+ html+=dgCard({kick:'DG DOS PETS',name:'Santuário das Feras',desc:'Derrote o Guardião Primordial e ganhe 🥚 Essência de Invocação (20% de chance de +1).',art:dungeonBosses[4]&&dungeonBosses[4].image,bg:A[4]&&A[4].bg,c:'56,189,248',lock:lv<30,tag:lv>=30?petLeft+'/4 hoje':'🔒 Nv. 30',act:'<button class="frs-btn" '+(lv>=30&&petLeft?'':'disabled')+' onclick="startPetDungeon()">'+(lv>=30?(petLeft?'🐾 Entrar':'Sem entradas hoje'):'🔒 Desbloqueia no Nv. 30')+'</button>'});
+ html+=dgCard({kick:'DG DE EXP',name:'Câmara da Ascensão',desc:lv>=50?'Próxima entrada: <b style="color:#fff">'+expDungeonBasePercent()+'% de nível</b>. Grupo de amigos +50% • mesma Guilda +100%.':'Muita EXP por entrada. Grupo de amigos +50% • mesma Guilda +100%.',art:dungeonBosses[3]&&dungeonBosses[3].image,bg:A[3]&&A[3].bg,c:'139,92,246',lock:lv<50,tag:lv>=50?expLeft+'/4 hoje':'🔒 Nv. 50',act:lv>=50?'<button class="frs-btn" '+(expLeft?'':'disabled')+' onclick="startExpDungeonSolo()">⚔️ Solo</button><button class="frs-btn ghost" '+(expLeft?'':'disabled')+' onclick="startExpDungeonGroup()">👥 Em grupo</button>':'<button class="frs-btn" disabled>🔒 Desbloqueia no Nv. 50</button>'});
+ html+='</div>'+sec('💀 Chefes','5 fases cada')+'<div class="frs-dglist">';
+ html+=dungeonBosses.map((b,i)=>({b,i})).filter(o=>!o.b.expDungeon&&!o.b.petDungeon).map(({b,i})=>{const ok=unlocked&&lv>=b.level,a=A[i]||{};return dgCard({kick:'CHEFE • NV. '+b.level+'+',name:b.name,art:b.image||a.art,bg:a.bg,icon:b.icon,c:a.color||'239,68,68',lock:!ok,tag:ok?'':'🔒 Nv. '+b.level,chips:['⚔️ Poder '+b.atk,'🎁 '+fmt(b.reward)+' ouro','💎 '+b.stones+' pedras'],act:'<button class="frs-btn'+(ok?' red':'')+'" '+(ok?'':'disabled')+' onclick="startCoopDungeon('+i+')">'+(ok?'⚔️ Iniciar / Entrar':'🔒 Bloqueado')+'</button>'})}).join('');
+ tab.innerHTML=html+'</div></div>';
+ const slot=document.getElementById('frsDgCoop');
+ if(coop)slot.replaceWith(coop);else slot.outerHTML='<div class="frs-empty">Entre na sua conta online para jogar em grupo.</div>';
+ return r;
+}
+
 /* ---------- Chat Mundial: retrato com moldura ---------- */
 const CHAT_CSS=`
 #worldChatList.frs-chat{display:flex;flex-direction:column;gap:8px;padding:10px!important}
@@ -476,6 +535,7 @@ window.renderShop=safe(renderShop,legacyShop);
 window.renderQuests=safe(renderQuests,legacyQuests);
 window.renderDailyQuests=renderDailyQuests;window.renderWeeklyQuests=renderWeeklyQuests;window.renderSpecialQuests=renderSpecialQuests;window.renderStageQuests=renderStageQuests;
 window.renderGuild=renderGuild;
+window.renderDungeon=async function(){try{return await renderDungeon.apply(this,arguments)}catch(e){console.warn('screensUi dungeon:',e);return legacyDungeon&&legacyDungeon.apply(this,arguments)}};
 window.renderBag=safe(renderBag,legacyBag);
 window.refreshWorldChat=refreshWorldChat;window.sendWorldChat=sendWorldChat;
 })();
