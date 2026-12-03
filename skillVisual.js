@@ -209,11 +209,67 @@
     '.frm-maxselo{align-self:flex-end;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:12px;border:1px solid rgba(250,204,21,.6);background:linear-gradient(180deg,rgba(250,204,21,.2),rgba(120,53,15,.25));font:900 12px "Cinzel",Georgia,serif;letter-spacing:.08em;color:#fde68a}',
     '.frm-maxselo svg{width:15px;height:15px;fill:#facc15;stroke:#fff3c4;stroke-width:1}',
     '.frm-vazio{padding:18px;text-align:center;color:#8fa6d1;font-size:13px}',
+    /* barra de skills da luta */
+    '.frm-dock{margin:10px 0 12px;padding:10px 10px 12px;border-radius:18px;border:1px solid rgba(232,183,90,.35);background:linear-gradient(180deg,rgba(14,28,62,.96),rgba(6,12,30,.97));box-shadow:0 12px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.05);font-family:"Nunito Sans",system-ui,sans-serif;color:#dbe6ff;user-select:none;-webkit-user-select:none}',
+    '.frm-dock *{box-sizing:border-box}',
+    '.frm-dock-top{display:flex;align-items:center;gap:8px;margin-bottom:9px}',
+    '.frm-dock-tit{font:900 13px "Cinzel",Georgia,serif;letter-spacing:.12em;color:#f3cf7f;margin-right:auto}',
+    '.frm-pill{height:32px;padding:0 12px;border-radius:99px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;font:900 12px "Nunito Sans",sans-serif;letter-spacing:.06em;border:1px solid #334a73;background:#0b1630;color:#8fa6d1}',
+    '.frm-pill svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}',
+    '.frm-pill.on{border-color:#ffe3a0;background:linear-gradient(180deg,#f6d48a,#c48d34);color:#1a1205;box-shadow:0 0 12px rgba(232,183,90,.4)}',
+    '.frm-pill .dot{width:8px;height:8px;border-radius:50%;background:#5b7299}',
+    '.frm-pill.on .dot{background:#1a7f37;box-shadow:0 0 6px #22c55e}',
+    '.frm-dock-row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}',
+    '.frm-slot{--c:232,183,90;position:relative;width:100%;max-width:72px;justify-self:center;aspect-ratio:1;padding:0;border-radius:16px;overflow:visible;cursor:pointer;border:2px solid rgba(var(--c),.9);background:radial-gradient(circle at 50% 35%,rgba(var(--c),.35),rgba(8,14,32,.95) 75%);box-shadow:0 0 14px rgba(var(--c),.45),0 6px 14px rgba(0,0,0,.5);transition:transform .12s,box-shadow .2s;touch-action:manipulation}',
+    '.frm-slot:active{transform:scale(.93)}',
+    '.frm-slot .frm-slot-img{position:absolute;inset:0;border-radius:14px;overflow:hidden}',
+    '.frm-slot img{width:100%;height:100%;object-fit:cover;display:block;transition:filter .25s;pointer-events:none}',
+    '.frm-slot-cd{position:absolute;inset:0;border-radius:14px;display:none;align-items:center;justify-content:center;font:900 15px "Nunito Sans",sans-serif;color:#fff;text-shadow:0 1px 3px #000,0 0 6px #000}',
+    '.frm-slot-mp{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);min-width:30px;height:17px;padding:0 5px;border-radius:99px;display:flex;align-items:center;justify-content:center;font:900 10px "Nunito Sans",sans-serif;color:#cfe3ff;background:#0b1a3a;border:1px solid #3b82f6;white-space:nowrap}',
+    '.frm-slot-tag{position:absolute;left:50%;top:-9px;transform:translateX(-50%);display:none;height:16px;padding:0 6px;border-radius:99px;align-items:center;font:900 9px "Nunito Sans",sans-serif;letter-spacing:.05em;color:#052e12;background:#4ade80;box-shadow:0 0 10px #22c55e;white-space:nowrap}',
+    '.frm-slot.cd{border-color:rgba(var(--c),.3);box-shadow:none;cursor:default}',
+    '.frm-slot.cd img{filter:grayscale(.6) brightness(.6)}',
+    '.frm-slot.cd .frm-slot-cd{display:flex}',
+    '.frm-slot.nomp{border-color:#2c4a7c;box-shadow:none;cursor:default}',
+    '.frm-slot.nomp img{filter:grayscale(.3) brightness(.55) sepia(.3) hue-rotate(180deg)}',
+    '.frm-slot.nomp .frm-slot-mp{color:#fecaca;background:#450a0a;border-color:#ef4444}',
+    '.frm-slot.ready{animation:frm-slotready 2.2s ease-in-out infinite}',
+    '.frm-slot.counter{border-color:#4ade80;animation:frm-counter .7s ease-in-out infinite}',
+    '.frm-slot.counter .frm-slot-tag{display:flex}',
+    '.frm-slot.cast{animation:frm-cast .45s ease-out}',
+    '.frm-slot.vazio{border:2px dashed #2c4a7c;background:rgba(3,8,22,.6);box-shadow:none;color:#5b7299;font:900 22px "Nunito Sans",sans-serif;animation:none}',
+    '.frm-dock-hint{margin-top:14px;text-align:center;font-size:11.5px;color:#6f86b3}',
+    '.frm-tip{position:fixed;z-index:9999;width:min(280px,calc(100vw - 24px));padding:10px 12px;border-radius:14px;border:1px solid rgba(var(--c),.6);background:linear-gradient(180deg,#0f1f45,#070f26);box-shadow:0 16px 40px rgba(0,0,0,.6);color:#dbe6ff;font-family:"Nunito Sans",sans-serif;pointer-events:none;animation:frm-pop .18s both}',
+    '.frm-tip b{font:900 15px "Cinzel",Georgia,serif;color:#fff4d6}',
+    '.frm-tip .frm-stats{margin-top:6px}',
+    /* montar build */
+    '.frm-build{display:flex;flex-direction:column;gap:10px;font-family:"Nunito Sans",system-ui,sans-serif;color:#dbe6ff}',
+    '.frm-build *{box-sizing:border-box}',
+    '.frm-build-top{display:flex;align-items:center;gap:8px}',
+    '.frm-build-top .frm-info-tit{margin-right:auto;font-size:16px}',
+    '.frm-x{width:36px;height:36px;border-radius:10px;border:1px solid #2c4a7c;background:rgba(3,8,22,.7);color:#cfe3ff;cursor:pointer;font:900 16px sans-serif}',
+    '.frm-build-hint{font-size:12.5px;color:#9fb2d8}',
+    '.frm-build-hint b{color:#fde68a}',
+    '.frm-build .frm-slot{animation:none}',
+    '.frm-build .frm-slot.sel{border-color:#fde68a;box-shadow:0 0 0 3px rgba(250,204,21,.35),0 0 18px rgba(250,204,21,.5)}',
+    '.frm-build .frm-slot-mp{font-size:9px}',
+    '.frm-picks{display:flex;flex-direction:column;gap:8px}',
+    '.frm-pick{--c:232,183,90;display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:14px;text-align:left;cursor:pointer;border:1px solid rgba(var(--c),.35);background:linear-gradient(110deg,rgba(var(--c),.08),rgba(7,14,34,.92) 45%);color:inherit;font:inherit}',
+    '.frm-pick.on{border-color:rgba(250,204,21,.65);background:linear-gradient(110deg,rgba(250,204,21,.14),rgba(7,14,34,.92) 50%)}',
+    '.frm-pick.pend{border-color:#fde68a;box-shadow:0 0 0 2px rgba(250,204,21,.35)}',
+    '.frm-pick img{width:46px;height:46px;flex:none;border-radius:12px;border:1.5px solid rgba(var(--c),.8)}',
+    '.frm-pick-txt{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}',
+    '.frm-pick-nome{font:900 14px "Cinzel",Georgia,serif;color:#fff4d6}',
+    '.frm-pick-sub{font-size:11.5px;color:#8fa6d1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.frm-pick-st{flex:none;height:26px;padding:0 9px;border-radius:99px;display:inline-flex;align-items:center;font:900 11px "Nunito Sans",sans-serif;border:1px solid #2c4a7c;color:#8fa6d1}',
+    '.frm-pick.on .frm-pick-st{border-color:rgba(250,204,21,.6);color:#fde68a;background:rgba(250,204,21,.12)}',
+    '@keyframes frm-slotready{0%,100%{box-shadow:0 0 10px rgba(var(--c),.35),0 6px 14px rgba(0,0,0,.5)}50%{box-shadow:0 0 20px rgba(var(--c),.7),0 6px 14px rgba(0,0,0,.5)}}',
+    '@keyframes frm-counter{0%,100%{box-shadow:0 0 0 2px rgba(74,222,128,.5),0 0 14px rgba(74,222,128,.6)}50%{box-shadow:0 0 0 5px rgba(74,222,128,.25),0 0 26px rgba(74,222,128,.9)}}',
     '@keyframes frm-pop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}',
     '@keyframes frm-cast{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}',
     '@keyframes frm-ready{0%,100%{box-shadow:0 6px 16px rgba(232,183,90,.3)}50%{box-shadow:0 0 0 4px rgba(232,183,90,.18),0 6px 22px rgba(232,183,90,.5)}}',
     '@keyframes frm-pulse{0%,100%{box-shadow:0 0 14px rgba(232,183,90,.45)}50%{box-shadow:0 0 26px rgba(232,183,90,.75)}}',
-    '@media (prefers-reduced-motion:reduce){.frm-sk,.frm-usar,.frm-medalha,.frm-ic.frm-cast{animation:none!important}}'
+    '@media (prefers-reduced-motion:reduce){.frm-sk,.frm-usar,.frm-medalha,.frm-ic.frm-cast,.frm-slot{animation:none!important}}'
   ].join('\n');
 
   function injectCSS() {
@@ -440,11 +496,130 @@
     }
   }
 
+
+  /* ------------------------------------------------------------------ barra de skills da luta */
+  var state2 = { pending: null };
+  function slotHtml(k, opts) {
+    opts = opts || {};
+    if (!k) return '<button type="button" class="frm-slot vazio" data-frm-act="' + (opts.pick ? 'pickSlot' : 'build') + '" data-slot="' + opts.slot + '" aria-label="Slot ' + (opts.slot + 1) + ' vazio">+</button>';
+    var total = Number(k.cd) * 1000, rem = Math.max(0, Number(k.rem) || 0), cooling = !opts.pick && rem > 50;
+    var noMp = !opts.pick && !cooling && Number(k.playerMp) < Number(k.mp);
+    var cls = 'frm-slot' + (opts.pick ? (opts.sel ? ' sel' : '') : cooling ? ' cd' : noMp ? ' nomp' : (k.counter && opts.counterOn ? ' counter' : ' ready'));
+    var pct = total > 0 ? Math.min(1, rem / total) * 100 : 0;
+    return '<button type="button" class="' + cls + '" style="--c:' + rgb(k.color) + '" data-frm-act="' + (opts.pick ? 'pickSlot' : 'cast') + '" data-slot="' + opts.slot + '" data-skill="' + esc(k.name) + '" data-i="' + k.i + '"' +
+      ' data-counter="' + (k.counter ? 1 : 0) + '" title="' + esc(k.name + ' · ' + k.label + ' · ' + k.mp + ' MP · ' + secsNum(k.cd)) + '" aria-label="' + esc((opts.pick ? 'Slot ' + (opts.slot + 1) + ': ' : 'Usar ') + k.name) + '">' +
+      '<span class="frm-slot-img"><img src="' + iconUrl(k.name, k.type) + '" alt="" decoding="async"></span>' +
+      (opts.pick ? '' : '<span class="frm-slot-cd" aria-hidden="true" style="background:conic-gradient(rgba(2,6,18,.7) ' + pct + '%,rgba(2,6,18,.1) 0)">' + (cooling ? overlayText(rem) : '') + '</span>' +
+        '<span class="frm-slot-tag">COUNTER</span>') +
+      '<span class="frm-slot-mp">' + esc(k.mp) + ' MP</span></button>';
+  }
+
+  /** o = { slots: [skill|null ×6], auto, counterOn } — skill como em combatCard + i (índice usado no custo) */
+  function dockView(o) {
+    injectCSS();
+    var slots = o.slots || [];
+    var html = '<div class="frm-dock" role="group" aria-label="Skills da luta">' +
+      '<div class="frm-dock-top"><span class="frm-dock-tit">SKILLS</span>' +
+      '<button type="button" class="frm-pill' + (o.auto !== false ? ' on' : '') + '" data-frm-act="auto" role="switch" aria-checked="' + (o.auto !== false) + '"><span class="dot"></span>AUTO</button>' +
+      '<button type="button" class="frm-pill" data-frm-act="build">' + SVG.espadas + 'Build</button></div>' +
+      '<div class="frm-dock-row">';
+    for (var i = 0; i < 6; i++) html += slotHtml(slots[i], { slot: i, counterOn: o.counterOn });
+    return html + '</div><div class="frm-dock-hint">Toque para usar · segure para ver os detalhes</div></div>';
+  }
+
+  /** Atualiza a barra sem redesenhar. read(nome, i) -> { rem, total, cost, mp, counterOn } */
+  function refreshDock(root, read) {
+    var btns = (root || document).querySelectorAll('.frm-dock .frm-slot[data-skill]');
+    for (var b = 0; b < btns.length; b++) {
+      var el = btns[b], st;
+      try { st = read(el.getAttribute('data-skill'), Number(el.getAttribute('data-i'))); } catch (e) { return; }
+      if (!st) continue;
+      var rem = Math.max(0, Number(st.rem) || 0), total = Math.max(1, Number(st.total) || 1);
+      var cooling = rem > 50, noMp = !cooling && Number(st.mp) < Number(st.cost);
+      var counter = !cooling && !noMp && st.counterOn && el.getAttribute('data-counter') === '1';
+      var was = el.classList.contains('cd');
+      el.classList.toggle('cd', cooling);
+      el.classList.toggle('nomp', noMp);
+      el.classList.toggle('counter', counter);
+      el.classList.toggle('ready', !cooling && !noMp && !counter);
+      var cd = el.querySelector('.frm-slot-cd');
+      if (cd) {
+        cd.textContent = cooling ? overlayText(rem) : '';
+        cd.style.background = 'conic-gradient(rgba(2,6,18,.7) ' + (Math.min(1, rem / total) * 100) + '%,rgba(2,6,18,.1) 0)';
+      }
+      var mp = el.querySelector('.frm-slot-mp');
+      if (mp && st.cost != null && mp.textContent !== st.cost + ' MP') mp.textContent = st.cost + ' MP';
+      if (!was && cooling && rem > total - 1500) { el.classList.remove('cast'); void el.offsetWidth; el.classList.add('cast'); }
+    }
+  }
+
+  /* Segurar um botão da barra mostra os detalhes da skill. */
+  var tipTimer = null, tipEl = null, tipFor = null, details = null;
+  function hideTip() { if (tipEl) { tipEl.remove(); tipEl = null; } }
+  function showTip(btn) {
+    hideTip();
+    var name = btn.getAttribute('data-skill');
+    var k = details && details(name);
+    if (!k) return;
+    tipEl = document.createElement('div');
+    tipEl.className = 'frm-tip';
+    tipEl.style.setProperty('--c', rgb(k.color));
+    tipEl.innerHTML = '<b>' + esc(k.name) + '</b> <span class="frm-tag" style="margin-left:6px;--c:' + rgb(k.color) + '">' + esc(k.label) + '</span>' +
+      '<div class="frm-desc" style="margin-top:4px">' + esc(k.desc) + '</div>' + statsBlock(k.stats);
+    document.body.appendChild(tipEl);
+    var r = btn.getBoundingClientRect(), w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+    var left = Math.max(12, Math.min(window.innerWidth - w - 12, r.left + r.width / 2 - w / 2));
+    var top = r.top - h - 14; if (top < 8) top = r.bottom + 14;
+    tipEl.style.left = left + 'px'; tipEl.style.top = top + 'px';
+  }
+  if (typeof document !== 'undefined') {
+    document.addEventListener('pointerdown', function (ev) {
+      var btn = ev.target && ev.target.closest ? ev.target.closest('.frm-dock .frm-slot[data-skill]') : null;
+      if (!btn) return;
+      tipFor = null;
+      clearTimeout(tipTimer);
+      tipTimer = setTimeout(function () { tipFor = btn; showTip(btn); }, 420);
+    });
+    ['pointerup', 'pointercancel', 'scroll'].forEach(function (t) {
+      document.addEventListener(t, function () { clearTimeout(tipTimer); if (tipEl) setTimeout(hideTip, t === 'pointerup' ? 1200 : 0); }, true);
+    });
+    document.addEventListener('contextmenu', function (ev) { if (ev.target && ev.target.closest && ev.target.closest('.frm-dock .frm-slot')) ev.preventDefault(); });
+  }
+
+  /* ------------------------------------------------------------------ montar build */
+  /** o = { slots: [skill|null ×6], skills: [todas as aprendidas], selected: índice do slot ou -1 } */
+  function buildView(o) {
+    injectCSS();
+    var slots = o.slots || [], sel = o.selected, pend = state2.pending;
+    if (pend && !(o.skills || []).some(function (k) { return k.name === pend; })) pend = state2.pending = null;
+    var hint = sel >= 0 ? 'Trocando o <b>Slot ' + (sel + 1) + '</b>: toque na skill que vai nele.'
+      : pend ? 'Agora toque no <b>slot</b> onde quer colocar ' + esc(pend) + '.'
+      : 'Toque em um <b>slot</b> e depois na skill que vai nele. Só as 6 skills da barra entram na luta.';
+    var html = '<div class="frm-build">' +
+      '<div class="frm-build-top"><span class="frm-info-tit">Montar build</span><button type="button" class="frm-x" data-frm-act="closeBuild" aria-label="Fechar">✕</button></div>' +
+      '<div class="frm-dock-row" style="padding-top:4px;padding-bottom:10px">';
+    for (var i = 0; i < 6; i++) html += slotHtml(slots[i], { slot: i, pick: true, sel: sel === i });
+    html += '</div><div class="frm-build-hint">' + hint + '</div><div class="frm-picks">';
+    (o.skills || []).forEach(function (k) {
+      var at = -1;
+      for (var j = 0; j < slots.length; j++) if (slots[j] && slots[j].name === k.name) at = j;
+      var first = k.stats && k.stats[0];
+      html += '<button type="button" class="frm-pick' + (at >= 0 ? ' on' : '') + (pend === k.name ? ' pend' : '') + '" style="--c:' + rgb(k.color) + '" data-frm-act="equip" data-skill="' + esc(k.name) + '">' +
+        '<img src="' + iconUrl(k.name, k.type) + '" alt="" loading="lazy" decoding="async">' +
+        '<span class="frm-pick-txt"><span class="frm-pick-nome">' + esc(k.name) + ' <span class="frm-nv" style="font-family:Nunito Sans,sans-serif">Nv.' + esc(k.lv) + '</span></span>' +
+        '<span class="frm-pick-sub"><span style="color:rgb(' + rgb(k.color) + ');font-weight:900">' + esc(k.label) + '</span> · ' + esc(k.mp) + ' MP · ' + secsNum(k.cd) +
+        (first ? ' · ' + esc(first.k) + ' ' + esc(first.v) : '') + '</span></span>' +
+        '<span class="frm-pick-st">' + (at >= 0 ? 'Slot ' + (at + 1) : 'Equipar') + '</span></button>';
+    });
+    return html + '</div></div>';
+  }
+
   /* ------------------------------------------------------------------ cliques */
   var actions = {};
   function onClick(ev) {
     var btn = ev.target && ev.target.closest ? ev.target.closest('[data-frm-act]') : null;
-    if (!btn || btn.disabled || !btn.closest('.frm-view')) return;
+    if (!btn || btn.disabled || !btn.closest('.frm-view,.frm-dock,.frm-build')) return;
+    if (tipFor && tipFor === btn) { tipFor = null; return; }
     var act = btn.getAttribute('data-frm-act');
     var card = btn.closest('.frm-sk');
     var name = card ? card.getAttribute('data-skill') : null;
@@ -458,6 +633,9 @@
       if (btn.getAttribute('aria-selected') === 'true') return;
     }
     if (act === 'up') state.flash = name;
+    if (act === 'cast') { name = btn.getAttribute('data-skill'); idx = Number(btn.getAttribute('data-i')); if (btn.classList.contains('cd') || btn.classList.contains('nomp')) return; }
+    if (act === 'pickSlot' || act === 'build') { var slot = Number(btn.getAttribute('data-slot')); if (act === 'pickSlot' && state2.pending && typeof actions.equip === 'function') { var pn = state2.pending; state2.pending = null; actions.equip(pn, slot); return; } name = isNaN(slot) ? null : slot; }
+    if (act === 'equip') { name = btn.getAttribute('data-skill'); if (typeof actions.selectedSlot === 'function' && actions.selectedSlot() < 0) { state2.pending = state2.pending === name ? null : name; if (typeof actions.rebuild === 'function') actions.rebuild(); return; } state2.pending = null; if (typeof actions.equip === 'function') actions.equip(name); return; }
     var fn = actions[act];
     if (typeof fn === 'function') fn(name, idx);
   }
@@ -470,6 +648,10 @@
     refresh: refresh,
     pulse: pulse,
     pulseByName: pulseByName,
+    dockView: dockView,
+    refreshDock: refreshDock,
+    buildView: buildView,
+    setDetails: function (fn) { details = fn; },
     iconUrl: iconUrl,
     iconNumber: iconNumber,
     rgb: rgb,
