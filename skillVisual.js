@@ -87,7 +87,7 @@
 
   /* Nome curto de cada tipo de efeito, usado nos filtros. */
   var TYPE_LABEL = {
-    burn: 'Queimadura', freeze: 'Congelado', poison: 'Veneno', stun: 'Stun', bleed: 'Sangramento',
+    strike: 'Dano', burn: 'Queimadura', freeze: 'Congelado', poison: 'Veneno', stun: 'Stun', bleed: 'Sangramento',
     armorBreak: 'Defesa ↓', shock: 'Choque', heal: 'Cura', groupHeal: 'Cura em grupo',
     groupBuff: 'Buff de grupo', holy: 'Luz sagrada', buff: 'Buff'
   };
