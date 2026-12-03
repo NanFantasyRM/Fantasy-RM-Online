@@ -317,6 +317,7 @@ function renderQuests(){
 
 /* ---------- Guilda ---------- */
 const legacyGuild=window.renderGuild;
+const legacyBag=window.renderBag;
 async function renderGuild(){
  injectCSS();
  const r=await legacyGuild.apply(this,arguments);
@@ -334,6 +335,66 @@ async function renderGuild(){
  return r;
 }
 
+
+
+/* ---------- Mochila ---------- */
+const BAG_CSS=`
+#tab .frs-bag{gap:12px}
+.frs-cap{margin-top:10px;max-width:240px}.frs-cap .frs-muted{display:flex;justify-content:space-between;margin-bottom:4px}
+.frs-btabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:rgba(6,11,25,.6);padding:5px;border-radius:14px;border:1px solid var(--ln)}
+.frs-btabs button{border:0;border-radius:10px;padding:9px;font:800 12.5px 'Nunito Sans';color:var(--mut);background:transparent;cursor:pointer}
+.frs-btabs button.on{color:#1c1203;background:linear-gradient(180deg,#f6d886,#d9a743)}
+.frs-eq{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.frs-eqs{position:relative;aspect-ratio:1;border-radius:12px;display:grid;place-items:center;cursor:pointer;border:1.5px solid rgb(var(--rc));background:radial-gradient(circle at 50% 40%,rgba(var(--rc),.35),#0a0e22 72%);box-shadow:0 0 12px rgba(var(--rc),.35)}
+.frs-eqs.empty{border-style:dashed;--rc:70,90,130;box-shadow:none;background:rgba(6,11,25,.5)}
+.frs-eqs img{width:78%;height:78%;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))}
+.frs-eqs .lb{position:absolute;bottom:-14px;left:0;right:0;text-align:center;font:700 8.5px Cinzel,serif;letter-spacing:.08em;color:var(--mut)}
+.frs-eqs .em{font-size:20px;opacity:.5}
+.frs-eqs .en,.frs-tile .en{position:absolute;top:3px;right:5px;font:900 10.5px 'Nunito Sans';color:#fff;text-shadow:0 1px 3px #000}
+.frs-bar2{display:flex;gap:6px;align-items:center}
+.frs-bar2 .frs-tabs{flex:1}
+.frs-bar2 select{flex:0 0 auto;padding:7px 8px;border-radius:10px;background:#0a1226;color:#e8eefc;border:1px solid var(--ln);font:700 12px 'Nunito Sans'}
+.frs-bgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(min-width:560px){.frs-bgrid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.frs-tile{position:relative;aspect-ratio:1/1.12;border-radius:12px;padding:0;cursor:pointer;overflow:hidden;border:1.5px solid rgb(var(--rc));background:radial-gradient(circle at 50% 38%,rgba(var(--rc),.4),#0a0e22 70%);box-shadow:inset 0 0 14px rgba(var(--rc),.25),0 0 10px rgba(var(--rc),.25);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.frs-tile img{width:80%;height:72%;object-fit:contain;filter:drop-shadow(0 4px 6px rgba(0,0,0,.6))}
+.frs-tile .rn{position:absolute;left:0;right:0;bottom:0;padding:2px 0 3px;font:800 9px 'Nunito Sans';text-transform:uppercase;letter-spacing:.06em;color:#fff;background:linear-gradient(0deg,rgba(var(--rc),.75),rgba(var(--rc),0))}
+.frs-tile .up{position:absolute;top:3px;left:4px;font:900 13px 'Nunito Sans';color:#4ade80;text-shadow:0 0 6px rgba(74,222,128,.8),0 1px 2px #000}
+.frs-tile .lk{position:absolute;top:3px;left:4px;font-size:12px;filter:drop-shadow(0 1px 2px #000)}
+.frs-tile.locked img{filter:grayscale(.6) brightness(.65)}
+.frs-tile.hi{animation:frsHi 2.6s ease-in-out infinite}
+@keyframes frsHi{50%{box-shadow:inset 0 0 18px rgba(var(--rc),.45),0 0 18px rgba(var(--rc),.6)}}
+.frs-legend{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--mut)}
+.frs-bag .rm-bag-tools{border-radius:14px!important;border:1px solid var(--ln)!important;background:linear-gradient(170deg,var(--n2),var(--n1))!important}
+`;
+const RAR_RGB=['209,213,219','74,222,128','96,165,250','168,85,247','250,204,21','251,146,60','239,68,68'];
+const SLOTS=[['Arma','⚔️'],['Armadura','🥋'],['Elmo','⛑️'],['Botas','👢'],['Anel','💍']];
+let bagFilter='all',bagSort='rar';
+function rarIdx(x){try{const i=rar.findIndex(z=>z[0]===x.rar||z[1]===x.rar);return i<0?0:i}catch(e){return 0}}
+function rarName(x){try{return rar[rarIdx(x)][0]}catch(e){return x.rar||''}}
+const pow=x=>{try{return x?Number(itemPower(x))||0:0}catch(e){return 0}};
+function slotOf(x){try{return normalizeSlot(x.type)}catch(e){return x.type}}
+function canUse(x){try{return classCanUseItem(x)}catch(e){return true}}
+function renderBag(){
+ injectCSS();
+ if(!document.getElementById('frsBagCSS')){const st=document.createElement('style');st.id='frsBagCSS';st.textContent=BAG_CSS;document.body.appendChild(st)}
+ legacyBag.apply(this,arguments);                      // mantém filtros automáticos, ações em massa e a aba de Pets
+ const tab=tabEl(),tools=tab.querySelector('.rm-bag-tools'),pets=bagView==='pets';
+ const petHtml=pets?[...tab.children].slice(2).map(n=>n.outerHTML).join(''):'';
+ const bag=Array.isArray(P.bag)?P.bag:[],cap=typeof BAG_LIMIT!=='undefined'?BAG_LIMIT:60,full=bag.length/cap;
+ let html='<div class="frs frs-bag">'+hero({kick:'✦ ARSENAL DO HERÓI ✦',title:'Mochila',sub:'Toque em um item para ver atributos, comparar e equipar.',art:'<span style="font-size:92px;line-height:1;opacity:.85;align-self:center">🎒</span>',extra:'<div class="frs-cap"><div class="frs-muted"><span>Espaço</span><b style="color:'+(full>=.9?'#ff8a8a':'#fff')+'">'+bag.length+'/'+cap+'</b></div><div class="frs-bar'+(full>=.9?'':' ok')+'"><i style="width:'+Math.min(100,full*100)+'%'+(full>=.9?';background:linear-gradient(90deg,#c0303a,#ff6b6b)':'')+'"></i></div></div><div class="frs-chips"><span class="frs-chip">🩸 '+fmt(P.abyssStones||0)+' Pedra Abissal</span><span class="frs-chip g">🐾 '+(Array.isArray(P.pets)?P.pets.length:0)+' Pets</span></div>'});
+ html+='<div class="frs-btabs"><button class="'+(pets?'':'on')+'" onclick="setBagView(\'inventory\')">🎒 Inventário</button><button class="'+(pets?'on':'')+'" onclick="setBagView(\'pets\')">🐾 Pets</button></div>';
+ if(pets){tab.innerHTML=html+'<div>'+petHtml+'</div></div>';return}
+ html+=sec('🛡️ Equipados','toque para ver')+'<div class="frs-eq" style="margin-bottom:12px">'+SLOTS.map(([sl,ic])=>{const x=P.equip&&P.equip[sl];if(!x)return '<div class="frs-eqs empty" title="'+sl+'"><span class="em">'+ic+'</span><span class="lb">'+sl.toUpperCase()+'</span></div>';const a=equipArtPath(x);return '<div class="frs-eqs" style="--rc:'+RAR_RGB[rarIdx(x)]+'" onclick="showEquippedItemDetail(\''+sl+'\')" title="'+esc(x.name)+'">'+(a?'<img src="'+esc(a)+'" alt="">':'<span>'+ic+'</span>')+(Number(x.enchant||0)>0?'<span class="en">+'+Number(x.enchant)+'</span>':'')+'<span class="lb">'+sl.toUpperCase()+'</span></div>'}).join('')+'</div>';
+ const filters=[['all','Todos']].concat(SLOTS.map(([s,i])=>[s,i+' '+s]));
+ html+=sec('🎒 Inventário',bag.length+' itens')+'<div class="frs-bar2"><div class="frs-tabs">'+filters.map(([k,t])=>'<button class="'+(bagFilter===k?'on':'')+'" onclick="FRMScreens.bagFilter(\''+k+'\')">'+t+'</button>').join('')+'</div><select aria-label="Ordenar" onchange="FRMScreens.bagSort(this.value)">'+[['rar','Raridade'],['pow','Poder'],['new','Recentes']].map(([k,t])=>'<option value="'+k+'" '+(bagSort===k?'selected':'')+'>'+t+'</option>').join('')+'</select></div>';
+ let list=bag.map((x,i)=>({x,i})).filter(o=>bagFilter==='all'||slotOf(o.x)===bagFilter);
+ if(bagSort==='rar')list.sort((a,b)=>rarIdx(b.x)-rarIdx(a.x)||pow(b.x)-pow(a.x));else if(bagSort==='pow')list.sort((a,b)=>pow(b.x)-pow(a.x));else list.reverse();
+ html+=list.length?'<div class="frs-bgrid">'+list.map(({x,i})=>{const ok=canUse(x),cur=P.equip&&P.equip[slotOf(x)],better=ok&&Number(P.level||1)>=Number(x.reqLevel||0)&&pow(x)>pow(cur),ri=rarIdx(x),a=equipArtPath(x);return '<button type="button" class="frs-tile'+(ok?'':' locked')+(ri>=4?' hi':'')+'" style="--rc:'+RAR_RGB[ri]+'" onclick="openEquipArtDetail(\'bag\',\''+i+'\')" aria-label="Ver '+esc(x.name)+'">'+(a?'<img src="'+esc(a)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">':'<span style="font-size:26px">⚔️</span>')+(ok?(better?'<span class="up" title="Melhor que o equipado">▲</span>':''):'<span class="lk" title="Classe: '+esc(x.classTarget)+'">🔒</span>')+(Number(x.enchant||0)>0?'<span class="en">+'+Number(x.enchant)+'</span>':'')+'<span class="rn">'+esc(rarName(x))+'</span></button>'}).join('')+'</div>':'<div class="frs-empty">'+(bag.length?'Nenhum item neste filtro.':'Nenhum item no inventário.')+'</div>';
+ html+='<div class="frs-legend"><span><b style="color:#4ade80">▲</b> melhor que o equipado</span><span>🔒 outra classe</span></div>';
+ tab.innerHTML=html+'<div id="frsBagTools"></div></div>';
+ if(tools){document.getElementById('frsBagTools').replaceWith(tools);try{updateLootBulkPreview()}catch(e){}}
+}
 
 /* ---------- Chat Mundial: retrato com moldura ---------- */
 const CHAT_CSS=`
@@ -404,7 +465,7 @@ async function sendWorldChat(){
 }
 
 /* ---------- registrar ---------- */
-window.FRMScreens={shopCat(k){shopCat=k;renderShop()},injectCSS};
+window.FRMScreens={shopCat(k){shopCat=k;renderShop()},bagFilter(k){bagFilter=k;window.renderBag()},bagSort(k){bagSort=k;window.renderBag()},injectCSS};
 window.renderPvp=async function(){try{return await renderPvp.apply(this,arguments)}catch(e){console.warn('screensUi pvp:',e);return legacyPvp&&legacyPvp.apply(this,arguments)}};
 window.fightPvp=fightPvp;
 window.renderClass=safe(renderClass,legacyClass);
@@ -412,5 +473,6 @@ window.renderShop=safe(renderShop,legacyShop);
 window.renderQuests=safe(renderQuests,legacyQuests);
 window.renderDailyQuests=renderDailyQuests;window.renderWeeklyQuests=renderWeeklyQuests;window.renderSpecialQuests=renderSpecialQuests;window.renderStageQuests=renderStageQuests;
 window.renderGuild=renderGuild;
+window.renderBag=safe(renderBag,legacyBag);
 window.refreshWorldChat=refreshWorldChat;window.sendWorldChat=sendWorldChat;
 })();
