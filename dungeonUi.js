@@ -128,6 +128,13 @@
     '#raidArena#raidArena#raidArena #raidSkillBar.rmCoopDock .frm-dock{margin:0 auto!important;max-width:640px}',
     '#raidArena#raidArena#raidArena #raidSkillBar.rmCoopDock .frm-slot{max-width:64px}',
 
+    /* vida e mana na DG em grupo no mesmo estilo da Raid: texto e barras soltos, sem caixa */
+    '#coopArena#coopArena .coopPlayer .coopPlayerStats{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;width:90%!important;display:flex!important;flex-direction:column!important;align-items:center!important}',
+    '#coopArena#coopArena .coopPlayer.me .coopPlayerStats{border:0!important;box-shadow:none!important}',
+    '#coopArena#coopArena .coopPlayer.me .coopPlayerStats>div:nth-child(3){display:block!important}',
+    '#coopArena#coopArena .coopPlayerStats .coopStatLine{font-size:11px!important;line-height:1.2!important;color:#dbe6ff!important;text-shadow:0 1px 3px #000,0 0 6px #000!important;margin-top:2px!important}',
+    '#coopArena#coopArena .coopPlayerStats .coopMiniBar,#coopArena#coopArena .coopPlayerStats .coopMpBar{width:100%!important;height:5px!important;margin:2px 0 3px!important}',
+
     /* jogador sozinho: boss maior e o herói numa coluna mais estreita */
     '#coopArena#coopArena .coopField:has(.coopParty[data-count="1"]),#raidArena#raidArena#raidArena .coopField:has(.coopParty[data-count="1"]){grid-template-columns:minmax(0,.8fr) minmax(0,1.5fr)!important}',
     '#coopArena#coopArena .coopParty[data-count="1"],#raidArena#raidArena#raidArena .coopParty[data-count="1"]{grid-template-columns:1fr!important}',
