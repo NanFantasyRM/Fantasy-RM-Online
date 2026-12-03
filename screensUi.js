@@ -334,6 +334,75 @@ async function renderGuild(){
  return r;
 }
 
+
+/* ---------- Chat Mundial: retrato com moldura ---------- */
+const CHAT_CSS=`
+#worldChatList.frs-chat{display:flex;flex-direction:column;gap:8px;padding:10px!important}
+.frs-cm{display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:start}
+.frs-cm .pf{width:52px;height:52px;display:grid;place-items:center;cursor:pointer}
+.frs-cm .pf .rmPortrait{--portrait-size:46px!important}
+.frs-cm .ph{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#2a3b6b,#0b1430);border:2px solid rgba(233,196,106,.45);font:800 18px Cinzel,serif;color:#e9c46a}
+.frs-cm .bb{min-width:0;padding:8px 11px;border-radius:4px 14px 14px 14px;background:linear-gradient(170deg,#16244a,#0e1830);border:1px solid rgba(255,255,255,.07)}
+.frs-cm.me .bb{background:linear-gradient(170deg,#24305a,#141f3f);border-color:rgba(127,178,255,.3)}
+.frs-cm.adm .bb{border-color:rgba(233,196,106,.5);background:linear-gradient(170deg,#2a2412,#111a33)}
+.frs-cm .hd{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin-bottom:2px}
+.frs-cm .nm{font-weight:800;font-size:13.5px;color:#cfe0ff;cursor:pointer}
+.frs-cm.adm .nm{color:#f6d886}
+.frs-cm .mt{font-size:10.5px;color:#8a9bbb}
+.frs-cm .tx{font-size:14px;color:#eef3ff;word-wrap:break-word;overflow-wrap:anywhere;line-height:1.35}
+.frs-cm .del{margin-top:6px;padding:3px 10px!important;font-size:11px!important}
+`;
+let chatShown=[],chatCols=true;
+function chatAvatar(a){if(!a||typeof a!=='object')return null;const o={};['skin','hair','hairStyle','eyes','face','brow','accent'].forEach(k=>{const n=Number(a[k]);if(Number.isFinite(n))o[k]=Math.max(0,Math.min(20,Math.floor(n)))});return o}
+const BASE=['Guerreiro','Mago','Arqueiro','Assassino'];
+function chatPortrait(m){
+ const name=String(m.character_name||'Herói');
+ if(!BASE.includes(m.class_name)||typeof window.rmPortraitHtml!=='function')return '<span class="ph">'+esc(name.charAt(0).toUpperCase())+'</span>';
+ try{return rmPortraitHtml({cls:m.class_name,avatar:chatAvatar(m.avatar)},{size:46,frame:m.frame_id||'iniciante'})}catch(e){return '<span class="ph">'+esc(name.charAt(0))+'</span>'}
+}
+function chatRow(m){
+ const when=new Date(m.created_at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),name=String(m.character_name||'Herói'),q=esc(name).replaceAll("'","&#39;"),open="openPlayerMenu('"+esc(m.user_id)+"','"+q+"')";
+ const me=typeof onlineUser!=='undefined'&&onlineUser&&m.user_id===onlineUser.id;
+ const d=document.createElement('div');d.className='frs-cm'+(m.is_admin?' adm':'')+(me?' me':'');d.dataset.id=m.id;
+ d.innerHTML='<div class="pf" onclick="'+open+'">'+chatPortrait(m)+'</div><div class="bb"><div class="hd"><span class="nm" onclick="'+open+'">'+(m.is_admin?'👑 ADM ':'')+esc(name)+'</span><span class="mt">Nv.'+(Number(m.level)||1)+' • '+when+'</span></div><div class="tx">'+esc(m.message||'')+'</div>'+(typeof isAdmin!=='undefined'&&isAdmin?'<button class="smallbtn danger del" onclick="adminDeleteChat(\''+esc(m.id)+'\')">Apagar</button>':'')+'</div>';
+ return d;
+}
+function chatShell(){
+ if(!document.getElementById('frsChatCSS')){const st=document.createElement('style');st.id='frsChatCSS';st.textContent=CHAT_CSS;document.body.appendChild(st)}
+ tabEl().innerHTML='<div class="sectionTitle">💬 Chat</div><div class="chatModeTabs"><button class="smallbtn good" onclick="renderWorldChat()">🌐 Mundial</button><button class="smallbtn" onclick="renderWhisperHub()">🤫 Sussurros</button></div><div style="color:var(--muted)">Converse com jogadores conectados. Máximo de 180 caracteres.</div><div id="worldChatList" class="chatList frs-chat"></div><div class="chatComposer"><input id="worldChatInput" maxlength="180" autocomplete="off" placeholder="Digite sua mensagem..." onkeydown="if(event.key===\'Enter\')sendWorldChat()"><button class="primary" onclick="sendWorldChat()">Enviar</button></div>';
+ chatShown=[];return document.getElementById('worldChatList');
+}
+async function refreshWorldChat(){
+ if(!sb||!onlineUser)return;
+ const base='id,user_id,character_name,level,message,is_admin,created_at';
+ let res=chatCols?await sb.from('world_chat').select(base+',class_name,avatar,frame_id').order('created_at',{ascending:false}).limit(60):null;
+ if(!res||res.error){if(res&&res.error)chatCols=false;res=await sb.from('world_chat').select(base).order('created_at',{ascending:false}).limit(60)}
+ let box=document.getElementById('worldChatList');
+ if(res.error){if(box)box.innerHTML='<div class="item">Chat aguardando a configuração do banco de dados.</div>';return}
+ if(!box||!box.classList.contains('frs-chat'))box=chatShell();
+ const rows=(res.data||[]).reverse(),ids=rows.map(m=>m.id);
+ /* só mexe no DOM quando a lista muda: as molduras animadas não são recriadas a cada 2,5 s */
+ if(ids.join()===chatShown.join())return;
+ const near=box.scrollHeight-box.scrollTop-box.clientHeight<80,keep=new Set(ids);
+ box.querySelectorAll('.frs-cm').forEach(n=>{if(!keep.has(n.dataset.id))n.remove()});
+ box.querySelector('.sub')?.remove();
+ const have=new Set([...box.querySelectorAll('.frs-cm')].map(n=>n.dataset.id));
+ rows.forEach(m=>{if(!have.has(m.id))box.appendChild(chatRow(m))});
+ if(!rows.length)box.innerHTML='<div class="sub">Ainda não há mensagens.</div>';
+ chatShown=ids;
+ if(near||!have.size)box.scrollTop=box.scrollHeight;
+}
+async function sendWorldChat(){
+ const inp=document.getElementById('worldChatInput');if(!inp||!P)return;const message=inp.value.trim();if(!message)return;if(message.length>180)return toast('Mensagem muito longa.');
+ const row={user_id:onlineUser.id,character_name:P.name||P.cls,level:P.level||1,message,is_admin:isAdmin};
+ let error;
+ if(chatCols){({error}=await sb.from('world_chat').insert(Object.assign({},row,{class_name:P.cls,avatar:chatAvatar(P.avatar)||null,char_slot:Number(typeof activeCharacterSlot!=='undefined'?activeCharacterSlot:1)||1,frame_id:P.adminPortraitEnabled&&isAdmin?'adm-exclusivo':null})));
+  if(error&&/column|schema cache/i.test(error.message||'')){chatCols=false;({error}=await sb.from('world_chat').insert(row))}}
+ else ({error}=await sb.from('world_chat').insert(row));
+ if(error)return toast(String(error.message).includes('CHAT_MUTED')?'Você está silenciado no chat.':'Não foi possível enviar a mensagem.');
+ inp.value='';await refreshWorldChat();
+}
+
 /* ---------- registrar ---------- */
 window.FRMScreens={shopCat(k){shopCat=k;renderShop()},injectCSS};
 window.renderPvp=async function(){try{return await renderPvp.apply(this,arguments)}catch(e){console.warn('screensUi pvp:',e);return legacyPvp&&legacyPvp.apply(this,arguments)}};
@@ -343,4 +412,5 @@ window.renderShop=safe(renderShop,legacyShop);
 window.renderQuests=safe(renderQuests,legacyQuests);
 window.renderDailyQuests=renderDailyQuests;window.renderWeeklyQuests=renderWeeklyQuests;window.renderSpecialQuests=renderSpecialQuests;window.renderStageQuests=renderStageQuests;
 window.renderGuild=renderGuild;
+window.refreshWorldChat=refreshWorldChat;window.sendWorldChat=sendWorldChat;
 })();
