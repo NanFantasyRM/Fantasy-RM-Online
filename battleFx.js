@@ -12,7 +12,7 @@
 
   var CSS = [
     '.bfx-bg{position:absolute;inset:-3%;z-index:0;background-image:var(--stage-bg);background-size:cover;background-position:center;animation:bfx-breathe 18s ease-in-out infinite alternate;pointer-events:none}',
-    '.battle:not(.stageArtBg)>.bfx-bg{display:none}',
+    '.battle:not(.stageArtBg)>.bfx-bg,.battle.bfx-nobg>.bfx-bg{display:none}',
     '.bfx-amb{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}',
     '.bfx-ray{position:absolute;top:-30%;width:22%;height:150%;transform-origin:50% 0;background:linear-gradient(180deg,rgba(var(--rc),.55),rgba(var(--rc),0) 75%);filter:blur(6px);mix-blend-mode:screen;animation:bfx-ray 7s ease-in-out infinite}',
     '.bfx-glow{position:absolute;border-radius:50%;mix-blend-mode:screen;filter:blur(8px);animation:bfx-glow 4s ease-in-out infinite}',
@@ -166,6 +166,7 @@
     var t = THEMES[themeKey] || THEMES.forest;
     var bg = b.querySelector(':scope > .bfx-bg');
     if (!bg) { bg = document.createElement('div'); bg.className = 'bfx-bg'; b.insertBefore(bg, b.firstChild); }
+    b.classList.toggle('bfx-nobg', themeKey === 'boss');
     if (current === themeKey && b.querySelector(':scope > .bfx-amb')) return;
     current = themeKey;
     var old = b.querySelector(':scope > .bfx-amb');
