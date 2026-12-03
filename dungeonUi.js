@@ -97,7 +97,8 @@
     '#coopArena#coopArena.demonKingArena .coopField{background:linear-gradient(180deg,rgba(15,0,8,.35),rgba(10,0,6,.75)),var(--dk-bg,none) center/cover no-repeat,radial-gradient(ellipse at 70% 30%,#7f1d1d,#2a0710 45%,#08020a 80%)!important}',
     '#coopArena#coopArena.demonKingArena .coopBoss.hasArt{font-size:0!important;background:var(--dk-art) center 85%/contain no-repeat!important;transform:scale(1.6)!important;transform-origin:60% 80%!important;filter:drop-shadow(0 0 18px #ef4444aa) drop-shadow(0 16px 16px #000c)!important}',
     '#coopArena#coopArena.demonKingArena .coopBoss.hasArt .pixelBoss{display:none!important}',
-    '#coopArena#coopArena.demonKingArena .coopField:has(.coopParty[data-count="1"]) .coopBoss.hasArt{transform:scale(1.15)!important;transform-origin:70% 85%!important}',
+    '#coopArena#coopArena.demonKingArena .coopField:has(.coopParty[data-count="1"]) .coopBoss.hasArt{transform:translateX(18%) scale(1.1)!important;transform-origin:70% 85%!important}',
+    '#coopArena#coopArena:not(.demonKingArena) .coopField:has(.coopParty[data-count="1"]) .coopBoss{transform:translateX(10%)!important}',
     '@media (min-width:900px){#coopArena#coopArena .coopField{max-width:1100px;margin:0 auto;border-radius:0 0 18px 18px}}',
 
     /* ---------------- Raid do Boss Mundial: mesmo padrão da DG em grupo */
