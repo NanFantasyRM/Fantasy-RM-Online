@@ -230,30 +230,21 @@
       content.replaceChildren();
       if(typeof normalizeTitles==='function')normalizeTitles();
       if(typeof checkTitles==='function')checkTitles();
-      const defs=typeof titleDefs!=='undefined'?titleDefs:[];
-      const unlocked=Array.isArray(player.unlockedTitles)?player.unlockedTitles:[];
-      const owned=defs.filter(t=>unlocked.includes(t.id));
-      const summary=document.createElement('p');
-      summary.textContent='Títulos conquistados: '+owned.length+' de '+defs.length;
-      content.appendChild(summary);
-      if(!owned.length){const empty=document.createElement('p');empty.textContent='Você ainda não conquistou títulos.';content.appendChild(empty);return}
-      const grid=document.createElement('div');grid.style.cssText='display:grid;gap:9px';
-      owned.forEach(t=>{
-        const item=document.createElement('div');item.className='item';
-        item.style.cssText='padding:10px;border:1px solid #425477;border-radius:9px';
-        const heading=document.createElement('strong');heading.textContent='🏅 '+t.name+(player.equippedTitle===t.id?' · Equipado':'');
-        const desc=document.createElement('p');desc.textContent=t.desc||'';
-        const bonus=document.createElement('p');bonus.textContent='Bônus: '+(typeof titleBonusText==='function'?titleBonusText(t):'');
-        const equip=document.createElement('button');equip.className='smallbtn '+(player.equippedTitle===t.id?'danger':'good');
-        equip.textContent=player.equippedTitle===t.id?'Remover título':'Equipar título';
-        equip.onclick=()=>{
-          if(typeof equipTitle!=='function')return;
-          equipTitle(t.id);
-          showTitles();
-        };
-        item.append(heading,desc,bonus,equip);grid.appendChild(item);
+      const existing=document.getElementById('rmNewLayoutFrame');
+      if(existing && existing.dataset.kind==='titles')existing.remove();
+      const frame=document.createElement('iframe');
+      frame.id='rmNewLayoutFrame';
+      frame.dataset.kind='titles';
+      frame.title='Coleção de títulos';
+      frame.style.cssText='display:block;width:100%;height:60vh;height:60dvh;border:0;border-radius:12px;background:#050b1c';
+      frame.addEventListener('load',()=>{
+        try{
+          const back=frame.contentDocument.querySelector('button[onclick="parent.showTab(\'character\')"]');
+          if(back)back.remove();
+        }catch(e){console.warn('Layout de títulos:',e)}
       });
-      content.appendChild(grid);
+      frame.src='/rm-title-layout.html?v=20261203';
+      content.appendChild(frame);
     }
     tab('🖼️ Molduras',showFrames);tab('🏅 Títulos',showTitles);
     panel.append(header,tabs,content);overlay.appendChild(panel);
