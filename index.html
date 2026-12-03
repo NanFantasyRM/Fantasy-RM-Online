@@ -2700,10 +2700,10 @@ body.login-mode{background:radial-gradient(ellipse at 30% 40%,#16336b 0%,#0a1838
 </script>
 <script src="/skillData.js?v=2026-12-03"></script>
 <script src="/battleFx.js?v=2026-12-03q"></script>
-<script src="/dungeonUi.js?v=2026-12-03n"></script>
+<script src="/dungeonUi.js?v=2026-12-03dk3"></script>
 <script src="/skillVisual.js?v=2026-12-03e"></script>
 <script>
-const GAME_BUILD='2026-12-03-dungeons';
+const GAME_BUILD='2026-12-03-dg-grupo';
 const classes={Guerreiro:{icon:'🧔',hp:150,mp:65,atk:14,def:12,agi:5,int:3,evo:['Guerreiro','Cavaleiro','Templário','Paladino Real','Guardião Celestial'],skills:['Golpe Pesado','Corte Duplo','Provocar','Investida','Postura de Ferro']},Arqueiro:{icon:'🧝',hp:105,mp:90,atk:17,def:6,agi:13,int:5,evo:['Arqueiro','Caçador','Atirador','Sentinela','Olho Divino'],skills:['Tiro Preciso','Rajada','Flecha Venenosa','Disparo Rápido','Armadilha']},Mago:{icon:'🧙',hp:85,mp:160,atk:20,def:4,agi:6,int:16,evo:['Mago','Feiticeiro','Arquimago','Sábio Arcano','Mestre Astral'],skills:['Bola de Fogo','Raio Arcano','Gelo','Explosão','Escudo Mágico']},Assassino:{icon:'🥷',hp:100,mp:100,atk:19,def:5,agi:17,int:4,evo:['Assassino','Ladino','Executor','Ceifador','Sombra Eterna'],skills:['Corte Sombrio','Veneno','Ataque Duplo','Evasão','Emboscada']}};
 const classBranches={
  Guerreiro:[
@@ -3575,7 +3575,7 @@ async function startExpDungeonSolo(){if(!P||P.level<50)return toast('🔒 A DG d
 async function startExpDungeonGroup(){if(!P||P.level<50)return toast('🔒 A DG de EXP é desbloqueada no nível 50.');normalizeExpDungeon();if(!expDungeonEntriesLeft())return toast('Você já usou as 4 entradas de hoje.');if(!onlineUser||!sb)return toast('O modo em grupo requer conta online.');let mine=await getMyPartyMember();if(!mine)return toast('Crie ou entre em um Grupo primeiro.');await expDungeonLoading('Validando Party, amizades e Guilda...');startCoopDungeon(3)}
 /* Câmara de EXP: dificuldade acompanha nível e poder do personagem; nunca diminui ao evoluir. */
 function expChamberDifficulty(){let level=Math.max(50,Number(P?.level||50)),power=Math.max(1000,Number(characterPower()||1000));let levelFactor=1+Math.max(0,level-50)*.038;let powerFactor=Math.pow(Math.max(1,power/4000),.42);return Math.max(1,Math.min(250,levelFactor*powerFactor))}
-const RM_DG_ART={0:{art:'file_00000000a06481f5b90ab75c8e713da8.png',bg:'file_00000000163081f5823490e3cbe32d46.png',color:'239,68,68'},1:{art:'file_000000008c7c820e93d49bf26881812c.png',bg:'file_000000000f88820eae4e569a7a8dfd06.png',color:'249,115,22'},2:{art:'assets/bosses/Rei Demonio.png',bg:'assets/bosses/Fundo Rei Demonio.png',color:'220,38,38'},3:{bg:'assets/bosses/Fundo DG exp.png',color:'139,92,246'},4:{bg:'assets/bosses/Fundo Boss DG de pet.png',color:'56,189,248'}};
+const RM_DG_ART={0:{art:'file_00000000a06481f5b90ab75c8e713da8.png',bg:'file_00000000163081f5823490e3cbe32d46.png',color:'239,68,68'},1:{art:'file_000000008c7c820e93d49bf26881812c.png',bg:'file_000000000f88820eae4e569a7a8dfd06.png',color:'249,115,22'},2:{art:'assets/bosses/Boss Rei Demônio.png',bg:'assets/bosses/Fundo Boss Rei Demônio.png',color:'220,38,38'},3:{bg:'assets/bosses/Fundo DG exp.png',color:'139,92,246'},4:{bg:'assets/bosses/Fundo Boss DG de pet.png',color:'56,189,248'}};
 function rmDgInfo(i,mode,members){let b=dungeonBosses[i]||{},a=RM_DG_ART[i]||{},chips=['5 fases','Nv. '+(b.level||20)+'+'];if(b.expDungeon)chips.push('🎁 Muita EXP');else if(b.petDungeon)chips.push('🎁 Essência de Invocação');else if(b.reward)chips.push('🎁 '+Number(b.reward).toLocaleString('pt-BR')+' ouro + '+(b.stones||0)+' pedras');return{kicker:mode==='coop'?'Dungeon cooperativa':b.expDungeon?'Câmara da Ascensão • DG de EXP':b.petDungeon?'Santuário das Feras • DG dos Pets':'Dungeon',name:b.name||'Dungeon',sub:mode==='coop'?'A party está pronta. Preparem-se!':'Prepare-se para o combate!',art:b.image||a.art,icon:b.icon,bg:a.bg,color:a.color,chips,members:(members||[]).map(m=>({name:m.character_name||m.name,cls:m.class_name||''}))}}
 async function rmDgInfoForReady(x,members){if(x.scope==='dungeon'){let {data}=await sb.from('dungeon_sessions').select('boss_index').eq('id',x.sessionId).maybeSingle();return rmDgInfo(Number(data?.boss_index)||0,'coop',members)}return{kicker:'Raid • Boss Mundial',name:worldBoss.name,sub:'Todos confirmados. Ao ataque!',art:'assets/bosses/Boss Mundiall.png',icon:worldBoss.icon,bg:'assets/bosses/Fundo Boss mundial.png',color:'124,58,237',chips:['7 fases','🎁 '+Number(worldBoss.reward).toLocaleString('pt-BR')+' ouro'],members:(members||[]).map(m=>({name:m.character_name,cls:m.class_name||''}))}}
 let rmDgEntering=false;
@@ -5956,7 +5956,7 @@ function renderGoddesses(out=[]){if(!P)return;if(Number(P.level||1)<60)return rm
 function rmLayoutGoddessSnapshot(){if(!P||Number(P.level||0)<60)return null;const g=gdState(),counts={};for(const c of g.cards)counts[c.name]=(counts[c.name]||0)+1;return {invites:Math.max(0,Number(g.invites)||0),crystals:Math.max(0,Number(P.crystals)||0),free:gdFreeAvailable(g),pity:Number(g.pity)||0,counts,rates:gdRates.slice(),history:Array.isArray(g.layoutSummonHistory)?g.layoutSummonHistory:[]}}
 function rmLayoutGoddessSummon(n){if(document.getElementById('rmNewLayoutFrame')?.dataset.kind!=='goddess')return;return gdSummon(n,true)}
 function rmLayoutGoddessBuy(n){if(![1,10].includes(n)||document.getElementById('rmNewLayoutFrame')?.dataset.kind!=='goddess'||!gdAccess())return;gdBuy();gdBuySet(n)}
-</script><script src="/portrait-frames.catalog.js"></script><script src="/portrait-system.js?v=2026-12-03r"></script><script src="/screensUi.js?v=2026-12-03dg"></script><script src="/serverNews.js?v=2026-12-03c"></script><script type="module" src="/animated-frames-bridge.js"></script></body></html>
+</script><script src="/portrait-frames.catalog.js"></script><script src="/portrait-system.js?v=2026-12-03r"></script><script src="/screensUi.js?v=2026-12-03coop3"></script><script src="/serverNews.js?v=2026-12-03c"></script><script type="module" src="/animated-frames-bridge.js"></script></body></html>
 <!-- redeploy production: hero title alignment -->
 
 <!-- vercel reconnect trigger 2026-10-02 -->
