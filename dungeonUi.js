@@ -87,7 +87,12 @@
     '#coopArena#coopArena .coopPlayer.me .coopPlayerStats>div:nth-child(3){display:none!important}',
     '#coopArena#coopArena .coopPlayerStats .coopStatLine{font-size:9.5px!important;line-height:1.1!important;color:#dbe6ff!important}',
     '#coopArena#coopArena .coopPlayerStats .coopMiniBar,#coopArena#coopArena .coopPlayerStats .coopMpBar{height:5px!important;margin:2px 0 3px!important}',
-    '#coopArena#coopArena .coopBoss{grid-area:boss!important;position:relative!important;inset:auto!important;right:auto!important;top:auto!important;left:auto!important;width:150%!important;max-width:none!important;height:clamp(250px,50vh,480px)!important;align-self:end!important;justify-self:end!important;margin-left:-50%!important;z-index:3!important;display:flex!important;align-items:flex-end!important;justify-content:center!important;transform-origin:50% 100%}',
+    '#coopArena#coopArena .coopBoss{grid-area:boss!important;position:relative!important;inset:auto!important;right:auto!important;top:auto!important;left:auto!important;width:100%!important;max-width:none!important;margin:0!important;height:clamp(210px,38vh,360px)!important;align-self:end!important;justify-self:stretch!important;display:flex!important;align-items:flex-end!important;justify-content:center!important;transform-origin:50% 100%;background-size:contain!important;background-position:center bottom!important;z-index:2!important}',
+    /* skills da party no lugar da faixa vazia; botões de baixo removidos */
+    '#coopArena#coopArena .coopControls,#coopArena#coopArena .coopBookRow{display:none!important}',
+    '#coopArena#coopArena #coopSkillBar.rmCoopDock{display:block!important;padding:10px 10px 4px!important;background:transparent!important;border:0!important;overflow:visible!important}',
+    '#coopArena#coopArena #coopSkillBar.rmCoopDock .frm-dock{margin:0 auto!important;max-width:640px}',
+    '#coopArena#coopArena #coopSkillBar.rmCoopDock .frm-slot{max-width:64px}',
     '#coopArena#coopArena .coopBoss .pixelBoss{transform:scale(1.6);transform-origin:50% 100%;margin-bottom:24px}',
     '#coopArena#coopArena.demonKingArena .coopField{background:linear-gradient(180deg,rgba(15,0,8,.35),rgba(10,0,6,.75)),var(--dk-bg,none) center/cover no-repeat,radial-gradient(ellipse at 70% 30%,#7f1d1d,#2a0710 45%,#08020a 80%)!important}',
     '#coopArena#coopArena.demonKingArena .coopBoss.hasArt{font-size:0!important;background:var(--dk-art) center bottom/contain no-repeat!important;filter:drop-shadow(0 0 18px #ef4444aa) drop-shadow(0 16px 16px #000c)!important}',
