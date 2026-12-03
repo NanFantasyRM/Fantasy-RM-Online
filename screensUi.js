@@ -540,6 +540,15 @@ const COOP_CSS=`
 #coopArena#coopArena .frs-ally .hb,#coopArena#coopArena .frs-ally .mb{height:5px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:3px}
 #coopArena#coopArena .frs-ally .hb i{display:block;height:100%;background:linear-gradient(90deg,#e11d48,#fb7185);transition:width .3s}
 #coopArena#coopArena .frs-ally .mb i{display:block;height:100%;background:linear-gradient(90deg,#2563eb,#60a5fa);transition:width .3s}
+#coopArena#coopArena .frs-ally{position:relative;transition:transform .2s}
+#coopArena#coopArena .frs-ally.cast{animation:frsCast .9s ease-out}
+@keyframes frsCast{0%{transform:scale(1)}20%{transform:scale(1.12);box-shadow:0 0 0 2px #f6d886,0 0 18px rgba(246,216,134,.8)}100%{transform:scale(1)}}
+#coopArena#coopArena .frs-ally .sk{position:absolute;left:22px;top:-10px;width:26px;height:26px;border-radius:8px;border:1.5px solid #f6d886;box-shadow:0 0 10px rgba(246,216,134,.8);animation:frsSkPop 1.6s ease-out forwards;pointer-events:none}
+@keyframes frsSkPop{0%{transform:scale(.2) translateY(6px);opacity:0}15%{transform:scale(1.15) translateY(-4px);opacity:1}75%{opacity:1}100%{transform:scale(1) translateY(-14px);opacity:0}}
+#coopArena#coopArena .frs-allycast{position:absolute;z-index:30;left:50%;top:30%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:999px;background:rgba(6,11,25,.88);border:1px solid rgba(246,216,134,.6);font:800 11.5px 'Nunito Sans',sans-serif;color:#fff;white-space:nowrap;animation:frsAllyCast 1.8s ease-out forwards;pointer-events:none}
+#coopArena#coopArena .frs-allycast img{width:22px;height:22px;border-radius:6px}
+@keyframes frsAllyCast{0%{opacity:0;transform:translate(-50%,8px) scale(.9)}15%{opacity:1;transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-10px)}}
+
 `;
 let baseMap=null;
 function baseOf(name){
@@ -561,7 +570,7 @@ function coopAllies(){
   box.innerHTML=others.map(m=>'<div class="frs-ally" data-uid="'+esc(m.user_id)+'"><div class="pf">'+allyPortrait(m)+'</div><div class="in"><b>'+(m.role==='leader'?'👑 ':'')+esc(m.character_name||'Aliado')+'</b><div class="hb"><i></i></div><div class="mb"><i></i></div></div></div>').join('');
  }
  others.forEach(m=>{
-  const el=box.querySelector('.frs-ally[data-uid="'+CSS.escape(String(m.user_id))+'"]');if(!el)return;
+  const el=[...box.querySelectorAll('.frs-ally')].find(e=>e.dataset.uid===String(m.user_id));if(!el)return;
   const st=map.get(m.user_id),bot=m.is_bot,botHp=Math.max(1,Math.round((m.level||20)*18));
   const hp=bot?botHp:st?Number(st.hp):0,max=bot?botHp:st?Math.max(1,Number(st.hp_max)):1,mp=st?Number(st.mp):bot?1:0,mmax=st?Math.max(1,Number(st.mp_max)):1;
   el.querySelector('.hb i').style.width=Math.max(0,Math.min(100,hp/max*100))+'%';
@@ -570,8 +579,43 @@ function coopAllies(){
   el.title=(m.character_name||'')+' • ❤️ '+Math.round(hp)+'/'+Math.round(max)+' • 💧 '+Math.round(mp)+'/'+Math.round(mmax);
  });
 }
+
+/* Skills dos aliados: animação no retrato + efeito da skill no boss */
+const allySkillSeen=new Map();
+function allySkillFx(m,st,el){
+ const skill=String(st.last_skill||'');if(!skill)return;
+ el.classList.remove('cast');void el.offsetWidth;el.classList.add('cast');
+ const u=icon(skill);
+ if(u){const im=document.createElement('img');im.className='sk';im.src=u;im.alt='';el.appendChild(im);setTimeout(()=>im.remove(),1700)}
+ const field=document.querySelector('#coopArena .coopField'),boss=document.getElementById('coopBoss');
+ if(field){
+  const tag=document.createElement('div');tag.className='frs-allycast';tag.innerHTML=(u?'<img src="'+esc(u)+'" alt="">':'')+esc(m.character_name||'Aliado')+': '+esc(skill);
+  (boss||field).appendChild(tag);setTimeout(()=>tag.remove(),1900);
+  try{if(typeof renderPlayerCombatVisual==='function'&&boss)renderPlayerCombatVisual(field,el.querySelector('.pf')||el,boss,skill,baseOf(m.class_name))}catch(e){}
+ }
+}
+function allySkills(){
+ const box=document.querySelector('#coopArena .frs-allies');if(!box)return;
+ (coopArenaStates||[]).forEach(st=>{
+  if(!st||!st.last_skill_at||(onlineUser&&st.user_id===onlineUser.id))return;
+  const t=Date.parse(st.last_skill_at),prev=allySkillSeen.get(st.user_id);
+  allySkillSeen.set(st.user_id,t);
+  if(prev===undefined||!(t>prev))return;                 // primeira leitura só registra
+  if(Date.now()-t>8000)return;                            // não reproduz skill antiga
+  const m=(coopDungeonRoster||[]).find(x=>x.user_id===st.user_id),el=[...box.querySelectorAll('.frs-ally')].find(e=>e.dataset.uid===String(st.user_id));
+  if(m&&el)allySkillFx(m,st,el);
+ });
+}
+const legacyCoopCast=window.coopCastNamedSkill;
+if(typeof legacyCoopCast==='function')window.coopCastNamedSkill=function(name){
+ const before=P&&P.skillCooldowns&&P.skillCooldowns[name],sess=typeof coopDungeonViewing!=='undefined'&&coopDungeonViewing;
+ const r=legacyCoopCast.apply(this,arguments);
+ try{const after=P&&P.skillCooldowns&&P.skillCooldowns[name];if(sess&&after&&after!==before&&sb)sb.rpc('mark_dungeon_skill',{p_session_id:sess,p_skill:String(name)}).then(()=>{},()=>{})}catch(e){}
+ return r;
+};
+
 const legacyCoopArena=window.renderCoopArena;
-if(typeof legacyCoopArena==='function')window.renderCoopArena=function(){const r=legacyCoopArena.apply(this,arguments);try{coopAllies()}catch(e){console.warn('coop allies:',e)}return r};
+if(typeof legacyCoopArena==='function')window.renderCoopArena=function(){const r=legacyCoopArena.apply(this,arguments);try{coopAllies();allySkills()}catch(e){console.warn('coop allies:',e)}return r};
 
 /* ---------- registrar ---------- */
 window.FRMScreens={shopCat(k){shopCat=k;renderShop()},bagFilter(k){bagFilter=k;window.renderBag()},bagSort(k){bagSort=k;window.renderBag()},injectCSS};
