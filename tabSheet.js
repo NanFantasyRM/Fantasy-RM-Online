@@ -53,7 +53,9 @@ function close(fromButton){
   if(fromButton&&pushed>0){const n=pushed;pushed=0;ignorePop=true;try{history.go(-n)}catch(e){}}else pushed=0;
   return true;
 }
-['pointerdown','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{lastInput=Date.now()},{capture:true,passive:true}));
+// Toques nas telas de login / escolha de personagem não contam: entrar no jogo começa no combate
+let fromMenu=false;
+['pointerdown','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,e=>{lastInput=Date.now();try{fromMenu=!!(e.target&&e.target.closest&&e.target.closest('#login,#select'))}catch(x){fromMenu=false}},{capture:true,passive:true}));
 window.addEventListener('popstate',()=>{
   if(ignorePop){ignorePop=false;return}
   if(!open)return;
@@ -67,7 +69,7 @@ function install(){
     const r=legacy.apply(this,arguments);
     try{
       const tab=typeof rmLastGameTab!=='undefined'?rmLastGameTab:t;
-      if(Date.now()-lastInput<1500||open||busyInDungeon()||tab==='divineTower')openSheet(tab||t);   // só abre quando o jogador tocou em algo
+      if((Date.now()-lastInput<1500&&!fromMenu)||open||busyInDungeon()||tab==='divineTower')openSheet(tab||t);   // só abre quando o jogador tocou em algo
     }catch(e){console.warn('tabSheet:',e)}
     return r;
   };

@@ -89,15 +89,15 @@ const FLOWS={
   dungeon(step){
     if(step===0)return Object.assign(town('dungeon','Dungeons'),{n:1});
     if(step===1){
-      if(sheetOn('dungeon')){const b=byText('#tab button','Gerenciar Grupo');return {el:b,text:b?'Toque em 👥 Ver / Gerenciar Grupo.':'Entre na sua conta online para jogar em grupo.',sub:'A Dungeon de chefe é jogada em grupo, com até 4 pessoas.',n:2}}
+      if(sheetOn('dungeon')){
+        const c=q('#frsPartyBox [onclick="FRMParty.create()"]');
+        if(c)return {el:c,text:'Toque em 👥 Criar grupo.',sub:'A Dungeon de chefe é jogada em grupo, com até 4 pessoas. Depois chame jogadores pelo chat ou convide amigos.',n:2};
+        if(q('#frsPartyBox .frp-mem')){act('party');return {el:q('#frsPartyBox .frp-mem'),text:'Você já está em um grupo!',n:2}}
+        return {el:q('#frsPartyBox'),text:'Entre na sua conta online para jogar em grupo.',n:2};
+      }
       return Object.assign(town('dungeon','Dungeons'),{n:2});
     }
-    if(sheetOn('party')){
-      const c=q('#tab [onclick="createParty()"]');
-      if(c)return {el:c,text:'Toque em Criar Grupo.',sub:'Depois convide amigos tocando no nome deles (Ranking ou Chat).',n:3};
-      return {el:q('#frsSheetBar .bk'),text:'Grupo pronto! Volte para as Dungeons.',n:3};
-    }
-    if(sheetOn('dungeon')){const b=q('#tab .frs-dgc:not(.lock) .frs-btn.red')||q('#tab [onclick^="startCoopDungeon"]');return {el:b,text:'Escolha um chefe e toque em ⚔️ Iniciar / Entrar.',sub:'Vença a Dungeon para concluir o tutorial.',n:4}}
+    if(sheetOn('dungeon')){const b=q('#frsPartyBox [onclick^="startCoopDungeon"]')||q('#tab .frs-dgc:not(.lock) .frs-btn.red')||q('#tab [onclick^="startCoopDungeon"]');return {el:b,text:q('#frsPartyBox [onclick^="startCoopDungeon"]')?'Toque em ⚔️ Iniciar para entrar na Dungeon.':'Escolha um chefe e toque em ⚔️ Iniciar / Entrar.',sub:'Vença a Dungeon para concluir o tutorial.',n:4}}
     return Object.assign(town('dungeon','Dungeons'),{n:4});
   },
   pets(step){
@@ -152,6 +152,7 @@ function active(){
   if(typeof P==='undefined'||!P||!P.level)return null;
   const st=P.journeyTutorial;if(!st||st.skipped)return null;
   const intro=document.getElementById('rmJourney');if(intro&&!intro.hidden)return null;
+  if(document.getElementById('frwModal')||document.getElementById('frpModal'))return null;
   if((typeof coopDungeonViewing!=='undefined'&&coopDungeonViewing)||(typeof raidArenaSessionId!=='undefined'&&raidArenaSessionId))return null;
   if(document.querySelector('.dgl.on,#readyOverlay:not(.hidden)'))return null;
   const m=MILESTONES.find(x=>P.level>=x.lv&&st[x.key]&&st[x.key].seen&&!st[x.key].done);
