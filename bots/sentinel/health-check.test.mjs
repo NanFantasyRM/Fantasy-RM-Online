@@ -19,3 +19,15 @@ test('network failure', async () => {
 test('production forbidden', async () => {
  await assert.rejects(checkHealth('https://fantasy-rm-online.vercel.app',async()=>{throw new Error('must not call');}), /Only approved preview/);
 });
+
+test('uses the preview token only for the approved request and never follows redirects', async () => {
+ const token = 'test-token';
+ const result = await checkHealth(url, async (target, options) => {
+  assert.equal(target.href, url + '/');
+  assert.equal(options.headers['x-vercel-trusted-oidc-idp-token'], token);
+  assert.equal(options.redirect, 'manual');
+  return Response.redirect('https://vercel.com/sso-api?url=preview', 302);
+ }, token);
+ assert.equal(result.reason, 'preview_access_required');
+ assert.ok(!JSON.stringify(result).includes(token));
+});
