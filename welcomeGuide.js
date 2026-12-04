@@ -3,6 +3,8 @@
    - Lembrete a cada 15 min de jogo enquanto houver missão diária incompleta; some quando todas forem concluídas */
 (function(){
 'use strict';
+const BOT='/bot/bot-mensageiro.webp';
+try{const im=new Image();im.src=BOT}catch(e){}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const CSS=`
 #frwModal{position:fixed;inset:0;z-index:2147482600;background:rgba(2,6,18,.78);display:grid;place-items:center;padding:14px;animation:frwFade .25s ease}
@@ -14,6 +16,14 @@ const CSS=`
 #frwModal .pg{padding:8px 18px 4px;overflow:auto;flex:1}
 #frwModal .ic{width:64px;height:64px;margin:6px auto 8px;border-radius:18px;display:grid;place-items:center;font-size:34px;background:radial-gradient(circle at 50% 35%,rgba(233,196,106,.3),rgba(6,11,25,.8) 75%);border:1.5px solid rgba(233,196,106,.55);box-shadow:0 0 18px rgba(233,196,106,.25)}
 #frwModal .ic.pt{width:auto;height:auto;background:none;border:0;box-shadow:none;margin:14px auto 22px}
+#frwModal .say{display:flex;align-items:flex-end;gap:6px;margin:4px 0 12px}
+#frwModal .bot{flex:0 0 104px;width:104px;height:98px;object-fit:contain;filter:drop-shadow(0 6px 14px rgba(0,0,0,.5)) drop-shadow(0 0 12px rgba(91,200,255,.25));animation:frwBob 2.6s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes frwBob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-5px) rotate(2deg)}}
+#frwModal .bubble{position:relative;flex:1;min-width:0;padding:10px 12px;border-radius:16px 16px 16px 4px;background:linear-gradient(170deg,rgba(255,255,255,.1),rgba(255,255,255,.04));border:1px solid rgba(233,196,106,.45);margin-bottom:10px}
+#frwModal .bubble:before{content:'';position:absolute;left:-8px;bottom:10px;border:8px solid transparent;border-right-color:rgba(233,196,106,.45);border-left:0}
+#frwModal .bubble h2{text-align:left;font-size:17px;margin:0 0 4px}
+#frwModal .bubble .lead{text-align:left;margin:0;font-size:12.5px}
+#frwModal .hero{display:flex;justify-content:center;margin:2px 0 8px}
 #frwModal h2{margin:0 0 6px;text-align:center;font:700 20px Cinzel,serif;color:#f6d886}
 #frwModal .lead{margin:0 0 10px;text-align:center;font-size:13px;color:#c9d4ec;line-height:1.45}
 #frwModal ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
@@ -32,8 +42,9 @@ const CSS=`
 #frwModal .nb.next{color:#1c1203;background:linear-gradient(180deg,#f6d886,#d9a743);box-shadow:0 3px 0 #8a6420}
 #frwQuest{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translate(-50%,-140%);z-index:2147482400;width:min(420px,calc(100% - 20px));display:flex;align-items:center;gap:10px;padding:10px 10px 10px 12px;border-radius:16px;border:1px solid rgba(233,196,106,.6);background:linear-gradient(170deg,#1f3163,#0b1430);box-shadow:0 12px 30px rgba(0,0,0,.55),0 0 20px rgba(233,196,106,.2);color:#e8eefc;font-family:'Nunito Sans',system-ui,sans-serif;transition:transform .35s cubic-bezier(.2,.9,.3,1.2)}
 #frwQuest.on{transform:translate(-50%,0)}
-#frwQuest .qi{flex:0 0 40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:22px;background:rgba(233,196,106,.18);border:1px solid rgba(233,196,106,.5);animation:frwPulse 1.6s ease-in-out infinite}
-@keyframes frwPulse{50%{box-shadow:0 0 14px rgba(233,196,106,.6)}}
+#frwQuest{padding-left:6px}
+#frwQuest .qi{flex:0 0 62px;width:62px;height:58px;margin:-14px 0 -6px;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(0,0,0,.5));animation:frwBob 2.4s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes frwBob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-4px) rotate(3deg)}}
 #frwQuest .qt{flex:1;min-width:0}
 #frwQuest .qt>b{display:block;font:700 13.5px Cinzel,serif;color:#f6d886}
 #frwQuest .qt small{display:block;font-size:11.5px;color:#c9d4ec}
@@ -64,25 +75,25 @@ function heroIcon(){try{return '<div class="ic pt">'+rmPortraitHtml({cls:P.cls,a
 function pages(){
   const nm=esc(P.name||P.cls);
   return [
-    {ic:heroIcon(),t:'Bem-vindo a Atheria!',l:'Olá, <b>'+nm+'</b>! Este é o seu começo como aventureiro. Veja em poucos passos como evoluir rápido.',items:[
+    {ic:'👋',t:'Bem-vindo a Atheria!',l:'Olá, <b>'+nm+'</b>! Eu sou o <b>Mensageiro do Reino</b> e vou te mostrar como evoluir rápido.',items:[
       ['⚔️','<b>O combate é automático.</b> Seu herói enfrenta os monstros sozinho e avança de estágio.'],
       ['👑','A cada estágio aparece um <b>chefe</b>. Derrote-o para liberar os próximos.'],
       ['⭐','Ao subir de nível você ganha <b>5 pontos de status</b> e <b>1 ponto de skill</b>.']]},
-    {ic:'<div class="ic">✨</div>',t:'Suas Skills',l:'Você já começa com as habilidades da sua classe. Elas causam muito mais dano que o ataque básico.',items:[
+    {ic:'✨',t:'Suas Skills',l:'Você já começa com as habilidades da sua classe. Elas causam muito mais dano que o ataque básico.',items:[
       ['🔁','Em <b>Herói → Skills</b>, deixe <b>Ataque automático</b> ligado para o herói usar as skills sozinho.'],
       ['🧩','Em <b>Montar build</b> você escolhe até <b>6 skills</b> para os slots de combate.'],
       ['🛡️','Skills marcadas como <b>COUNTER</b> interrompem os <b>ataques carregados</b> dos inimigos. Use antes da barra encher!'],
       ['💧','Cada skill gasta <b>MP</b> e tem tempo de recarga.']],go:['Abrir Skills',"showTab('character');setCharacterSubTab('skills')"]},
-    {ic:'<div class="ic">⬆️</div>',t:'Upar Skills',l:'Cada nível que você sobe dá <b>1 ponto de skill</b>.',items:[
+    {ic:'⬆️',t:'Upar Skills',l:'Cada nível que você sobe dá <b>1 ponto de skill</b>.',items:[
       ['👆','Em <b>Herói → Skills</b>, toque na skill e em <b>APRIMORAR</b> para gastar o ponto.'],
       ['🔟','Cada skill vai até o <b>nível 10</b>: mais dano e efeitos mais fortes.'],
       ['💎','Errou a escolha? A <b>Pedra de Reset de Skills</b> devolve todos os pontos.']],go:['Upar minhas Skills',"showTab('character');setCharacterSubTab('skills')"]},
-    {ic:'<div class="ic">📊</div>',t:'Pontos de Status',l:'Cada nível dá <b>5 pontos</b>. Distribua em <b>Herói → Status</b> tocando no <b>＋</b> de cada atributo.',items:[],cls:true,go:['Distribuir pontos',"showTab('character');setCharacterSubTab('status')"]},
-    {ic:'<div class="ic">🎒</div>',t:'Equipamentos',l:'Os monstros deixam itens. Eles são a maior fonte de poder do herói.',items:[
+    {ic:'📊',t:'Pontos de Status',l:'Cada nível dá <b>5 pontos</b>. Distribua em <b>Herói → Status</b> tocando no <b>＋</b> de cada atributo.',items:[],cls:true,go:['Distribuir pontos',"showTab('character');setCharacterSubTab('status')"]},
+    {ic:'🎒',t:'Equipamentos',l:'Os monstros deixam itens. Eles são a maior fonte de poder do herói.',items:[
       ['🛡️','Abra a <b>Mochila</b> e equipe os itens da sua classe: Arma, Armadura, Elmo, Botas e Anel.'],
       ['🌈','A cor mostra a raridade: <b>Branco → Verde → Azul → Roxo → Amarelo</b> e acima.'],
       ['🔨','Use o <b>filtro de quebra</b> para transformar itens fracos em recursos automaticamente.']],go:['Abrir Mochila',"showTab('bag')"]},
-    {ic:'<div class="ic">🗺️</div>',t:'Seu caminho',l:'Metas para os primeiros dias:',items:[
+    {ic:'🗺️',t:'Seu caminho',l:'Metas para os primeiros dias:',items:[
       ['📜','<b>Missões Diárias</b>: complete todo dia para ganhar recompensas. Vamos te lembrar!'],
       ['🏰','<b>Nv. 20</b>: Dungeons (sozinho ou em grupo), Boss Mundial e <b>Subclasse</b>.'],
       ['👑','<b>Nv. 40</b>: Evolução de classe • <b>Nv. 60</b>: Santuário das Deusas.'],
@@ -92,7 +103,7 @@ function pages(){
 let idx=0,list=[];
 function render(){
   const m=document.getElementById('frwModal');if(!m)return;const p=list[idx],last=idx===list.length-1;
-  m.querySelector('.pg').innerHTML=p.ic+'<h2>'+p.t+'</h2><p class="lead">'+p.l+'</p>'+(p.items.length?'<ul>'+p.items.map(x=>'<li><span>'+x[0]+'</span><div>'+x[1]+'</div></li>').join('')+'</ul>':'')+(p.cls?classBox():'')+(p.go?'<button type="button" class="go" data-go="'+esc(p.go[1])+'">'+esc(p.go[0])+' ›</button>':'');
+  m.querySelector('.pg').innerHTML='<div class="say"><img class="bot" src="'+BOT+'" alt="Mensageiro" onerror="this.style.display=\'none\'"><div class="bubble"><h2>'+p.ic+' '+p.t+'</h2><p class="lead">'+p.l+'</p></div></div>'+(p.hero?'<div class="hero">'+heroIcon().replace('class="ic pt"','')+'</div>':'')+(p.items.length?'<ul>'+p.items.map(x=>'<li><span>'+x[0]+'</span><div>'+x[1]+'</div></li>').join('')+'</ul>':'')+(p.cls?classBox():'')+(p.go?'<button type="button" class="go" data-go="'+esc(p.go[1])+'">'+esc(p.go[0])+' ›</button>':'');
   m.querySelector('.dots').innerHTML=list.map((_,i)=>'<i class="'+(i===idx?'on':'')+'"></i>').join('');
   m.querySelector('.prev').disabled=idx===0;m.querySelector('.next').textContent=last?'⚔️ Começar!':'Próximo ›';
   m.querySelector('.top small').textContent='PASSO '+(idx+1)+' DE '+list.length;
@@ -132,7 +143,7 @@ function hideQuest(){const b=document.getElementById('frwQuest');if(!b)return;b.
 function showQuest(st){
   inject();document.getElementById('frwQuest')?.remove();
   const left=st.total-st.done,b=document.createElement('div');b.id='frwQuest';
-  b.innerHTML='<div class="qi">📜</div><div class="qt"><b>Missões Diárias</b><small>Faltam <em style="font-style:normal;font-weight:900;color:#f6d886">'+left+'</em> de '+st.total+' para pegar todas as recompensas de hoje!</small><div class="bar"><i style="width:'+Math.round(st.done/st.total*100)+'%"></i></div></div><button type="button" class="qb">Ver missões</button><button type="button" class="qx" aria-label="Fechar">✕</button>';
+  b.innerHTML='<img class="qi" src="'+BOT+'" alt="" onerror="this.replaceWith(document.createTextNode(\'📜\'))"><div class="qt"><b>📜 Missões Diárias</b><small>Faltam <em style="font-style:normal;font-weight:900;color:#f6d886">'+left+'</em> de '+st.total+' para pegar todas as recompensas de hoje!</small><div class="bar"><i style="width:'+Math.round(st.done/st.total*100)+'%"></i></div></div><button type="button" class="qb">Ver missões</button><button type="button" class="qx" aria-label="Fechar">✕</button>';
   document.body.appendChild(b);
   b.querySelector('.qb').onclick=()=>{hideQuest();showTab('quests')};
   b.querySelector('.qx').onclick=hideQuest;
