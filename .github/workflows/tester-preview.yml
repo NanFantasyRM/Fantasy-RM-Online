@@ -9,6 +9,7 @@ jobs:
   smoke:
     if: github.ref == 'refs/heads/guardian-rm'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -16,5 +17,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Run Tester RM checks
-        run: node --test bots/tester/static-smoke.test.mjs
+      - name: Run static and WhatsApp transport tests
+        run: node --test bots/tester/static-smoke.test.mjs bots/whatsapp/cloud-api.test.mjs
+      - name: Install Chromium for Playwright
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.56.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Exercise the login screen using branch files
+        run: node bot/tester/check.mjs --local-fixture
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tester-preview-login-evidence
+          path: bot/reports/tester/
+          retention-days: 7
+          if-no-files-found: warn
