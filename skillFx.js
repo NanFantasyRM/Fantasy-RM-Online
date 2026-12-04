@@ -35,9 +35,14 @@ const hsl = (h, s = 100, l = 60, a = 1) => `hsla(${((h % 360) + 360) % 360},${s}
 /* Efeitos desenhados (spritesheets) registrados para todas as instâncias: registerSheet('Gelo', [{...}, {...}]) */
 export const SHEETS = {};
 const IMGS = new Map();
+/* carregamento leve: as imagens só baixam quando a skill é usada pela 1ª vez, ou aos poucos depois que o jogo abriu */
+const QUEUE = [];
+function imgFor(src) { let img = IMGS.get(src); if (!img) { img = new Image(); img.decoding = 'async'; IMGS.set(src, img); QUEUE.push(src); } return img; }
+export function loadSheetImg(img, src) { if (!img.src) img.src = src; }
 export function registerSheet(name, cfgs) {
-  SHEETS[slug(name)] = [].concat(cfgs).map(c => { let img = IMGS.get(c.src); if (!img) { img = new Image(); img.decoding = 'async'; img.src = c.src; IMGS.set(c.src, img); } return { ...c, img }; });
+  SHEETS[slug(name)] = [].concat(cfgs).map(c => c.src ? { ...c, img: imgFor(c.src) } : { ...c });
 }
+if (typeof window !== 'undefined') setTimeout(function drip() { const src = QUEUE.shift(); if (!src) return; const img = IMGS.get(src); if (img && !img.src) { img.onload = img.onerror = () => setTimeout(drip, 400); img.src = src; } else drip(); }, 8000);
 export const slug = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
 
 /* sprite de brilho (gradiente radial) em cache: deixa partículas macias em vez de bolinhas duras */
@@ -174,6 +179,7 @@ export class SkillFX {
     const f = o.from || { x: 70 * S, y: 150 * S }, t = o.to || f, a = { x: f.x / S, y: f.y / S }, b = { x: t.x / S, y: t.y / S };
     const lv = k.lv || 1, sup = this.isSupport(name), hue = k.p.h ?? (k.p.hs ? k.p.hs[0] : 50), boost = [1, 1, 1.25, 1.6][lv] * Math.sqrt(this.I);
     const wu = [0, .12, .2, .45][lv] * (sup ? .6 : 1) * (o.windup ?? 1), dir = Math.sign(b.x - a.x) || 1, g = { a, b, s: o.scale || 1 }, shs = [].concat(this.sheets[slug(name)] || SHEETS[slug(name)] || []), sh = shs.find(x => x.replace) || shs[0];
+    shs.forEach(cf => { if (cf.img && !cf.img.src) cf.img.src = cf.src; });
     this.boost = boost; this.charge(a.x, a.y, wu, hue, lv); this.kick(o.casterId, 0, 0, -.1);
     if (lv === 3 && this.cinematic) { this.banner = { text: k.name, t: 0, d: wu + .95, h: hue }; this.dimT = Math.max(this.dimT, wu + .85); this.dimH = hue; this.zt = .05; this.focus = { x: (a.x + b.x) / 2 * S, y: (a.y + b.y) / 2 * S }; }
     this.at(wu, () => {
