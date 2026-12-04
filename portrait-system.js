@@ -314,16 +314,21 @@ function rmEquippedTitleEffects(img,id){
  let artwork=null;
  const original=window.updateHeroTitle;
  /* Título grudado na cabeça do herói: acha o topo visível da arte (pixels não transparentes) e acompanha o movimento a cada quadro */
- const headCache={};
- function headOf(url){
+ const headCache={},HEAD_X={archer:.63,mage:.54,assassin:.5,warrior:.5};
+ function headOf(url,kind){
    if(headCache[url]!==undefined)return headCache[url];headCache[url]=null;
-   const img=new Image();img.onload=()=>{try{const W=80,H=Math.max(1,Math.round(img.naturalHeight*W/img.naturalWidth)),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,W,H);const d=x.getImageData(0,0,W,H).data;let top=-1;for(let y=0;y<H&&top<0;y++)for(let i=0;i<W;i++)if(d[(y*W+i)*4+3]>60){top=y;break}if(top<0){headCache[url]={t:0,x:.5,iw:img.naturalWidth,ih:img.naturalHeight};return}let sx=0,n=0;const y2=Math.min(H,top+Math.round(H*.12));for(let y=top;y<y2;y++)for(let i=0;i<W;i++)if(d[(y*W+i)*4+3]>60){sx+=i;n++}headCache[url]={t:top/H,x:n?(sx/n)/W:.5,iw:img.naturalWidth,ih:img.naturalHeight}}catch(e){headCache[url]={t:0,x:.5,iw:img.naturalWidth||1,ih:img.naturalHeight||1}}};img.src=url;return null;
+   const img=new Image();img.onload=()=>{try{const W=80,H=Math.max(1,Math.round(img.naturalHeight*W/img.naturalWidth)),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,W,H);const d=x.getImageData(0,0,W,H).data;const op=(i,y)=>d[(y*W+i)*4+3]>60;
+   /* rosto de cada classe (posição medida nas artes): o arco/cajado ficam à esquerda, por isso não usamos o centro da imagem */
+   const fx=HEAD_X[kind]??.5,med=Math.round(fx*W),band=Math.max(3,Math.round(W*.08)),b0=Math.max(0,med-band),b1=Math.min(W-1,med+band);
+   let top=-1;for(let y=0;y<H&&top<0;y++){let n=0;for(let i=b0;i<=b1;i++)if(op(i,y))n++;if(n>=2)top=y}
+   if(top<0)top=0;const n=0,sx=0;
+   headCache[url]={t:top/H,x:fx,iw:img.naturalWidth,ih:img.naturalHeight}}catch(e){headCache[url]={t:0,x:.5,iw:img.naturalWidth||1,ih:img.naturalHeight||1}}};img.src=url;return null;
  }
  function headPoint(runner){
    let art=null,best=0;runner.querySelectorAll('*').forEach(e=>{const r=e.getBoundingClientRect();if(r.width*r.height>best&&/url\(/.test(getComputedStyle(e).backgroundImage)){best=r.width*r.height;art=e}});
    const box=(art||runner.querySelector('img')||runner).getBoundingClientRect();
    if(!art)return {x:box.left+box.width/2,y:box.top};
-   const cs=getComputedStyle(art),m=/url\(["']?([^"')]+)["']?\)/.exec(cs.backgroundImage),hd=m&&headOf(m[1]);
+   const cs=getComputedStyle(art),m=/url\(["']?([^"')]+)["']?\)/.exec(cs.backgroundImage),hd=m&&headOf(m[1],(/archer|mage|assassin|warrior/.exec(art.className||'')||[])[0]);
    if(!hd)return {x:box.left+box.width/2,y:box.top+box.height*.18};
    let dw=box.width,dh=box.height;
    if(cs.backgroundSize==='contain'){const k=Math.min(box.width/hd.iw,box.height/hd.ih);dw=hd.iw*k;dh=hd.ih*k}
@@ -345,7 +350,7 @@ function rmEquippedTitleEffects(img,id){
    const y=(p.y-h.top)/scale-host.clientTop+host.scrollTop;
    /* Centralizado e colado na cabeça; só é empurrado se fosse sair da área de combate */
    const eh=el.offsetHeight||44,ew=el.offsetWidth||130,hw=host.clientWidth||h.width;
-   const cy=Math.max(eh+4,y+2),cx=Math.min(Math.max(x,ew/2+4),hw-ew/2-4);
+   const cy=Math.max(eh+4,y+10),cx=Math.min(Math.max(x,ew/2+4),hw-ew/2-4);
    const L=cx.toFixed(1)+'px',T=cy.toFixed(1)+'px';
    if(el.style.left!==L)el.style.setProperty('left',L,'important');
    if(el.style.top!==T)el.style.setProperty('top',T,'important');
