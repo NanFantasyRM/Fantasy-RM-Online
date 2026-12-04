@@ -24,7 +24,12 @@ const css=`
 #frsGuide .tip .dots{display:flex;gap:4px;margin-top:8px}
 #frsGuide .tip .dots i{width:16px;height:4px;border-radius:4px;background:rgba(255,255,255,.15)}
 #frsGuide .tip .dots i.on{background:#f6d886}
-#frsGuide .tip{pointer-events:auto}
+#frsGuide .tip{pointer-events:auto;padding-left:84px!important;min-height:78px}
+#frsGuide .tip .bot{position:absolute;left:-10px;bottom:-8px;width:92px;height:92px;object-fit:contain;filter:drop-shadow(0 6px 12px rgba(0,0,0,.55)) drop-shadow(0 0 10px rgba(91,200,255,.3));animation:frsBotBob 2.4s ease-in-out infinite;transform-origin:50% 100%;pointer-events:none}
+@keyframes frsBotBob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-5px) rotate(3deg)}}
+.rmJourneyIcon.frsBot{position:relative;display:flex;justify-content:center;align-items:flex-end;height:118px;filter:none!important;font-size:0}
+.rmJourneyIcon.frsBot img{width:118px;height:118px;object-fit:contain;filter:drop-shadow(0 8px 16px rgba(0,0,0,.55)) drop-shadow(0 0 14px rgba(91,200,255,.35));animation:frsBotBob 2.4s ease-in-out infinite;transform-origin:50% 100%}
+.rmJourneyIcon.frsBot span{position:absolute;right:calc(50% - 72px);top:4px;font-size:30px;filter:drop-shadow(0 0 10px #66cfff)}
 #frsGuide .tip .skip{position:absolute;right:10px;bottom:8px;border:0;background:none;color:#7f8fb0;font:700 11px 'Nunito Sans',sans-serif;text-decoration:underline;cursor:pointer;padding:4px}
 body:has(#frsGuide.on) #rmJourneyObjective{display:none!important}
 `;
@@ -161,7 +166,7 @@ function active(){
 let root,hole,hand,tip,lastEl=null;
 function build(){
   if(root)return;const s=document.createElement('style');s.id='frsGuideCSS';s.textContent=css;document.head.appendChild(s);
-  root=document.createElement('div');root.id='frsGuide';root.innerHTML='<div class="hole"></div><div class="hand">👆</div><div class="tip"><div class="k"><span></span><span></span></div><div class="t"></div><div class="s"></div><div class="dots"></div><button type="button" class="skip">Pular tutorial</button></div>';
+  root=document.createElement('div');root.id='frsGuide';root.innerHTML='<div class="hole"></div><div class="hand">👆</div><div class="tip"><img class="bot" src="/bot/bot-mensageiro.webp" alt="" onerror="this.remove()"><div class="k"><span></span><span></span></div><div class="t"></div><div class="s"></div><div class="dots"></div><button type="button" class="skip">Pular tutorial</button></div>';
   document.body.appendChild(root);hole=root.querySelector('.hole');root.querySelector('.skip').onclick=()=>{const b=document.querySelector('#rmJourneyObjective .rmJourneySkip');if(b)b.click();else toast('Abra o livro do tutorial para pular.')};hand=root.querySelector('.hand');tip=root.querySelector('.tip');
 }
 function hide(){if(root)root.classList.remove('on');lastEl=null}
@@ -203,4 +208,7 @@ installHooks();
 setInterval(frame,150);
 addEventListener('scroll',frame,true);addEventListener('resize',frame);
 window.FRMGuide={frame,flows:FLOWS};
+/* Mensageiro do Reino também apresenta a Jornada (janela que abre cada tutorial) */
+function botIntro(){const ic=document.querySelector('#rmJourney:not([hidden]) .rmJourneyIcon:not(.frsBot)');if(!ic)return;build();const e=ic.textContent.trim();ic.classList.add('frsBot');ic.innerHTML='<img src="/bot/bot-mensageiro.webp" alt="Mensageiro do Reino"><span>'+e+'</span>'}
+new MutationObserver(botIntro).observe(document.body,{childList:true,subtree:true});
 })();
