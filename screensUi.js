@@ -368,6 +368,29 @@ const BAG_CSS=`
 .frs-tile.hi{animation:frsHi 2.6s ease-in-out infinite}
 @keyframes frsHi{50%{box-shadow:inset 0 0 18px rgba(var(--rc),.45),0 0 18px rgba(var(--rc),.6)}}
 .frs-legend{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--mut)}
+
+.frs-bag .rm-bag-tools{padding:0!important;overflow:hidden}
+.frs-bag .rm-bag-tools>summary{padding:13px 14px!important;font:800 14px 'Nunito Sans'!important;color:#f6d886!important;cursor:pointer;list-style:none}
+.frs-bag .rm-loot-panel{margin:0 10px 10px!important;padding:12px!important;border-radius:14px!important;border:1px solid rgba(233,196,106,.2)!important;background:rgba(6,11,25,.55)!important}
+.frs-bag .rm-loot-title{font:700 15px Cinzel,serif!important;color:#f6d886!important;margin-bottom:4px!important}
+.frs-bag .rm-loot-panel>p,.frs-bag .rm-loot-other>p{font-size:11.5px!important;color:#9fb0cf!important;margin:0 0 10px!important;line-height:1.35}
+.frs-bag .rm-loot-head{display:grid!important;grid-template-columns:minmax(0,1fr) repeat(3,58px)!important;gap:6px!important;font:800 10px 'Nunito Sans'!important;color:#9fb0cf!important;letter-spacing:.04em;padding:0 2px 6px!important;border-bottom:1px solid rgba(255,255,255,.08)}
+.frs-bag .rm-loot-head span:not(:first-child){text-align:center}
+.frs-bag .rm-loot-row{display:grid!important;grid-template-columns:minmax(0,1fr) repeat(3,58px)!important;gap:6px!important;align-items:center!important;padding:6px 2px!important;border-bottom:1px solid rgba(255,255,255,.05)!important}
+.frs-bag .rm-loot-row b{font-size:13.5px!important}
+.frs-bag .rm-loot-choice{height:32px!important;min-width:0!important;padding:0!important;border-radius:10px!important;border:1px solid rgba(255,255,255,.1)!important;background:rgba(255,255,255,.03)!important;color:#4b5b7c!important;font-size:12px!important}
+.frs-bag .rm-loot-choice.active{border-color:#f6d886!important;background:linear-gradient(180deg,rgba(246,216,134,.3),rgba(217,167,67,.18))!important;color:#f6d886!important;box-shadow:0 0 10px rgba(246,216,134,.3)!important}
+.frs-bag .rm-loot-other{margin-top:12px;padding-top:10px;border-top:1px dashed rgba(233,196,106,.25)}
+.frs-bag .rm-loot-subtitle{font:800 13px 'Nunito Sans';color:#f6d886;margin-bottom:3px}
+.frs-bag .rm-loot-chips{display:flex;flex-wrap:wrap;gap:6px}
+.frs-bag .rm-loot-chip{padding:7px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);font:800 12px 'Nunito Sans';cursor:pointer;opacity:.75}
+.frs-bag .rm-loot-chip.active{opacity:1;border-color:currentColor;background:rgba(255,255,255,.08);box-shadow:0 0 10px rgba(255,255,255,.08) inset}
+.frs-bag .rm-loot-bulk{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;margin:6px 0!important;font-size:13px!important}
+.frs-bag .rm-loot-bulk select{min-width:150px;padding:8px 10px!important;border-radius:10px!important;background:#0a1226!important;color:#fff!important;border:1px solid rgba(233,196,106,.35)!important;font:700 13px 'Nunito Sans'!important}
+.frs-bag .rm-loot-preview{margin:8px 0 10px!important;padding:8px 10px!important;border-radius:10px!important;background:rgba(233,196,106,.08)!important;color:#f6d886!important;font:800 12.5px 'Nunito Sans'!important;text-align:center}
+.frs-bag .rm-loot-bulk-actions{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important}
+.frs-bag .rm-loot-bulk-actions button{height:44px!important;border-radius:12px!important;font:800 13px 'Nunito Sans'!important;border:0!important;color:#1c1203!important;background:linear-gradient(180deg,#f6d886,#d9a743)!important;box-shadow:0 3px 0 #8a6420!important}
+.frs-bag .rm-loot-bulk-actions button+button{color:#fff!important;background:linear-gradient(180deg,#ff7a6b,#c0303a)!important;box-shadow:0 3px 0 #7a1820!important}
 .frs-bag .rm-bag-tools{border-radius:14px!important;border:1px solid var(--ln)!important;background:linear-gradient(170deg,var(--n2),var(--n1))!important}
 `;
 const RAR_RGB=['209,213,219','74,222,128','96,165,250','168,85,247','250,204,21','251,146,60','239,68,68'];
