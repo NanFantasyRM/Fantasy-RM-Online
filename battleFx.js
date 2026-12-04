@@ -352,6 +352,11 @@
     var mob = el('mob'), hero = el('runner'), b = battle();
     if (!mob || !hero || !b || !a || reduced()) { if (onImpact) onImpact(); return; }
     var boss = isBoss(), kind = a.fx || a.effect, c = RGB[a.effect] || '248,113,113';
+    if (a.art) {   /* ataque desenhado (bossFx.js): o chefe avança, a arte acerta o herói */
+      mob.style.setProperty('--lx', lungeDistance(mob, hero)); play(mob, 'bfx-lunge', 480);
+      setTimeout(function () { add('bfx-flash', 0, 0, { c: c }, 420); play(hero, 'bfx-hurt', 400); play(b, boss ? 'bfx-shake-big' : 'bfx-shake', boss ? 520 : 380); if (onImpact) onImpact(); }, a.hitAt || 420);
+      return;
+    }
     var m = center(mob, 0, .42), h = center(hero, 0, .45), g = center(hero, 0, .98);
     var big = boss ? 1.35 : 1;
     function impact(delay) {
