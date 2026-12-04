@@ -1,0 +1,44 @@
+name: Guardian RM browser checks
+on:
+  workflow_dispatch:
+    inputs:
+      agent:
+        description: Agent to run
+        required: true
+        type: choice
+        options:
+          - sentinel
+          - tester
+permissions:
+  contents: read
+concurrency:
+  group: guardian-browser-checks
+  cancel-in-progress: false
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GAME_URL: ${{ vars.GAME_URL }}
+      PREVIEW_URL: ${{ vars.PREVIEW_URL }}
+      APPROVED_PREVIEW_ORIGIN: ${{ vars.APPROVED_PREVIEW_ORIGIN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --ignore-scripts playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - name: Sentinel
+        if: inputs.agent == 'sentinel'
+        run: node bot/sentinel/check.mjs
+      - name: Tester
+        if: inputs.agent == 'tester'
+        run: node bot/tester/check.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: guardian-evidence
+          path: bot/reports/
+          retention-days: 7
+          if-no-files-found: warn
