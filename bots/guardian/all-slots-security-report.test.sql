@@ -22,6 +22,8 @@ BEGIN
 
   -- Existing reports can share the same period when this runs interactively.
   -- The outer transaction rolls back this fixture and restores existing rows.
+  DELETE FROM public.bot_guardian_security_findings WHERE report_period =
+    date_bin(interval '30 minutes',statement_timestamp(),timestamptz '2026-01-01 00:00 UTC');
   DELETE FROM public.bot_guardian_security_reports WHERE report_period =
     date_bin(interval '30 minutes',statement_timestamp(),timestamptz '2026-01-01 00:00 UTC');
   IF NOT public.guardian_generate_security_report() OR public.guardian_generate_security_report() THEN

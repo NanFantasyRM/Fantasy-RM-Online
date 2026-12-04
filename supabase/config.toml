@@ -1,0 +1,5 @@
+[functions.whatsapp-bots]
+verify_jwt = false
+
+[functions.whatsapp-worker]
+verify_jwt = false

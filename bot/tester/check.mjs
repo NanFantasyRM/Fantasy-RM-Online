@@ -71,9 +71,109 @@ try {
       if ((await switchMode.textContent()).trim() !== 'JÁ TENHO CONTA') throw new Error('Registration mode failed');
       await switchMode.click({ timeout: 8000 });
       if ((await switchMode.textContent()).trim() !== 'CRIAR CONTA') throw new Error('Login mode failed');
-      report.checks.push({ viewport, status, ok: true, stage });
+      if (fixture) {
+        const hero = viewport.width > 900 ? { cls: 'Guerreiro', level: 20 } : { cls: 'Mago', level: 60 };
+        stage = 'gameplay-start';
+        await page.evaluate(({cls,level}) => {
+          currentUser = 'tester-fixture';
+          document.getElementById('login').classList.add('hidden');
+          openAvatarCreator(cls);
+          document.getElementById('creatorHeroName').value = 'Tester RM';
+          confirmAvatarClass();
+          clearInterval(timer);
+          P.level = level;
+          P.stones = 100;
+          P.bag = [{...buildDropItem(4), classTarget: cls, type: 'Arma', reqLevel: 1}];
+        }, hero);
+        await page.locator('#game').waitFor({ state: 'visible', timeout: 8000 });
+
+        stage = 'gameplay-skill';
+        const usedSkill = await page.evaluate(() => {
+          const skill = classes[P.cls].skills[0];
+          const mana = P.mp;
+          useSkillFromCharacter(skill, 0);
+          return P.mp < mana && skillCooldownRemaining(skill) > 0;
+        });
+        if (!usedSkill) throw new Error('Skill did not consume mana or set cooldown');
+
+        stage = 'gameplay-equipment-enchant';
+        const equipped = await page.evaluate(() => {
+          const itemId = P.bag[0].id;
+          equip(0);
+          const item = P.equip.Arma;
+          const before = P.stones;
+          doEnchant(item);
+          return item.id === itemId && item.enchant === 1 && P.stones < before;
+        });
+        if (!equipped) throw new Error('Equipment or enchant result did not apply');
+
+        stage = 'gameplay-gem';
+        const socketed = await page.evaluate(() => {
+          const key = Object.keys(runeDefs)[0];
+          P.gold = 100000;
+          buyRune(key, 1);
+          const index = P.runeBag.findIndex(rune => rune.key === key);
+          if (index < 0) return false;
+          openGemPicker('equipped', 'Arma');
+          confirmGemPick(index);
+          return P.equip.Arma.runes.some(rune => rune.key === key);
+        });
+        if (!socketed) throw new Error('Gem did not move from inventory to equipment');
+
+        stage = 'gameplay-pet';
+        const summoned = await page.evaluate(() => {
+          P.petCoins = 2;
+          normalizePets();
+          const before = P.pets.length;
+          summonPet(1);
+          document.getElementById('rmPortalReveal')?.remove();
+          return P.pets.length === before + 1 && P.petCoins === 1;
+        });
+        if (!summoned) throw new Error('Pet summon did not credit a pet and debit essence');
+
+        stage = 'gameplay-dungeon';
+        const entered = await page.evaluate(() => {
+          const index = dungeonBosses.findIndex(boss => boss.level <= P.level && !boss.expDungeon);
+          if (index < 0) return false;
+          enterDungeonNow(index);
+          const entered = D?.active && E?.dungeon && D.bossIndex === index;
+          D = null;
+          spawn();
+          return entered;
+        });
+        if (!entered) throw new Error('Solo dungeon did not start');
+
+        stage = 'gameplay-goddess';
+        const goddess = await page.evaluate(() => {
+          const state = gdState();
+          const before = state.cards.length;
+          state.invites = 1;
+          gdSummon(1);
+          return P.level >= 60 ? state.cards.length === before + 1 : state.cards.length === before;
+        });
+        if (!goddess) throw new Error('Goddess unlock or summon failed');
+
+        stage = 'gameplay-navigation';
+        const screens = await page.evaluate(async () => {
+          const selectors = {};
+          for (const screen of ['quests','summons','dungeon','goddesses']) {
+            const view = document.getElementById('tab');
+            view.replaceChildren();
+            if (screen === 'dungeon') await renderDungeon();
+            else showTab(screen);
+            selectors[screen] = view.childElementCount > 0;
+          }
+          return selectors;
+        });
+        if (!Object.values(screens).every(Boolean)) throw new Error('A gameplay screen did not render');
+        report.checks.push({ viewport, status, ok: true, stage, hero, screens, actions: ['skill','equip','enchant','gem','pet','solo-dungeon','goddess-gate'] });
+      } else {
+        report.checks.push({ viewport, status, ok: true, stage });
+      }
     } catch (error) {
-      report.errors.push({ width: viewport.width, stage, type: error.message.match(/net::ERR_[A-Z_]+/)?.[0] || error.name });
+      report.errors.push({ width: viewport.width, stage, type: error.message.match(/net::ERR_[A-Z_]+/)?.[0] || error.name,
+        detail: fixture ? error.message.slice(0, 250) : undefined,
+        reproduction: fixture ? 'Run node bot/tester/check.mjs --local-fixture and inspect the named stage.' : undefined });
     } finally {
       try {
         if (page) await page.screenshot({ path: join(dir, viewport.width + '.png'), timeout: 8000 });
