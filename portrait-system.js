@@ -323,8 +323,12 @@ function rmEquippedTitleEffects(img,id){
    const scale=h.width/(host.offsetWidth||h.width)||1;
    const x=(b.left+b.width*.5-h.left)/scale-host.clientLeft+host.scrollLeft;
    const y=(b.top-h.top)/scale-host.clientTop+host.scrollTop;
-   el.style.setProperty('left',x+'px','important');
-   el.style.setProperty('top',(y-2)+'px','important');
+   /* Mantém o título dentro da área de combate (não sai pelo topo nem pelas laterais) */
+   const eh=el.offsetHeight||52,ew=el.offsetWidth||140,hw=host.clientWidth||h.width;
+   const hud=host.querySelector('.hudbox');let floor=6;if(hud){const hr=hud.getBoundingClientRect();if(hr.height&&hr.left-h.left<h.width*.5)floor=(hr.bottom-h.top)/scale+4}
+   const cy=Math.max(eh+floor,y-2),cx=Math.min(Math.max(x,ew/2+6),hw-ew/2-6);
+   el.style.setProperty('left',cx+'px','important');
+   el.style.setProperty('top',cy+'px','important');
    el.style.setProperty('bottom','auto','important');
    el.style.setProperty('right','auto','important');
    el.style.setProperty('transform','translate(-50%,-100%)','important');
@@ -344,8 +348,8 @@ function rmEquippedTitleEffects(img,id){
    const url='data:image/webp;base64,'+src;
    if(el.dataset.rmArt===id&&el.querySelector('img'))return;
    const img=document.createElement('img');img.src=url;img.alt=t.name;
-   img.style.cssText='display:block;width:clamp(92px,15vw,145px);height:52px;object-fit:contain;filter:drop-shadow(0 2px 4px #000);pointer-events:none';
-   el.dataset.rmArt=id;el.replaceChildren(img);rmEquippedTitleEffects(img,id);
+   img.style.cssText='display:block;width:clamp(86px,14vw,135px);height:44px;object-fit:contain;filter:drop-shadow(0 2px 4px #000);pointer-events:none';
+   el.dataset.rmArt=id;el.replaceChildren(img);rmEquippedTitleEffects(img,id);img.onload=()=>alignTitle(el);requestAnimationFrame(()=>alignTitle(el));
  }
  if(typeof original==='function')window.updateHeroTitle=function(){original.apply(this,arguments);paint()};
  fetch('/rm-title-layout.html?v=20261203').then(r=>{if(!r.ok)throw Error(r.status);return r.text()}).then(html=>{const m=html.match(/var IMG_B64\s*=\s*(\{[^;]+\});/);if(m)artwork=JSON.parse(m[1]);paint()}).catch(e=>console.warn('Title artwork:',e));
