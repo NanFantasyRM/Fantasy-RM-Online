@@ -12,6 +12,8 @@ const PRIV={open:['🔓','Aberto','Qualquer jogador entra direto.'],approval:['�
 const TOKEN=/\[grupo:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\]/gi;
 const DGS=()=>{try{return dungeonBosses.map((b,i)=>({b,i})).filter(o=>!o.b.petDungeon)}catch(e){return []}};
 const dgOf=i=>{try{return (i===null||i===undefined||i==='')?null:dungeonBosses[Number(i)]||null}catch(e){return null}};
+const dgArt=i=>{try{const b=dungeonBosses[Number(i)]||{},a=(typeof RM_DG_ART!=='undefined'&&RM_DG_ART[Number(i)])||{};return a.art||b.image||''}catch(e){return ''}};
+const dgThumb=(i,cls)=>{const b=dgOf(i),src=dgArt(i);return '<span class="frp-bt '+(cls||'')+'">'+(src?'<img src="'+esc(src)+'" alt="" loading="lazy" onerror="this.replaceWith(document.createTextNode(\''+(b?b.icon:'🎯')+'\'))">':(b?b.icon:'🎯'))+'</span>'};
 const dgLabel=b=>b?(b.expDungeon?'Câmara da Ascensão (EXP)':b.name):'';
 let st={mine:null,party:null,members:[],requests:[]},timer=null,lastReqIds='',busy=false;
 const online=()=>typeof sb!=='undefined'&&sb&&typeof onlineUser!=='undefined'&&onlineUser;
@@ -72,7 +74,11 @@ const css=`
 #frpModal .opt small{display:block;font-weight:600;color:#9fb0cf;font-size:11px}
 #frpModal .fr{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:12px;background:rgba(6,11,25,.55)}
 .frp-dg{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:linear-gradient(90deg,rgba(239,68,68,.16),rgba(6,11,25,.55));border:1px solid rgba(239,68,68,.35)}
-.frp-dg .ic{font-size:24px;width:34px;text-align:center}
+.frp-bt{flex:0 0 auto;display:grid;place-items:center;width:46px;height:46px;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 50% 35%,rgba(239,68,68,.35),#0a1228 75%);border:1.5px solid rgba(233,196,106,.55);box-shadow:0 0 10px rgba(239,68,68,.25);font-size:22px}
+.frp-bt img{width:100%;height:100%;object-fit:cover;object-position:50% 20%}
+.frp-bt.lg{width:58px;height:58px;border-radius:14px}
+.frp-bt.none{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.15);box-shadow:none}
+#frpModal .opt .frp-bt{font-size:22px}
 .frp-dg .tx{flex:1;min-width:0}
 .frp-dg .tx small{display:block;font-size:10.5px;color:#9fb0cf;font-weight:700;letter-spacing:.04em}
 .frp-dg .tx b{display:block;font:700 14px Cinzel,serif;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -108,7 +114,7 @@ function html(){
   const p=st.party||{},priv=PRIV[p.privacy]?p.privacy:'approval',n=st.members.length,lead=isLeader();
   let h='<div class="frp"><div class="frp-h"><b>👥 Seu grupo • '+n+'/4</b><small>'+(lead?'Você é o líder':'Líder: '+esc((st.members.find(m=>m.user_id===p.leader_id)||{}).character_name||'—'))+'</small></div>';
   const tb=dgOf(p.target_boss),low=tb?st.members.filter(m=>(Number(m.level)||1)<tb.level).map(m=>m.character_name):[];
-  h+='<div class="frp-dg"><span class="ic">'+(tb?tb.icon:'🎯')+'</span><div class="tx"><small>DUNGEON DO GRUPO</small>'+(tb?'<b>'+esc(dgLabel(tb))+' • Nv. '+tb.level+'+</b>':'<b class="none">'+(lead?'Escolha qual Dungeon o grupo vai fazer':'O líder ainda não escolheu')+'</b>')+'</div>'+(lead?'<button type="button" onclick="FRMParty.dgModal()">'+(tb?'Trocar':'Escolher')+'</button>':'')+'</div>';
+  h+='<div class="frp-dg">'+(tb?dgThumb(p.target_boss):'<span class="frp-bt none">🎯</span>')+'<div class="tx"><small>DUNGEON DO GRUPO</small>'+(tb?'<b>'+esc(dgLabel(tb))+' • Nv. '+tb.level+'+</b>':'<b class="none">'+(lead?'Escolha qual Dungeon o grupo vai fazer':'O líder ainda não escolheu')+'</b>')+'</div>'+(lead?'<button type="button" onclick="FRMParty.dgModal()">'+(tb?'Trocar':'Escolher')+'</button>':'')+'</div>';
   if(low.length)h+='<div class="frp-hint" style="color:#ffb4a8">⚠️ Nível baixo para essa Dungeon: '+low.map(esc).join(', ')+'</div>';
   h+='<div class="frp-priv">'+Object.entries(PRIV).map(([k,v])=>'<button type="button" class="'+(k===priv?'on':'')+'" '+(lead?'onclick="FRMParty.setPrivacy(\''+k+'\')"':'disabled')+'>'+v[0]+' '+v[1]+'</button>').join('')+'</div><div class="frp-hint">'+PRIV[priv][2]+(lead?'':' (só o líder altera)')+'</div>';
   h+='<div class="frp-mem">'+st.members.map(memberCard).join('')+Array.from({length:Math.max(0,4-n)},()=>'<button type="button" class="frp-empty" onclick="FRMParty.inviteModal()">＋ Convidar</button>').join('')+'</div>';
@@ -153,7 +159,7 @@ window.FRMParty={
   dgModal(){
     if(!isLeader())return;
     const cur=st.party&&st.party.target_boss;
-    modal('<h3>🎯 Dungeon do grupo</h3><p>Aparece no painel e nas chamadas do chat. Jogadores abaixo do nível não conseguem entrar pela chamada.</p>'+DGS().map(({b,i})=>'<button type="button" class="opt" onclick="FRMParty.setDg('+i+')"'+(Number(cur)===i&&cur!==null?' style="border-color:#f6d886"':'')+'><span>'+b.icon+'</span><div>'+esc(dgLabel(b))+'<small>Nv. '+b.level+'+'+(b.expDungeon?' • 4 entradas por dia':' • 5 fases')+'</small></div></button>').join('')+(cur!==null&&cur!==undefined?'<button type="button" class="opt" onclick="FRMParty.setDg(null)"><span>✖️</span><div>Sem Dungeon definida</div></button>':''));
+    modal('<h3>🎯 Dungeon do grupo</h3><p>Aparece no painel e nas chamadas do chat. Jogadores abaixo do nível não conseguem entrar pela chamada.</p>'+DGS().map(({b,i})=>'<button type="button" class="opt" onclick="FRMParty.setDg('+i+')"'+(Number(cur)===i&&cur!==null?' style="border-color:#f6d886"':'')+'>'+dgThumb(i,'lg')+'<div>'+esc(dgLabel(b))+'<small>Nv. '+b.level+'+'+(b.expDungeon?' • 4 entradas por dia':' • 5 fases')+'</small></div></button>').join('')+(cur!==null&&cur!==undefined?'<button type="button" class="opt" onclick="FRMParty.setDg(null)"><span class="frp-bt lg none">✖️</span><div>Sem Dungeon definida</div></button>':''));
   },
   setDg(i){if(!isLeader())return;closeModal();const b=dgOf(i);act(()=>sb.from('parties').update({target_boss:b?Number(i):null}).eq('id',st.party.id),b?'🎯 Dungeon do grupo: '+dgLabel(b):'Dungeon do grupo removida.')},
   setPrivacy(k){if(!isLeader()||!PRIV[k])return;act(()=>sb.from('parties').update({privacy:k}).eq('id',st.party.id),PRIV[k][0]+' Grupo agora: '+PRIV[k][1])},
