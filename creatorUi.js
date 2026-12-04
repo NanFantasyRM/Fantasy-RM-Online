@@ -25,6 +25,10 @@ const css=`
 .frs-cc .go{margin-top:2px;border:0;border-radius:12px;padding:10px 6px;font:800 12.5px 'Nunito Sans',sans-serif;color:#1c1203;background:linear-gradient(180deg,#f6d886,#d9a743);box-shadow:0 3px 0 #8a6420,0 6px 14px rgba(233,196,106,.25);cursor:pointer}
 /* Criação de personagem */
 .rmCreator{--cc:233,196,106}
+#socialModal #socialCard:has(.rmCreator){overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;touch-action:pan-y!important;padding:12px!important}
+#socialModal #socialCard .rmCreator{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;margin:0!important;overflow-x:hidden!important;overflow-y:visible!important}
+#socialModal #socialCard .rmCreator *{box-sizing:border-box}
+#socialModal #socialCard .rmCreator .rmCreatorGrid,#socialModal #socialCard .rmCreator .rmHeroStage,#socialModal #socialCard .rmCreator .rmOptions,#socialModal #socialCard .rmCreator .rmCreatorFoot{max-width:100%!important;min-width:0!important}
 .rmCreator .rmCreatorTitle{font-family:Cinzel,serif!important;color:#f6d886!important;letter-spacing:.06em!important}
 .rmCreator .rmCreatorSub{color:#9fb0cf!important}
 .rmCreator .rmHeroBackdrop{position:relative!important;height:clamp(260px,62vw,380px)!important;min-height:0!important;border-radius:18px!important;overflow:hidden!important;border:1px solid rgba(var(--cc),.5)!important;background:radial-gradient(60% 55% at 50% 60%,rgba(var(--cc),.42),transparent 70%),linear-gradient(180deg,#13214a,#060b1c)!important;box-shadow:inset 0 0 40px rgba(var(--cc),.18),0 10px 26px rgba(0,0,0,.4)!important}
@@ -33,7 +37,7 @@ const css=`
 .rmCreator .rmHeroGlow{display:none!important}
 .rmCreator .rmClassPreview{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important;margin-top:10px!important}
 .rmCreator .rmClassPreview button{position:relative!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:4px!important;padding:6px 6px 8px!important;border-radius:14px!important;border:1px solid rgba(255,255,255,.08)!important;background:linear-gradient(180deg,#13214a,#0a1226)!important;overflow:hidden!important;min-height:0!important;height:auto!important}
-.rmCreator .rmClassPreview button span{position:relative!important;display:block!important;height:clamp(78px,22vw,110px)!important;width:auto!important;overflow:hidden!important;border-radius:10px!important;background:radial-gradient(60% 60% at 50% 65%,rgba(var(--bc),.4),transparent 70%)!important}
+#socialModal #socialCard .rmCreator .rmClassPreview button span{position:relative!important;display:block!important;height:clamp(78px,22vw,110px)!important;min-height:0!important;max-height:none!important;width:auto!important;overflow:hidden!important;border-radius:10px!important;background:radial-gradient(60% 60% at 50% 65%,rgba(var(--bc),.4),transparent 70%)!important}
 #socialModal #socialCard .rmCreator .rmClassPreview span ${ART}{inset:4% 2% 2% 2%!important}
 .rmCreator .rmClassPreview button b{font:800 11.5px 'Nunito Sans',sans-serif!important;color:#e8eefc!important;text-align:center!important}
 .rmCreator .rmClassPreview button.active{border-color:rgb(var(--cc))!important;box-shadow:0 0 0 1px rgb(var(--cc)),0 0 16px rgba(var(--cc),.45)!important}
