@@ -1,11 +1,12 @@
 /* Builds salvas de skills: até 3 conjuntos das 6 skills da barra, com nome, para trocar rápido.
    Fica em P.skillPresets = [{name, skills:[...]}, ...] e vai junto no save do personagem.
-   Painel "Montar build": cartões para Salvar / Usar / Renomear.
-   Barra de skills da luta: botões 1·2·3 para trocar de build com um toque. */
+   Montar build: fica na aba Habilidades (sub-aba "Montar build"), com os cartões Salvar / Usar / Renomear.
+   Tela da luta: só a barra de skills, com B1 · B2 · B3 no topo para trocar de build com um toque. */
 (function () {
   'use strict';
   var N = 3;
   var editing = -1;
+  var mode = 'up'; /* sub-aba da aba Habilidades: 'up' (evoluir) ou 'build' */
 
   function hasP() { try { return typeof P !== 'undefined' && P; } catch (e) { return false; } }
   function maxEq() { try { return MAX_EQUIPPED_SKILLS; } catch (e) { return 6; } }
@@ -38,7 +39,7 @@
   function persist() { try { saveGame(true); } catch (e) {} }
   function redraw() {
     try { if (typeof skillBuildEditingSlot !== 'undefined') skillBuildEditingSlot = -1; } catch (e) {}
-    try { renderQuickSkills(); } catch (e) {}
+    try { renderHost(); } catch (e) {}
     try { renderSkillDock(true); } catch (e) {}
     try { updateSkillHud(); } catch (e) {}
     chips();
@@ -97,9 +98,11 @@
       '.frsPre-bts button{flex:1;height:26px;border-radius:7px;border:1px solid #334a73;background:#0f1d3d;color:#cfe0ff;font:900 11px "Nunito Sans",sans-serif;cursor:pointer;padding:0}' +
       '.frsPre-bts button.use{border-color:#ffe3a0;background:linear-gradient(180deg,#f6d48a,#c48d34);color:#1a1205}' +
       '.frsPre-bts button:disabled{opacity:.45;cursor:default}' +
-      '.frsChips{display:inline-flex;gap:4px;align-items:center}' +
-      '.frsChip{width:28px;height:28px;border-radius:50%;border:1px solid #334a73;background:#0b1630;color:#8fa6d1;font:900 12px "Nunito Sans",sans-serif;cursor:pointer;padding:0}' +
-      '.frsChip.on{border-color:#ffe3a0;background:linear-gradient(180deg,#f6d48a,#c48d34);color:#1a1205;box-shadow:0 0 10px rgba(232,183,90,.4)}';
+      '.frsChips{display:inline-flex;gap:5px;align-items:center;margin-right:auto}.frm-dock-top .frm-dock-tit{margin-right:4px}' +
+      '.frsChip{min-width:36px;height:30px;border-radius:99px;border:1px solid #334a73;background:#0b1630;color:#8fa6d1;font:900 12px "Nunito Sans",sans-serif;cursor:pointer;padding:0}' +
+      '.frsChip.on{border-color:#ffe3a0;background:linear-gradient(180deg,#f6d48a,#c48d34);color:#1a1205;box-shadow:0 0 10px rgba(232,183,90,.4)}' +
+      '.frsChip.vazio{opacity:.45;border-style:dashed}' +
+      '.frsBuildHost .frm-build-top .frm-x{display:none}';
     document.head.appendChild(st);
   }
 
@@ -110,11 +113,11 @@
 
   /* ------------------------------------------------------------ painel Montar build */
   function panel(keep) {
-    var build = document.querySelector('#quickSkillsPanel .frm-build');
+    var build = document.querySelector('.frsBuildHost .frm-build');
     if (!build || !hasP()) return;
     css();
     var list = presets(), act = activeIndex();
-    var html = '<div class="frsPresets-tit">BUILDS SALVAS<small>monte a barra e salve</small></div><div class="frsPresets-row">';
+    var html = '<div class="frsPresets-tit">BUILDS SALVAS<small>monte a barra abaixo e salve</small></div><div class="frsPresets-row">';
     list.forEach(function (p, i) {
       var top = editing === i
         ? '<input type="text" maxlength="18" value="' + esc(p.name) + '" data-frs-name="' + i + '" aria-label="Nome da build">'
@@ -150,26 +153,22 @@
     if (!top) return;
     var box = top.querySelector('.frsChips');
     if (!hasP()) { if (box) box.remove(); return; }
-    var list = presets(), act = activeIndex(), any = list.some(saved);
-    if (!any) { if (box) box.remove(); return; }
     css();
-    var html = '';
+    var list = presets(), act = activeIndex(), html = '';
     list.forEach(function (p, i) {
-      if (!saved(p)) return;
-      html += '<button type="button" class="frsChip' + (act === i ? ' on' : '') + '" data-frs-chip="' + i + '" title="' + esc(p.name) + '" aria-label="Usar ' + esc(p.name) + '">' + (i + 1) + '</button>';
+      html += '<button type="button" class="frsChip' + (act === i ? ' on' : '') + (saved(p) ? '' : ' vazio') + '" data-frs-chip="' + i + '" title="' + esc(p.name) + '" aria-label="' + (saved(p) ? 'Usar ' + esc(p.name) : 'Build ' + (i + 1) + ' vazia') + '">B' + (i + 1) + '</button>';
     });
     if (!box) {
       box = document.createElement('span');
       box.className = 'frsChips';
       box.setAttribute('role', 'group');
       box.setAttribute('aria-label', 'Builds salvas');
-      var auto = top.querySelector('[data-frm-act="auto"]');
-      top.insertBefore(box, auto || null);
+      var tit = top.querySelector('.frm-dock-tit');
+      if (tit) tit.after(box); else top.prepend(box);
     }
     if (box.innerHTML !== html) box.innerHTML = html;
   }
 
-  /* ------------------------------------------------------------ ganchos */
   function wrap(name, after) {
     var orig = window[name];
     if (typeof orig !== 'function' || orig.__frsPreset) return;
@@ -177,48 +176,151 @@
     w.__frsPreset = true;
     window[name] = w;
   }
-  /* O jogo redesenha o painel a cada atualização da tela (~1 s). O cartão das builds é mantido
-     (o mesmo elemento volta para o lugar), assim o toque em Usar/Salvar não se perde; enquanto
-     o nome está sendo digitado o painel não é redesenhado. */
+
+  /* ------------------------------------------------------------ aba Habilidades */
+  /* A aba de skills já tem o seletor "Combate | Aprimorar": ganha a terceira opção "Build". */
+  var SVG_BUILD = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>';
+  function addBuildSeg(root) {
+    var seg = root && root.querySelector('.frm-seg');
+    if (!seg || seg.querySelector('[data-frs-mode="build"]')) return;
+    seg.style.gridTemplateColumns = 'repeat(3,minmax(0,1fr))';
+    seg.insertAdjacentHTML('beforeend', '<button type="button" role="tab" aria-selected="false" data-frs-mode="build">' + SVG_BUILD + 'Build</button>');
+  }
+  function buildSeg() {
+    var seg = document.querySelector('#tab .frm-seg');
+    if (!seg) return '';
+    var c = seg.cloneNode(true);
+    c.style.gridTemplateColumns = 'repeat(3,minmax(0,1fr))';
+    var bs = c.querySelectorAll('button');
+    for (var i = 0; i < bs.length; i++) {
+      var act = bs[i].getAttribute('data-frm-act');
+      bs[i].setAttribute('aria-selected', 'false');
+      if (act === 'upgrade') { bs[i].removeAttribute('data-frm-act'); bs[i].setAttribute('data-frs-mode', 'up'); }
+      else if (act === 'combat') { bs[i].removeAttribute('data-frm-act'); bs[i].setAttribute('data-frs-go', 'combat'); }
+      else if (bs[i].getAttribute('data-frs-mode') === 'build') bs[i].setAttribute('aria-selected', 'true');
+    }
+    return '<div class="frm-view" style="margin-bottom:12px">' + c.outerHTML + '</div>';
+  }
+  /* Desenha o montador dentro da aba. O cartão das builds é mantido entre redesenhos
+     (o toque em Usar/Salvar não se perde e o nome não some enquanto é digitado). */
+  function renderHost() {
+    var host = document.querySelector('.frsBuildHost');
+    if (!host || !hasP() || !window.FRMSkillVisual) return;
+    var box = host.querySelector('.frsPresets');
+    var inp = box && box.querySelector('[data-frs-name]');
+    if (editing >= 0 && inp && document.activeElement === inp) return;
+    moving = true;
+    try {
+      if (box) box.remove();
+      var eq = equippedCombatSkills(), n = maxEq(), slots = [];
+      for (var i = 0; i < n; i++) slots.push(eq[i] ? rmDockSkill(eq[i]) : null);
+      var sel = -1; try { sel = skillBuildEditingSlot; } catch (e) {}
+      host.innerHTML = FRMSkillVisual.buildView({ slots: slots, skills: allSkills().map(rmDockSkill), selected: sel });
+      var build = host.querySelector('.frm-build');
+      if (build && box) { var top = build.querySelector('.frm-build-top'); if (top) top.after(box); else build.prepend(box); }
+      panel(box);
+    } catch (e) { console.warn(e); } finally { moving = false; }
+  }
   var moving = false;
-  function hookPanel() {
-    var orig = window.renderQuickSkills;
+  function hookSkillsTab() {
+    var orig = window.renderSkills;
     if (typeof orig !== 'function' || orig.__frsPreset) return;
     var w = function () {
-      var box = document.querySelector('#quickSkillsPanel .frsPresets');
-      var inp = box && box.querySelector('[data-frs-name]');
-      if (editing >= 0 && inp && document.activeElement === inp) return;
+      var oldBox = mode === 'build' ? document.querySelector('.frsBuildHost .frsPresets') : null;
+      var oi = oldBox && oldBox.querySelector('[data-frs-name]');
+      if (editing >= 0 && oi && document.activeElement === oi) return;
       moving = true;
-      var r;
+      if (oldBox) oldBox.remove();
+      moving = false;
+      var r = orig.apply(this, arguments);
       try {
-        if (box) box.remove();
-        r = orig.apply(this, arguments);
-        var build = document.querySelector('#quickSkillsPanel .frm-build');
-        if (build && box) {
-          var top = build.querySelector('.frm-build-top');
-          if (top) top.after(box); else build.prepend(box);
+        var t = document.getElementById('tab');
+        if (!t || !hasP() || !window.FRMSkillVisual) return r;
+        var title = t.querySelector('.sectionTitle');
+        addBuildSeg(t);
+        if (mode === 'build') {
+          var keep = title ? title.outerHTML : '';
+          var seg = buildSeg();
+          t.innerHTML = keep + seg + '<div class="frsBuildHost"></div>';
+          if (oldBox) t.querySelector('.frsBuildHost').appendChild(oldBox);
+          renderHost();
         }
-        panel(box && box.isConnected ? box : null);
-      } catch (e) {} finally { moving = false; }
+      } catch (e) { console.warn(e); }
       return r;
     };
     w.__frsPreset = true;
+    window.renderSkills = w;
+  }
+  function hookQuick() {
+    /* trocar slot / equipar chama renderQuickSkills: também redesenha o montador da aba */
+    var orig = window.renderQuickSkills;
+    if (typeof orig !== 'function' || orig.__frsPreset) return;
+    var w = function () { var r = orig.apply(this, arguments); try { renderHost(); } catch (e) {} return r; };
+    w.__frsPreset = true;
     window.renderQuickSkills = w;
   }
+  function openBuildTab(slot) {
+    mode = 'build';
+    try { skillBuildEditingSlot = typeof slot === 'number' && slot >= 0 ? slot : -1; } catch (e) {}
+    document.getElementById('quickSkillsPanel')?.classList.add('hidden');
+    try { showTab('skills'); } catch (e) {}
+  }
+  function hookBuildButton() {
+    var A = window.FRMSkillVisual && FRMSkillVisual.actions;
+    if (!A || typeof A.build !== 'function' || A.build.__frsPreset) return;
+    var orig = A.build;
+    var b = function (slot) {
+      var inRaid = false, inCoop = false;
+      try { inRaid = !!raidArenaSessionId; } catch (e) {}
+      try { inCoop = !!coopDungeonViewing; } catch (e) {}
+      if (inRaid || inCoop) return orig.apply(this, arguments);
+      openBuildTab(slot);
+    };
+    b.__frsPreset = true;
+    A.build = b;
+    var close = A.closeBuild;
+    if (typeof close === 'function' && !close.__frsPreset) {
+      var c = function () { if (document.querySelector('.frsBuildHost')) { mode = 'up'; try { skillBuildEditingSlot = -1; } catch (e) {} try { renderSkills(); } catch (e) {} return; } return close.apply(this, arguments); };
+      c.__frsPreset = true;
+      A.closeBuild = c;
+    }
+  }
+  function hookCharacter() {
+    var orig = window.renderCharacterSkills;
+    if (typeof orig !== 'function' || orig.__frsPreset) return;
+    var w = function () { var r = orig.apply(this, arguments); try { addBuildSeg(document.getElementById('tab')); } catch (e) {} return r; };
+    w.__frsPreset = true;
+    window.renderCharacterSkills = w;
+    var A = window.FRMSkillVisual && FRMSkillVisual.actions;
+    if (A && typeof A.upgrade === 'function' && !A.upgrade.__frsPreset) {
+      var up = A.upgrade, u = function () { mode = 'up'; return up.apply(this, arguments); };
+      u.__frsPreset = true; A.upgrade = u;
+    }
+  }
   function hook() {
-    hookPanel();
+    hookSkillsTab();
+    hookCharacter();
+    hookQuick();
+    hookBuildButton();
     wrap('renderSkillDock', chips);
   }
   hook();
   /* o painel/barra podem ser redesenhados por outros scripts: confere de vez em quando */
-  setInterval(function () { hook(); chips(); var b = document.querySelector('#quickSkillsPanel .frm-build'); if (b && !b.querySelector('.frsPresets')) panel(); }, 700);
+  setInterval(function () { hook(); chips(); }, 700);
 
   document.addEventListener('click', function (ev) {
-    var t = ev.target && ev.target.closest ? ev.target.closest('[data-frs-use],[data-frs-save],[data-frs-ren],[data-frs-chip]') : null;
+    var t = ev.target && ev.target.closest ? ev.target.closest('[data-frs-use],[data-frs-save],[data-frs-ren],[data-frs-chip],[data-frs-mode],[data-frs-go]') : null;
     if (!t) return;
     ev.preventDefault(); ev.stopPropagation();
     if (t.hasAttribute('data-frs-use')) loadPreset(+t.getAttribute('data-frs-use'));
-    else if (t.hasAttribute('data-frs-chip')) loadPreset(+t.getAttribute('data-frs-chip'));
+    else if (t.hasAttribute('data-frs-go')) { mode = 'up'; try { FRMSkillVisual.actions.combat(); } catch (e) {} }
+    else if (t.hasAttribute('data-frs-mode')) {
+      if (t.getAttribute('aria-selected') === 'true') return;
+      var m = t.getAttribute('data-frs-mode');
+      if (m === 'build') { openBuildTab(-1); return; }
+      mode = m; try { skillBuildEditingSlot = -1; } catch (e) {} try { renderSkills(); } catch (e) {}
+    }
+    else if (t.hasAttribute('data-frs-chip')) { var ci = +t.getAttribute('data-frs-chip'); if (saved(presets()[ci])) loadPreset(ci); else note('B' + (ci + 1) + ' está vazia: monte em Habilidades › Montar build e toque em Salvar.'); }
     else if (t.hasAttribute('data-frs-save')) savePreset(+t.getAttribute('data-frs-save'));
     else if (t.hasAttribute('data-frs-ren')) { editing = +t.getAttribute('data-frs-ren'); panel(); }
   });
@@ -233,5 +335,5 @@
     if (!moving && t && t.hasAttribute && t.hasAttribute('data-frs-name') && editing === +t.getAttribute('data-frs-name')) renamePreset(editing, t.value);
   });
 
-  window.FRMSkillPresets = { save: savePreset, load: loadPreset, rename: renamePreset, list: presets, active: activeIndex };
+  window.FRMSkillPresets = { save: savePreset, load: loadPreset, rename: renamePreset, list: presets, active: activeIndex, openBuild: openBuildTab };
 })();
