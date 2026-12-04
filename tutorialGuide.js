@@ -5,7 +5,7 @@
    Se faltar material para o passo (pedras, ouro, um item), o tutorial dá de presente uma única vez. */
 (function(){
 'use strict';
-const MILESTONES=[{lv:5,key:'enchant',title:'Encantamento'},{lv:15,key:'gems',title:'Gemas'},{lv:20,key:'dungeon',title:'Dungeons'},{lv:30,key:'pets',title:'Pets'}];
+const MILESTONES=[{lv:5,key:'enchant',title:'Encantamento'},{lv:15,key:'gems',title:'Gemas'},{lv:20,key:'dungeon',title:'Dungeons'},{lv:30,key:'pets',title:'Pets'},{lv:60,key:'goddess',title:'Deusas'}];
 const css=`
 #frsGuide{position:fixed;inset:0;z-index:2147483647;pointer-events:none;display:none}
 #frsGuide.on{display:block}
@@ -28,7 +28,7 @@ const css=`
 #frsGuide .tip .skip{position:absolute;right:10px;bottom:8px;border:0;background:none;color:#7f8fb0;font:700 11px 'Nunito Sans',sans-serif;text-decoration:underline;cursor:pointer;padding:4px}
 body:has(#frsGuide.on) #rmJourneyObjective{display:none!important}
 `;
-const vis=e=>!!e&&e.isConnected&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden';
+const vis=e=>{if(!e||!e.isConnected||!e.getClientRects().length)return false;const w=e.ownerDocument.defaultView||window;return w.getComputedStyle(e).visibility!=='hidden'};
 const q=(sel,root=document)=>[...root.querySelectorAll(sel)].find(vis)||null;
 const byText=(sel,txt,root=document)=>[...root.querySelectorAll(sel)].find(e=>vis(e)&&(e.textContent||'').includes(txt))||null;
 const tabNow=()=>typeof rmLastGameTab!=='undefined'?rmLastGameTab:'';
@@ -55,6 +55,8 @@ function bagTile(filter){
 function ensureItem(){if(Array.isArray(P.bag)&&P.bag.length)return;gift('item',()=>{const it=buildDropItem(0,false);P.bag.push(it);setTimeout(()=>{try{window.renderBag()}catch(e){}},0)},'um equipamento para treinar.')}
 const gemSlotFree=x=>{try{return normalizeRunes(x).length<runeSlots(x)}catch(e){return false}};
 const overlayOpen=()=>vis(document.getElementById('equipArtOverlay'));
+function gdFrame(){const f=document.getElementById('rmNewLayoutFrame');if(!f||f.dataset.kind!=='goddess'||!vis(f))return null;try{return f.contentDocument&&f.contentDocument.body?f:null}catch(e){return null}}
+const inFrame=(f,sel)=>{try{return q(sel,f.contentDocument)}catch(e){return null}};
 
 const FLOWS={
   enchant(){
@@ -87,23 +89,64 @@ const FLOWS={
   dungeon(step){
     if(step===0)return Object.assign(town('dungeon','Dungeons'),{n:1});
     if(step===1){
-      if(sheetOn('dungeon')){const b=byText('#tab button','Gerenciar Grupo');return {el:b,text:b?'Toque em Ver / Gerenciar Grupo.':'Crie ou entre em um grupo.',sub:'Você pode jogar com até 4 pessoas.',n:2}}
-      if(sheetOn('party'))return {el:q('#tab button.primary')||q('#tab button'),text:'Crie um grupo ou entre em um existente.',n:3};
+      if(sheetOn('dungeon')){const b=byText('#tab button','Gerenciar Grupo');return {el:b,text:b?'Toque em 👥 Ver / Gerenciar Grupo.':'Entre na sua conta online para jogar em grupo.',sub:'A Dungeon de chefe é jogada em grupo, com até 4 pessoas.',n:2}}
       return Object.assign(town('dungeon','Dungeons'),{n:2});
     }
-    if(sheetOn('dungeon')){const b=q('#tab .frs-dgc:not(.lock) .frs-btn.red')||q('#tab [onclick^="startCoopDungeon"]');return {el:b,text:'Escolha um chefe e toque em Iniciar.',sub:'Vença a Dungeon para concluir.',n:4}}
+    if(sheetOn('party')){
+      const c=q('#tab [onclick="createParty()"]');
+      if(c)return {el:c,text:'Toque em Criar Grupo.',sub:'Depois convide amigos tocando no nome deles (Ranking ou Chat).',n:3};
+      return {el:q('#frsSheetBar .bk'),text:'Grupo pronto! Volte para as Dungeons.',n:3};
+    }
+    if(sheetOn('dungeon')){const b=q('#tab .frs-dgc:not(.lock) .frs-btn.red')||q('#tab [onclick^="startCoopDungeon"]');return {el:b,text:'Escolha um chefe e toque em ⚔️ Iniciar / Entrar.',sub:'Vença a Dungeon para concluir o tutorial.',n:4}}
     return Object.assign(town('dungeon','Dungeons'),{n:4});
   },
   pets(step){
-    if(step<=1){
-      if(sheetOn('dungeon')){const b=q('#tab [onclick="startPetDungeon()"]');return {el:b,text:step?'Vença a DG dos Pets para ganhar um ovo.':'Toque em Entrar no Santuário das Feras.',n:step?2:1}}
+    if(step===0){
+      if(sheetOn('dungeon')){const b=q('#tab [onclick="startPetDungeon()"]');return {el:b,text:'Toque em 🐾 Entrar no Santuário das Feras.',sub:'É a Dungeon dos Pets.',n:2}}
       return Object.assign(town('dungeon','Dungeons'),{n:1});
     }
-    if(sheetOn('summons')){const b=q('#tab [onclick*="summonPet(1)"]')||byText('#tab button','Invocar');return {el:b,text:'Invoque seu primeiro pet.',n:4}}
-    return Object.assign(town('summons','Sorteios'),{n:3});
+    if(step===1){
+      if(typeof D!=='undefined'&&D&&D.active)return {el:null,text:'Derrote o Guardião Primordial!',sub:'A vitória dá uma Essência de Invocação.',n:3};
+      if(sheetOn('dungeon')){const b=q('#tab [onclick="startPetDungeon()"]');return {el:b,text:'Entre de novo e derrote o Guardião Primordial.',sub:'A vitória dá uma Essência de Invocação.',n:3}}
+      return {el:null,text:'Derrote o Guardião Primordial.',sub:'A vitória dá uma Essência de Invocação.',n:3};
+    }
+    if(sheetOn('summons')){
+      if(Number(P.petCoins||0)<1)gift('petCoin',()=>{P.petCoins=Number(P.petCoins||0)+1;setTimeout(()=>{try{renderSummons()}catch(e){}},0)},'1 Essência de Invocação.');
+      return {el:q('#tab [onclick="summonPet(1)"]'),text:'Toque para invocar seu primeiro pet.',sub:'Cada invocação usa 1 Essência.',n:5};
+    }
+    return Object.assign(town('summons','Sorteios'),{n:4});
+  },
+  goddess(step){
+    const f=gdFrame();
+    if(step<=1){
+      if(f){
+        const cont=inFrame(f,'[data-acao="fechar"]');if(cont)return {el:cont,frame:f,text:'Toque em Continuar.',n:3};
+        const b=inFrame(f,'[data-acao="inv1"]');
+        if(b&&b.disabled){const g=gdState();if(!(g.invites>0))gift('invite',()=>{g.invites=Number(g.invites||0)+1;try{f.contentWindow.rmRefreshGoddess?.()}catch(e){}},'1 Convite de Deusa.')}
+        return {el:b,frame:f,text:'Toque em Invocar ×1.',sub:'Sua primeira Deusa te espera!',n:3};
+      }
+      if(sheetOn('summons'))return {el:q('#tab [onclick*="showTab(\'goddesses\')"]'),text:'Toque em Santuário das Deusas.',n:2};
+      return Object.assign(town('summons','Sorteios'),{n:1});
+    }
+    if(step===2){
+      const slot=q('#gdManageModal [onclick^="gdEquipAt("]');if(slot)return {el:slot,text:'Escolha um espaço para a Deusa.',n:6};
+      const eq=q('[onclick^="gdEquip("]');if(eq)return {el:eq,text:'Toque em Equipar.',n:5};
+      const card=q('#gdCollectionOverlay [onclick^="gdInspect("]');if(card)return {el:card,text:'Escolha a Deusa que você invocou.',n:4};
+      if(f){const cont=inFrame(f,'[data-acao="fechar"]');if(cont)return {el:cont,frame:f,text:'Toque em Continuar.',n:4};
+        return {el:inFrame(f,'.btn-ic[data-acao="gerenciar"]')||inFrame(f,'[data-acao="gerenciar"]'),frame:f,text:'Toque no ícone de cartas para gerenciar suas Deusas.',n:4}}
+      if(sheetOn('summons'))return {el:q('#tab [onclick*="showTab(\'goddesses\')"]'),text:'Abra o Santuário das Deusas.',n:4};
+      return Object.assign(town('summons','Sorteios'),{n:4});
+    }
+    if(vis(document.getElementById('divineFull')))return {el:null,text:'Derrote os inimigos do 1º andar.',sub:'Suas Deusas equipadas lutam com você.',n:8};
+    const insp=q('#gdInspect');if(insp){const x=q('#gdInspect [onclick*="remove()"]')||q('#gdInspect button');return {el:x,text:'Deusa equipada! Feche esta janela.',n:7}}
+    if(vis(document.getElementById('gdCollectionOverlay'))){const x=q('#gdCollectionOverlay [onclick="gdCloseCollection()"]');return {el:x,text:'Deusa equipada! Feche a coleção.',n:7}}
+    if(f)return {el:inFrame(f,'[data-acao="voltar"]'),frame:f,text:'Volte e vá para a Torre Divina.',n:7};
+    if(sheetOn('divineTower'))return {el:q('#tab [onclick="divineStart()"]'),text:'Toque para entrar na Torre Divina.',n:8};
+    if(sheetOn('dungeon'))return {el:q('#tab [onclick*="divineTower"]'),text:'Toque em Acessar Torre.',n:7};
+    return Object.assign(town('dungeon','Dungeons'),{n:7});
   }
 };
-const TOTAL={enchant:4,gems:7,dungeon:4,pets:4};
+const TOTAL={enchant:4,gems:7,dungeon:4,pets:5,goddess:8};
 
 function active(){
   if(typeof P==='undefined'||!P||!P.level)return null;
@@ -134,9 +177,9 @@ function frame(){
     tip.querySelector('.dots').innerHTML=Array.from({length:TOTAL[a.m.key]},(_,i)=>'<i class="'+(i<(g.n||1)?'on':'')+'"></i>').join('');
     const vh=innerHeight;
     if(!el){tip.style.top='calc(env(safe-area-inset-top,0px) + 76px)';return}
-    const tl=[...document.body.children].find(c=>c.contains(el));if(tl&&tl!==root&&(root.compareDocumentPosition(tl)&Node.DOCUMENT_POSITION_FOLLOWING))document.body.appendChild(root);
-    if(el!==lastEl){lastEl=el;const r0=el.getBoundingClientRect();if(r0.top<60||r0.bottom>vh-40)el.scrollIntoView({block:'center',behavior:'smooth'})}
-    const r=el.getBoundingClientRect(),pad=6;
+    const tl=[...document.body.children].find(c=>c.contains(g.frame||el));if(tl&&tl!==root&&(root.compareDocumentPosition(tl)&Node.DOCUMENT_POSITION_FOLLOWING))document.body.appendChild(root);
+    if(el!==lastEl){lastEl=el;const rr=el.getBoundingClientRect();if(rr.top<60||rr.bottom>vh-40)el.scrollIntoView({block:'center',behavior:'smooth'})}
+    const r0=el.getBoundingClientRect(),fo=g.frame?g.frame.getBoundingClientRect():{left:0,top:0},r={left:r0.left+fo.left,top:r0.top+fo.top,right:r0.right+fo.left,bottom:r0.bottom+fo.top,width:r0.width,height:r0.height},pad=6;
     Object.assign(hole.style,{left:(r.left-pad)+'px',top:(r.top-pad)+'px',width:(r.width+pad*2)+'px',height:(r.height+pad*2)+'px'});
     const below=r.bottom+150<vh;
     hand.textContent=below?'👆':'👇';hand.classList.toggle('up',!below);
@@ -146,6 +189,16 @@ function frame(){
     tip.style.top=top+'px';
   }catch(e){console.warn('tutorialGuide:',e)}
 }
+function hook(name,fn){const o=window[name];if(typeof o!=='function'||o._frsTut)return;const w=function(){return fn(o,this,arguments)};w._frsTut=1;window[name]=w}
+const act=a=>{try{window.rmJourneyAction&&rmJourneyAction(a)}catch(e){}};
+function installHooks(){
+  hook('petDungeonReward',(o,t,a)=>{const r=o.apply(t,a);act('egg');return r});
+  hook('gdSummon',(o,t,a)=>{const g=gdState(),n=g.cards.length,r=o.apply(t,a);if(gdState().cards.length>n)act('goddessSummon');return r});
+  hook('gdEquipAt',(o,t,a)=>{const r=o.apply(t,a);if(gdEquipSlots(gdState()).includes(a[0]))act('goddessEquip');return r});
+  hook('divineResolve',(o,t,a)=>{const f=Number(P&&P.divineFloor||1),r=o.apply(t,a);if(Number(P&&P.divineFloor||1)>f)act('divineFloor');return r});
+  hook('claimCoopDungeonReward',(o,t,a)=>Promise.resolve(o.apply(t,a)).then(r=>{try{window.rmJourneyDungeonWin&&rmJourneyDungeonWin()}catch(e){}return r}));
+}
+installHooks();
 setInterval(frame,150);
 addEventListener('scroll',frame,true);addEventListener('resize',frame);
 window.FRMGuide={frame,flows:FLOWS};
