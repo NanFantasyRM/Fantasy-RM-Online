@@ -182,7 +182,8 @@ export class SkillFX {
       if (lv >= 2) this.ring(a.x, a.y + this.gy, 8, 50 * boost, .4, hue, 3, 70, .35);
       if (lv === 3) { this.fl = Math.max(this.fl, .3); }
       const lead = shs.reduce((m, c) => Math.max(m, c.bolt ? (c.delay || 0) + (c.dur || .26) : c.where === 'path' ? (c.delay || 0) + .5 : 0), 0), code = () => { T[k.t].call(this, g, k.p); if (k.p.ico && k.t !== 'icon') this.iconFx(g, k.p, true); };
-      if (!(sh && sh.replace)) { lead ? this.at(lead, code) : code(); }
+      if (!shs.length) code();
+      else shs.forEach(cf => { if (cf.bolt) return; const D = cf.dur || .6, t = (cf.delay || 0) + (cf.where === 'path' ? .55 : cf.where === 'caster' ? .3 : .5) * D; this.at(t, () => this.spriteImpact(cf, a, b)); });
       shs.forEach(cf => { const go = () => cf.bolt ? this.bolt(cf, a, b) : this.sheet(cf, a, b, dir); cf.delay ? this.at(cf.delay, go) : go(); });
     });
     return true;
@@ -235,6 +236,22 @@ export class SkillFX {
   }
 
   bindSheet(name, cfg) { const img = new Image(); img.src = cfg.src; this.sheets[slug(name)] = { ...cfg, img }; }
+  /* efeito novo que acompanha as artes: clarão, ondas no chão, faíscas e tremor na cor do efeito */
+  spriteImpact(cf, a, b) {
+    const h = cf.h ?? 50, sz = cf.size || 1.4, rad = sz * 20, self = cf.where === 'caster', p = self ? a : b, gy = this.gy;
+    if (self) {
+      this.ring(p.x, p.y + gy, 6, rad * 1.4, .55, h, 3, 72, .3);
+      this.run(.25, 0, (c, k) => { c.globalCompositeOperation = 'lighter'; blob(c, p.x, p.y, rad * (.7 + .6 * k), h, 70, (1 - k) * .55); });
+      this.run(.7, (dt, k) => { if (Math.random() < .7) this.emit(p.x + R(-rad * .7, rad * .7), p.y + gy - R(0, 6), 1, { h: [h - 12, h + 12], s: [20, 60], a: [-Math.PI * .6, -Math.PI * .4], l: [.5, .9], r: [1.5, 3], drag: .97, sh: 'star' }); }, 0);
+      return;
+    }
+    this.run(.28, 0, (c, k) => { c.globalCompositeOperation = 'lighter'; blob(c, p.x, p.y, rad * (.4 + .9 * k), h, 70, (1 - k) * .7); blob(c, p.x, p.y, rad * .35 * (1 - k), h, 92, (1 - k) * .8); });
+    this.ring(p.x, p.y + gy * .92, 6, rad * 1.7, .45, h, 4, 70, .3);
+    this.emit(p.x, p.y, Math.round(10 + sz * 6), { h: [h - 15, h + 15], s: [70, 210], l: [.25, .55], r: [1.5, 3.5], g: 160, drag: .96, sh: 'star' });
+    this.emit(p.x, p.y + gy * .8, 6, { h: [h - 10, h + 10], sat: 35, L: 55, s: [20, 70], a: [Math.PI, TAU], l: [.4, .8], r: [3, 6], g: -20, al: .5 });
+    this.fl = Math.max(this.fl, .08 * sz); this.flH = h; this.shake = Math.max(this.shake, 2 + sz * 1.6);
+    if (this.onHit) try { this.onHit({ to: this.cast?.t, power: sz / 1.4 }); } catch (e) {}
+  }
   /* projétil de energia do herói até o alvo (cor da skill), antes do impacto desenhado */
   bolt(cf, a, b) {
     const h = cf.h ?? 50, D = cf.dur || .26, r0 = (cf.size || 1) * 9, from = { x: a.x, y: a.y - 4 }, to = { x: b.x, y: b.y - 4 };
