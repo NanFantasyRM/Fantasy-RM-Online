@@ -1,0 +1,20 @@
+name: Tester RM - Preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [guardian-rm]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    if: github.ref == 'refs/heads/guardian-rm'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run Tester RM checks
+        run: node --test bots/tester/static-smoke.test.mjs
