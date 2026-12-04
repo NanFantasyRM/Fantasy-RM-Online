@@ -892,7 +892,7 @@ body.login-mode:after{opacity:.82!important;background-image:radial-gradient(cir
 
 </style><style>
 /* v1.3.70 — personagem ilustrado em sprites reais */
-.assassinArt{width:250px;height:330px;margin:0 auto;background-image:url('assets/assassin-transparent.png');background-repeat:no-repeat;background-size:contain;background-position:center bottom;filter:drop-shadow(0 12px 14px #0009);transition:filter .18s ease}
+.assassinArt{width:250px;height:330px;margin:0 auto;background-image:url('assets/assassin-transparent.webp');background-repeat:no-repeat;background-size:contain;background-position:center bottom;filter:drop-shadow(0 12px 14px #0009);transition:filter .18s ease}
 .assassinArtSmall{width:76px;height:133px;filter:drop-shadow(0 5px 7px #0008)}
 .mageArt{width:250px;height:330px;margin:0 auto;background-repeat:no-repeat;background-size:contain;background-position:center bottom;filter:drop-shadow(0 12px 14px #0009)}
 .mageArtSmall{width:76px;height:133px;filter:drop-shadow(0 5px 7px #0008)}
@@ -3191,13 +3191,13 @@ function assassinSpriteAvatar(a,small=false){
   const rawHs=Number(a.hairStyle ?? 1);
   const hs=Math.max(1,Math.min(6,Number.isFinite(rawHs)?rawHs:1));
   const assassinHairImages=[
-    'assets/assassin-transparent.png',
-    'file_000000007c84820e934fc3088def7795.png',
-    'file_00000000d3c0820eb32fe334beba48a1.png',
-    'file_000000000f3c820e90c021934db4498c.png',
-    'file_000000005d68820e8a2dc1e247bbfd75.png',
-    'file_0000000077fc820eb6e635257ab63907.png',
-    'file_000000006440820eb09092127c11c6cc.png'
+    'assets/assassin-transparent.webp',
+    'file_000000007c84820e934fc3088def7795.webp',
+    'file_00000000d3c0820eb32fe334beba48a1.webp',
+    'file_000000000f3c820e90c021934db4498c.webp',
+    'file_000000005d68820e8a2dc1e247bbfd75.webp',
+    'file_0000000077fc820eb6e635257ab63907.webp',
+    'file_000000006440820eb09092127c11c6cc.webp'
   ];
   const labels=['Sem cabelo','Coque Samurai','Franja Heroica','Longo em Camadas','Espetado Anime','Corte Baixo','Rabo de Guerreiro'];
   const src=assassinHairImages[hs]||assassinHairImages[0];
@@ -3207,13 +3207,13 @@ function warriorSpriteAvatar(a,small=false){
   a=a||defaultAvatar('Guerreiro');
   const hs=Math.max(0,Math.min(6,Number(a.hairStyle||0)));
   const warriorHairImages=[
-    'file_000000004340820eb21483999d48e324.png',
-    'file_00000000bd5c820eb65fa3a10f2ad399.png',
-    'file_000000008790820e812bea52adf594b4.png',
-    'file_00000000bd5c820eb65fa3a10f2ad399.png',
-    'file_00000000bf00820e8411b48cdd19ef78.png',
-    'file_00000000aea4820e92dba026be2db175.png',
-    'file_00000000d000820e89d0fbb9382576fb.png'
+    'file_000000004340820eb21483999d48e324.webp',
+    'file_00000000bd5c820eb65fa3a10f2ad399.webp',
+    'file_000000008790820e812bea52adf594b4.webp',
+    'file_00000000bd5c820eb65fa3a10f2ad399.webp',
+    'file_00000000bf00820e8411b48cdd19ef78.webp',
+    'file_00000000aea4820e92dba026be2db175.webp',
+    'file_00000000d000820e89d0fbb9382576fb.webp'
   ];
   const labels=['Sem cabelo','Coque Samurai','Franja Heroica','Longo em Camadas','Espetado Anime','Corte Baixo','Rabo de Guerreiro'];
   const src=warriorHairImages[hs]||warriorHairImages[0];
@@ -3222,12 +3222,12 @@ function warriorSpriteAvatar(a,small=false){
 function mageSpriteAvatar(a,small=false){
   const hs=Math.max(0,Math.min(5,Number(a?.hairStyle||0)));
   const mageHairImages=[
-    'file_000000002a04820ea280bcd1106ea3d0.png',
-    'file_000000003078820e86b089371da5e0ef.png',
-    'file_000000003f04820e96079fb671dca424.png',
-    'file_0000000058a4820ea515e36337b4ca47.png',
-    'file_00000000dc90820ea8acee0e988d7145.png',
-    'file_000000000c70820e8263f25608d8cc78.png'
+    'file_000000002a04820ea280bcd1106ea3d0.webp',
+    'file_000000003078820e86b089371da5e0ef.webp',
+    'file_000000003f04820e96079fb671dca424.webp',
+    'file_0000000058a4820ea515e36337b4ca47.webp',
+    'file_00000000dc90820ea8acee0e988d7145.webp',
+    'file_000000000c70820e8263f25608d8cc78.webp'
   ];
   const labels=['Cabelo 1','Cabelo 2','Cabelo 3','Cabelo 4','Cabelo 5','Espetado'];
   const src=mageHairImages[hs]||mageHairImages[0];
@@ -3238,13 +3238,13 @@ function archerSpriteAvatar(a,small=false){
   const rawHs=Number(a.hairStyle ?? 1);
   const hs=Math.max(1,Math.min(6,Number.isFinite(rawHs)?rawHs:1));
   const archerHairImages=[
-    'file_00000000e54881f580d9414c51689970.png',
-    'file_00000000e54881f580d9414c51689970.png',
-    'file_00000000e21481f5b7466b7de87ddb84.png',
-    'file_00000000d8f8820d92af4d0e55b23d9b.png',
-    'file_0000000002f881f5a725b75b91446b1f.png',
-    'file_00000000827481f5ae92e22fa3f48d6e.png',
-    'file_00000000a40881f5b7d0af094186c343.png'
+    'file_00000000e54881f580d9414c51689970.webp',
+    'file_00000000e54881f580d9414c51689970.webp',
+    'file_00000000e21481f5b7466b7de87ddb84.webp',
+    'file_00000000d8f8820d92af4d0e55b23d9b.webp',
+    'file_0000000002f881f5a725b75b91446b1f.webp',
+    'file_00000000827481f5ae92e22fa3f48d6e.webp',
+    'file_00000000a40881f5b7d0af094186c343.webp'
   ];
   const labels=['Base','Coque Samurai','Franja Heroica','Longo em Camadas','Espetado Anime','Corte Baixo','Rabo de Guerreiro'];
   const src=archerHairImages[hs]||archerHairImages[1];
@@ -4085,7 +4085,7 @@ function renderClassCombatEffect(battle, attacker, target, kind, skillName = '',
       sprite && getComputedStyle(sprite).backgroundImage;
     const ghost = {
       'ghost-w': width + 'px', 'ghost-h': height + 'px',
-      portrait: portrait && portrait !== 'none' ? portrait : 'url("assets/assassin-transparent.png")'
+      portrait: portrait && portrait !== 'none' ? portrait : 'url("assets/assassin-transparent.webp")'
     };
     if (kind === 'ambush') {
       const behind = endX + enemy.width * .36 * direction;
@@ -5956,7 +5956,7 @@ function renderGoddesses(out=[]){if(!P)return;if(Number(P.level||1)<60)return rm
 function rmLayoutGoddessSnapshot(){if(!P||Number(P.level||0)<60)return null;const g=gdState(),counts={};for(const c of g.cards)counts[c.name]=(counts[c.name]||0)+1;return {invites:Math.max(0,Number(g.invites)||0),crystals:Math.max(0,Number(P.crystals)||0),free:gdFreeAvailable(g),pity:Number(g.pity)||0,counts,rates:gdRates.slice(),history:Array.isArray(g.layoutSummonHistory)?g.layoutSummonHistory:[]}}
 function rmLayoutGoddessSummon(n){if(document.getElementById('rmNewLayoutFrame')?.dataset.kind!=='goddess')return;return gdSummon(n,true)}
 function rmLayoutGoddessBuy(n){if(![1,10].includes(n)||document.getElementById('rmNewLayoutFrame')?.dataset.kind!=='goddess'||!gdAccess())return;gdBuy();gdBuySet(n)}
-</script><script src="/portrait-frames.catalog.js"></script><script src="/portrait-system.js?v=2026-12-03r"></script><script src="/screensUi.js?v=2026-12-03coop3"></script><script src="/serverNews.js?v=2026-12-03c"></script><script src="/tabSheet.js?v=2026-12-03d"></script><script src="/creatorUi.js?v=2026-12-03f"></script><script type="module" src="/animated-frames-bridge.js"></script><script>/* TEMPORÁRIO (só na prévia hero-select): ?demo=1 mostra a seleção de heróis com dados de exemplo, sem login */
+</script><script src="/portrait-frames.catalog.js"></script><script src="/portrait-system.js?v=2026-12-03r"></script><script src="/screensUi.js?v=2026-12-03coop3"></script><script src="/serverNews.js?v=2026-12-03c"></script><script src="/tabSheet.js?v=2026-12-03d"></script><script src="/creatorUi.js?v=2026-12-03h"></script><script type="module" src="/animated-frames-bridge.js"></script><script>/* TEMPORÁRIO (só na prévia hero-select): ?demo=1 mostra a seleção de heróis com dados de exemplo, sem login */
 (function(){if(location.hostname!=='fantasy-rm-online-git-hero-select-fantasy-rm-online.vercel.app'||!/[?&]demo=1/.test(location.search))return;
 addEventListener('load',()=>setTimeout(async()=>{const rows={player_saves:{player:{name:'Nanzin',cls:'Assassino',level:21,rankPower:1280}},player_character_slots:[{slot:2,player:{name:'Ial',cls:'Mago',classBranch:'Cleric',level:63,rankPower:1468}}]};
 const q=t=>{const o={select(){return o},eq(){return o},maybeSingle(){return Promise.resolve({data:rows[t],error:null})},then(r,j){return Promise.resolve({data:rows[t],error:null}).then(r,j)}};return o};
