@@ -180,13 +180,14 @@ export class SkillFX {
     const lv = k.lv || 1, sup = this.isSupport(name), hue = k.p.h ?? (k.p.hs ? k.p.hs[0] : 50), boost = [1, 1, 1.25, 1.6][lv] * Math.sqrt(this.I);
     const wu = [0, .12, .2, .45][lv] * (sup ? .6 : 1) * (o.windup ?? 1), dir = Math.sign(b.x - a.x) || 1, g = { a, b, s: o.scale || 1 }, shs = [].concat(this.sheets[slug(name)] || SHEETS[slug(name)] || []), sh = shs.find(x => x.replace) || shs[0];
     shs.forEach(cf => { if (cf.img && !cf.img.src) cf.img.src = cf.src; });
-    this.boost = boost; this.charge(a.x, a.y, wu, hue, lv); this.kick(o.casterId, 0, 0, -.1);
-    if (lv === 3 && this.cinematic) { this.banner = { text: k.name, t: 0, d: wu + .95, h: hue }; this.dimT = Math.max(this.dimT, wu + .85); this.dimH = hue; this.zt = .05; this.focus = { x: (a.x + b.x) / 2 * S, y: (a.y + b.y) / 2 * S }; }
+    const art = shs.length > 0;
+    this.boost = boost; if (!art) this.charge(a.x, a.y, wu, hue, lv); this.kick(o.casterId, 0, 0, -.1);
+    if (lv === 3 && this.cinematic) { this.banner = { text: k.name, t: 0, d: wu + .95, h: hue }; if (!art) this.dimT = Math.max(this.dimT, wu + .85); this.dimH = hue; this.zt = .05; this.focus = { x: (a.x + b.x) / 2 * S, y: (a.y + b.y) / 2 * S }; }
     this.at(wu, () => {
       this.boost = boost; this.ult = lv === 3; this.zt = 0; this.flH = hue; this.cast = { t: o.targetId, dir };
       this.kick(o.casterId, (['melee', 'dash', 'shadow'].includes(k.t) || k.p.lunge || k.p.mode === 'swing') ? dir * (16 + lv * 8) : -dir * 4, 0, .18);
-      if (lv >= 2) this.ring(a.x, a.y + this.gy, 8, 50 * boost, .4, hue, 3, 70, .35);
-      if (lv === 3) { this.fl = Math.max(this.fl, .3); }
+      if (!art && lv >= 2) this.ring(a.x, a.y + this.gy, 8, 50 * boost, .4, hue, 3, 70, .35);
+      if (!art && lv === 3) { this.fl = Math.max(this.fl, .3); }
       const lead = shs.reduce((m, c) => Math.max(m, c.bolt ? (c.delay || 0) + (c.dur || .26) : c.where === 'path' ? (c.delay || 0) + .5 : 0), 0), code = () => { T[k.t].call(this, g, k.p); if (k.p.ico && k.t !== 'icon') this.iconFx(g, k.p, true); };
       if (!shs.length) code();
       else shs.forEach(cf => { if (cf.bolt) return; const D = cf.dur || .6, t = (cf.delay || 0) + (cf.where === 'path' ? .55 : cf.where === 'caster' ? .3 : .5) * D; this.at(t, () => this.spriteImpact(cf, a, b)); });
@@ -244,18 +245,16 @@ export class SkillFX {
   bindSheet(name, cfg) { const img = new Image(); img.src = cfg.src; this.sheets[slug(name)] = { ...cfg, img }; }
   /* efeito novo que acompanha as artes: clarão, ondas no chão, faíscas e tremor na cor do efeito */
   spriteImpact(cf, a, b) {
-    const h = cf.h ?? 50, sz = cf.size || 1.4, rad = sz * 20, self = cf.where === 'caster', p = self ? a : b, gy = this.gy;
+    const h = cf.h ?? 50, sz = cf.size || 1.4, rad = sz * 18, self = cf.where === 'caster', p = self ? a : b, gy = this.gy;
     if (self) {
-      this.ring(p.x, p.y + gy, 6, rad * 1.4, .55, h, 3, 72, .3);
-      this.run(.25, 0, (c, k) => { c.globalCompositeOperation = 'lighter'; blob(c, p.x, p.y, rad * (.7 + .6 * k), h, 70, (1 - k) * .55); });
-      this.run(.7, (dt, k) => { if (Math.random() < .7) this.emit(p.x + R(-rad * .7, rad * .7), p.y + gy - R(0, 6), 1, { h: [h - 12, h + 12], s: [20, 60], a: [-Math.PI * .6, -Math.PI * .4], l: [.5, .9], r: [1.5, 3], drag: .97, sh: 'star' }); }, 0);
+      this.ring(p.x, p.y + gy, 6, rad * 1.2, .45, h, 2, 72, .3);
+      this.run(.5, (dt, k) => { if (Math.random() < .35) this.emit(p.x + R(-rad * .6, rad * .6), p.y + gy - R(0, 6), 1, { h: [h - 10, h + 10], s: [18, 50], a: [-Math.PI * .6, -Math.PI * .4], l: [.4, .7], r: [1.2, 2.4], drag: .97 }); }, 0);
       return;
     }
-    this.run(.28, 0, (c, k) => { c.globalCompositeOperation = 'lighter'; blob(c, p.x, p.y, rad * (.4 + .9 * k), h, 70, (1 - k) * .7); blob(c, p.x, p.y, rad * .35 * (1 - k), h, 92, (1 - k) * .8); });
-    this.ring(p.x, p.y + gy * .92, 6, rad * 1.7, .45, h, 4, 70, .3);
-    this.emit(p.x, p.y, Math.round(10 + sz * 6), { h: [h - 15, h + 15], s: [70, 210], l: [.25, .55], r: [1.5, 3.5], g: 160, drag: .96, sh: 'star' });
-    this.emit(p.x, p.y + gy * .8, 6, { h: [h - 10, h + 10], sat: 35, L: 55, s: [20, 70], a: [Math.PI, TAU], l: [.4, .8], r: [3, 6], g: -20, al: .5 });
-    this.fl = Math.max(this.fl, .08 * sz); this.flH = h; this.shake = Math.max(this.shake, 2 + sz * 1.6);
+    this.run(.2, 0, (c, k) => { c.globalCompositeOperation = 'lighter'; blob(c, p.x, p.y, rad * (.35 + .6 * k), h, 70, (1 - k) * .5); });
+    this.ring(p.x, p.y + gy * .92, 6, rad * 1.4, .35, h, 2, 70, .3);
+    this.emit(p.x, p.y, Math.round(4 + sz * 2), { h: [h - 12, h + 12], s: [60, 160], l: [.2, .4], r: [1.2, 2.6], g: 160, drag: .96 });
+    this.shake = Math.max(this.shake, 1 + sz);
     if (this.onHit) try { this.onHit({ to: this.cast?.t, power: sz / 1.4 }); } catch (e) {}
   }
   /* projétil de energia do herói até o alvo (cor da skill), antes do impacto desenhado */

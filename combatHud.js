@@ -128,4 +128,6 @@ function sync(){
 inject();
 setInterval(()=>{if(!document.hidden)sync()},80);
 window.FRMCombatHud={sync,build};
+/* Proteção: o combate nunca roda 2x no mesmo ritmo (evita o mob atacar em dobro se um timer duplicar) */
+(function(){const orig=window.tick;if(typeof orig!=='function'||orig._frhGuard)return;let last=0;const g=function(){const n=Date.now();if(n-last<650)return;last=n;return orig.apply(this,arguments)};g._frhGuard=1;window.tick=g})();
 })();
