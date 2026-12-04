@@ -16,4 +16,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test bots/guardian/static-audit.test.mjs
+      - run: node --test bots/guardian/*.test.mjs
