@@ -90,11 +90,18 @@ try {
         stage = 'gameplay-skill';
         const usedSkill = await page.evaluate(() => {
           const skill = classes[P.cls].skills[0];
-          const mana = P.mp;
-          useSkillFromCharacter(skill, 0);
-          return P.mp < mana && skillCooldownRemaining(skill) > 0;
+          const mana = P.mp, hp = E.hp, kills = P.totalMobKills;
+          const random = Math.random;
+          try {
+            Math.random = () => 0.5;
+            useSkillFromCharacter(skill, 0);
+          } finally {
+            Math.random = random;
+          }
+          return P.mp < mana && skillCooldownRemaining(skill) > 0
+            && (E.hp < hp || P.totalMobKills > kills);
         });
-        if (!usedSkill) throw new Error('Skill did not consume mana or set cooldown');
+        if (!usedSkill) throw new Error('Combat did not apply damage, mana cost and cooldown');
 
         stage = 'gameplay-equipment-enchant';
         const equipped = await page.evaluate(() => {
