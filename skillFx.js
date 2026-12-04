@@ -32,6 +32,12 @@
 const TAU = Math.PI * 2;
 const R = (a, b) => a + Math.random() * (b - a);
 const hsl = (h, s = 100, l = 60, a = 1) => `hsla(${((h % 360) + 360) % 360},${s}%,${l}%,${Math.max(0, Math.min(1, a))})`;
+/* Efeitos desenhados (spritesheets) registrados para todas as instâncias: registerSheet('Gelo', [{...}, {...}]) */
+export const SHEETS = {};
+const IMGS = new Map();
+export function registerSheet(name, cfgs) {
+  SHEETS[slug(name)] = [].concat(cfgs).map(c => { let img = IMGS.get(c.src); if (!img) { img = new Image(); img.decoding = 'async'; img.src = c.src; IMGS.set(c.src, img); } return { ...c, img }; });
+}
 export const slug = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
 
 /* sprite de brilho (gradiente radial) em cache: deixa partículas macias em vez de bolinhas duras */
@@ -167,7 +173,7 @@ export class SkillFX {
     const S = this.S; this.gy = (this.ground ?? 22 * S) / S;
     const f = o.from || { x: 70 * S, y: 150 * S }, t = o.to || f, a = { x: f.x / S, y: f.y / S }, b = { x: t.x / S, y: t.y / S };
     const lv = k.lv || 1, sup = this.isSupport(name), hue = k.p.h ?? (k.p.hs ? k.p.hs[0] : 50), boost = [1, 1, 1.25, 1.6][lv] * Math.sqrt(this.I);
-    const wu = [0, .12, .2, .45][lv] * (sup ? .6 : 1) * (o.windup ?? 1), dir = Math.sign(b.x - a.x) || 1, g = { a, b, s: o.scale || 1 }, sh = this.sheets[slug(name)];
+    const wu = [0, .12, .2, .45][lv] * (sup ? .6 : 1) * (o.windup ?? 1), dir = Math.sign(b.x - a.x) || 1, g = { a, b, s: o.scale || 1 }, shs = [].concat(this.sheets[slug(name)] || SHEETS[slug(name)] || []), sh = shs.find(x => x.replace) || shs[0];
     this.boost = boost; this.charge(a.x, a.y, wu, hue, lv); this.kick(o.casterId, 0, 0, -.1);
     if (lv === 3 && this.cinematic) { this.banner = { text: k.name, t: 0, d: wu + .95, h: hue }; this.dimT = Math.max(this.dimT, wu + .85); this.dimH = hue; this.zt = .05; this.focus = { x: (a.x + b.x) / 2 * S, y: (a.y + b.y) / 2 * S }; }
     this.at(wu, () => {
@@ -176,7 +182,7 @@ export class SkillFX {
       if (lv >= 2) this.ring(a.x, a.y + this.gy, 8, 50 * boost, .4, hue, 3, 70, .35);
       if (lv === 3) { this.fl = Math.max(this.fl, .3); }
       if (!(sh && sh.replace)) { T[k.t].call(this, g, k.p); if (k.p.ico && k.t !== 'icon') this.iconFx(g, k.p, true); }
-      if (sh) this.sheet(sh, a, b);
+      shs.forEach(cf => cf.delay ? this.at(cf.delay, () => this.sheet(cf, a, b, dir)) : this.sheet(cf, a, b, dir));
     });
     return true;
   }
@@ -228,15 +234,24 @@ export class SkillFX {
   }
 
   bindSheet(name, cfg) { const img = new Image(); img.src = cfg.src; this.sheets[slug(name)] = { ...cfg, img }; }
-  sheet(cf, a, b) {
-    const D = cf.travel || cf.frames / (cf.fps || 24), where = cf.where || 'target';
+  sheet(cf, a, b, dir = 1) {
+    const n = cf.frames || 5, where = cf.where || 'target', D = cf.dur || cf.travel || (cf.fps ? n / cf.fps : .6);
+    const W = cf.weights || (n === 5 ? [.75, .9, 1, 1.35, 1.1] : Array(n).fill(1)), tot = W.reduce((x, y) => x + y, 0);
     this.run(D, 0, (c, k) => {
-      const img = cf.img; if (!img.complete || !img.naturalWidth) return;
-      const fi = Math.min(Math.floor(k * cf.frames), cf.frames - 1), cols = cf.cols || cf.frames, sx = (fi % cols) * cf.fw, sy = Math.floor(fi / cols) * cf.fh;
-      const p = where === 'travel' ? { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k } : where === 'caster' ? a : b, sc = (cf.scale || 1) / this.S;
-      c.translate(p.x, p.y + (cf.oy || 0) / this.S); if (where === 'travel') c.rotate(Math.atan2(b.y - a.y, b.x - a.x));
+      const img = cf.img; if (!img || !img.complete || !img.naturalWidth) return;
+      let acc = 0, fi = n - 1; for (let i = 0; i < n; i++) { acc += W[i] / tot; if (k < acc) { fi = i; break; } }
+      const cols = cf.cols || n, sx = (fi % cols) * cf.fw, sy = Math.floor(fi / cols) * cf.fh;
+      const sc = cf.size ? cf.size * 48 / cf.fh : (cf.scale || 1) / this.S, dw = cf.fw * sc, dh = cf.fh * sc;
+      const kt = Math.min(1, k * (cf.lead || 1.25));
+      const p = where === 'travel' ? { x: a.x + (b.x - a.x) * kt, y: a.y + (b.y - a.y) * kt } : where === 'caster' ? a : where === 'mid' ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } : b;
+      const y = cf.feet ? this.gy - dh / 2 + (cf.sink || 4) : (cf.oy || 0);
+      c.globalAlpha = (cf.alpha ?? 1) * (k > .82 ? Math.max(0, (1 - k) / .18) : k < .06 ? k / .06 : 1);
+      c.translate(p.x + (cf.ox || 0) * dir, p.y + y);
+      if (where === 'travel') { c.rotate(Math.atan2(b.y - a.y, b.x - a.x) * (cf.rot ?? 0)); if (dir < 0) c.scale(-1, 1); }
+      else if (dir < 0 && cf.flip !== false) c.scale(-1, 1);
       if (cf.add) c.globalCompositeOperation = 'lighter';
-      c.drawImage(img, sx, sy, cf.fw, cf.fh, -cf.fw * sc / 2, -cf.fh * sc / 2, cf.fw * sc, cf.fh * sc);
+      c.drawImage(img, sx, sy, cf.fw, cf.fh, -dw / 2, -dh / 2, dw, dh);
+      if (cf.glow) { c.globalCompositeOperation = 'lighter'; c.globalAlpha *= cf.glow; c.drawImage(img, sx, sy, cf.fw, cf.fh, -dw / 2, -dh / 2, dw, dh); }
     });
   }
 
