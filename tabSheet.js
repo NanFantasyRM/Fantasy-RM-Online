@@ -15,6 +15,8 @@ const css=`
  body.frs-sheet-open #tab{position:fixed!important;inset:0!important;z-index:8000!important;margin:0!important;max-width:none!important;width:auto!important;height:auto!important;border-radius:0!important;border:0!important;overflow-y:auto!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top,0px) + 64px) 12px calc(env(safe-area-inset-bottom,0px) + 24px)!important;background:radial-gradient(120% 60% at 50% 0,#16244a 0,#0a1020 55%,#070c18 100%)!important;animation:frsSheetIn .22s ease-out}
  #frsSheetBar{position:fixed;left:0;right:0;top:0;z-index:8001;display:none;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 8px;background:linear-gradient(180deg,rgba(10,16,32,.98),rgba(10,16,32,.92));border-bottom:1px solid rgba(233,196,106,.25);box-shadow:0 6px 18px rgba(0,0,0,.45)}
  body.frs-sheet-open #frsSheetBar{display:flex}
+ body.frs-sheet-open #tab:has(#rmNewLayoutFrame){z-index:8002!important;padding:0!important}
+ body.frs-sheet-open:has(#tab #rmNewLayoutFrame) #frsSheetBar{display:none!important}
  #frsSheetBar button{appearance:none;border:1px solid rgba(233,196,106,.45);background:rgba(233,196,106,.1);color:#f6d886;border-radius:12px;padding:8px 12px;font:800 13px 'Nunito Sans',system-ui,sans-serif;display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
  #frsSheetBar .cx{padding:8px 10px}
  #frsSheetBar b{flex:1;min-width:0;font:700 16px Cinzel,serif;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
@@ -75,5 +77,7 @@ function install(){
 }
 MQ.addEventListener?.('change',()=>{if(!MQ.matches&&open){open=false;document.body.classList.remove('frs-sheet-open')}});
 inject();install();
+/* DG solo (EXP/Pets) acontece na arena de combate: fecha a tela cheia para o jogador ver a luta */
+let dWas=false;setInterval(()=>{try{const on=typeof D!=='undefined'&&!!D&&!!D.active;if(on&&!dWas&&open&&!busyInDungeon())close(true);dWas=on}catch(e){}},300);
 window.FRMSheet={open:openSheet,close:()=>close(true),isOpen:()=>open};
 })();
