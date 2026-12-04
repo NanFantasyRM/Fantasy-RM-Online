@@ -135,7 +135,7 @@ async function friends(){
   const {data:saves}=await sb.from('player_saves').select('user_id,character_name,class_name,level').in('user_id',ids);
   return ids.map(id=>Object.assign({user_id:id,character_name:'Amigo'},(saves||[]).find(s=>s.user_id===id)||{}));
 }
-function callText(){const b=dgOf(st.party&&st.party.target_boss);return '📣 '+(P.name||P.cls)+' procura jogadores para '+(b?b.icon+' '+dgLabel(b)+' (Nv. '+b.level+'+)':'Dungeon')+'! Grupo '+st.members.length+'/4 • '+PRIV[st.party?.privacy||'approval'][1]+' [grupo:'+st.party.id+']'}
+function callText(){const b=dgOf(st.party&&st.party.target_boss);return '📣 '+(P.name||P.cls)+' procura jogadores para '+(b?dgLabel(b)+' (Nv. '+b.level+'+)':'Dungeon')+'! Grupo '+st.members.length+'/4 • '+PRIV[st.party?.privacy||'approval'][1]+' [grupo:'+st.party.id+']'}
 
 window.FRMParty={
   mount,refresh,closeModal,
