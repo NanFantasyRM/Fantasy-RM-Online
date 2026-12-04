@@ -16,11 +16,13 @@ concurrency:
   cancel-in-progress: false
 jobs:
   checks:
-    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/guardian-rm'
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
       GAME_URL: ${{ vars.GAME_URL }}
       PREVIEW_URL: ${{ vars.PREVIEW_URL }}
+      VERCEL_PREVIEW_SHARE: ${{ secrets.VERCEL_PREVIEW_SHARE }}
       APPROVED_PREVIEW_ORIGIN: ${{ vars.APPROVED_PREVIEW_ORIGIN }}
     steps:
       - uses: actions/checkout@v4
