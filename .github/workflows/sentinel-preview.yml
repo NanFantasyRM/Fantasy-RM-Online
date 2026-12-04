@@ -1,0 +1,22 @@
+name: Sentinel RM Preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [guardian-rm]
+    paths:
+      - 'bots/sentinel/**'
+      - '.github/workflows/sentinel-preview.yml'
+permissions:
+  contents: read
+jobs:
+  sentinel:
+    if: github.ref == 'refs/heads/guardian-rm'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test bots/sentinel/health-check.test.mjs
+      - run: node bots/sentinel/health-check.mjs https://fantasy-rm-online-1gthf5xyu-fantasy-rm-online.vercel.app
