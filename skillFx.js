@@ -243,6 +243,15 @@ export class SkillFX {
   }
 
   bindSheet(name, cfg) { const img = new Image(); img.src = cfg.src; this.sheets[slug(name)] = { ...cfg, img }; }
+  /* toca artes soltas (ataques de chefes): list = [{src,fw,fh,where,size,feet,delay,dur,h,loop,noImpact}] */
+  playSheets(list, o = {}) {
+    const S = this.S; this.gy = (this.ground ?? 22 * S) / S;
+    const f = o.from || { x: 70 * S, y: 150 * S }, t = o.to || f, a = { x: f.x / S, y: f.y / S }, b = { x: t.x / S, y: t.y / S }, dir = Math.sign(b.x - a.x) || 1;
+    const shs = [].concat(list).map(c => c.img ? c : { ...c, img: imgFor(c.src) }); shs.forEach(cf => { if (cf.img && !cf.img.src) cf.img.src = cf.src; });
+    shs.forEach(cf => { const go = () => this.sheet(cf, a, b, dir); cf.delay ? this.at(cf.delay, go) : go();
+      if (!cf.noImpact) { const D = cf.dur || .6, t2 = (cf.delay || 0) + (cf.where === 'path' ? .55 : cf.where === 'caster' ? .3 : .5) * D; this.at(t2, () => this.spriteImpact(cf, a, b)); } });
+    return true;
+  }
   /* efeito novo que acompanha as artes: clarão, ondas no chão, faíscas e tremor na cor do efeito */
   spriteImpact(cf, a, b) {
     const h = cf.h ?? 50, sz = cf.size || 1.4, rad = sz * 18, self = cf.where === 'caster', p = self ? a : b, gy = this.gy;
@@ -273,6 +282,7 @@ export class SkillFX {
     this.run(D, 0, (c, k) => {
       const img = cf.img; if (!img || !img.complete || !img.naturalWidth) return;
       let acc = 0, fi = n - 1; for (let i = 0; i < n; i++) { acc += W[i] / tot; if (k < acc) { fi = i; break; } }
+      if (cf.loop) fi = cf.loop[Math.floor(k * D * (cf.lfps || 6)) % cf.loop.length];
       const cols = cf.cols || n, sx = (fi % cols) * cf.fw, sy = Math.floor(fi / cols) * cf.fh;
       const sc = cf.size ? cf.size * 48 / cf.fh : (cf.scale || 1) / this.S, dw = cf.fw * sc, dh = cf.fh * sc;
       const kt = Math.min(1, k * (cf.lead || 1.25));
