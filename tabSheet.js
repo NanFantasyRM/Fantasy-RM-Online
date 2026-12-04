@@ -78,6 +78,9 @@ function install(){
 MQ.addEventListener?.('change',()=>{if(!MQ.matches&&open){open=false;document.body.classList.remove('frs-sheet-open')}});
 inject();install();
 /* DG solo (EXP/Pets) acontece na arena de combate: fecha a tela cheia para o jogador ver a luta */
+// Ao sair para a tela de seleção/login, a tela cheia fecha sozinha (não pode ficar por cima com '‹ Combate')
+function offGame(){const g=document.getElementById('game');const sel=document.getElementById('select'),lg=document.getElementById('login');return (g&&g.classList.contains('hidden'))||(sel&&!sel.classList.contains('hidden')&&sel.offsetParent!==null)||(lg&&!lg.classList.contains('hidden')&&lg.offsetParent!==null)}
+setInterval(()=>{try{if(open&&offGame()){open=false;stack=[];current='';pushed=0;document.body.classList.remove('frs-sheet-open')}}catch(e){}},250);
 let dWas=false;setInterval(()=>{try{const on=typeof D!=='undefined'&&!!D&&!!D.active;if(on&&!dWas&&open&&!busyInDungeon())close(true);dWas=on}catch(e){}},300);
 window.FRMSheet={open:openSheet,close:()=>close(true),isOpen:()=>open};
 })();
