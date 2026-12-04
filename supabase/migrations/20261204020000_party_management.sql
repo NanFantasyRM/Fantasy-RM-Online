@@ -8,6 +8,13 @@ do $$ begin
   alter table public.parties add constraint parties_privacy_chk check (privacy in ('open','approval','invite'));
 exception when duplicate_object then null; end $$;
 
+-- 1b) Dungeon escolhida pelo líder (índice de dungeonBosses; null = não definida)
+alter table public.parties
+  add column if not exists target_boss smallint;
+do $$ begin
+  alter table public.parties add constraint parties_target_boss_chk check (target_boss is null or target_boss between 0 and 30);
+exception when duplicate_object then null; end $$;
+
 -- 2) Retrato dos integrantes
 alter table public.party_members
   add column if not exists avatar jsonb,

@@ -10,6 +10,9 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fmt=n=>Number(n||0).toLocaleString('pt-BR');
 const PRIV={open:['🔓','Aberto','Qualquer jogador entra direto.'],approval:['✋','Aprovação','Jogadores pedem e você aceita.'],invite:['✉️','Convite','Só entra quem você convidar.']};
 const TOKEN=/\[grupo:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\]/gi;
+const DGS=()=>{try{return dungeonBosses.map((b,i)=>({b,i})).filter(o=>!o.b.petDungeon)}catch(e){return []}};
+const dgOf=i=>{try{return (i===null||i===undefined||i==='')?null:dungeonBosses[Number(i)]||null}catch(e){return null}};
+const dgLabel=b=>b?(b.expDungeon?'Câmara da Ascensão (EXP)':b.name):'';
 let st={mine:null,party:null,members:[],requests:[]},timer=null,lastReqIds='',busy=false;
 const online=()=>typeof sb!=='undefined'&&sb&&typeof onlineUser!=='undefined'&&onlineUser;
 const me=()=>onlineUser&&onlineUser.id;
@@ -68,6 +71,13 @@ const css=`
 #frpModal .opt span{font-size:20px}
 #frpModal .opt small{display:block;font-weight:600;color:#9fb0cf;font-size:11px}
 #frpModal .fr{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:12px;background:rgba(6,11,25,.55)}
+.frp-dg{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:linear-gradient(90deg,rgba(239,68,68,.16),rgba(6,11,25,.55));border:1px solid rgba(239,68,68,.35)}
+.frp-dg .ic{font-size:24px;width:34px;text-align:center}
+.frp-dg .tx{flex:1;min-width:0}
+.frp-dg .tx small{display:block;font-size:10.5px;color:#9fb0cf;font-weight:700;letter-spacing:.04em}
+.frp-dg .tx b{display:block;font:700 14px Cinzel,serif;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.frp-dg .tx b.none{color:#9fb0cf;font:700 12.5px 'Nunito Sans'}
+.frp-dg button{border:0;border-radius:9px;padding:7px 10px;font:800 11.5px 'Nunito Sans';color:#e8eefc;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(233,196,106,.35);cursor:pointer}
 .frp-join{display:inline-flex;align-items:center;gap:5px;margin-top:6px;border:0;border-radius:10px;padding:7px 12px;font:800 12px 'Nunito Sans',sans-serif;color:#1c1203;background:linear-gradient(180deg,#f6d886,#d9a743);box-shadow:0 2px 0 #8a6420;cursor:pointer}
 `;
 function inject(){if(document.getElementById('frpCSS'))return;const s=document.createElement('style');s.id='frpCSS';s.textContent=css;document.head.appendChild(s)}
@@ -97,10 +107,13 @@ function html(){
   }
   const p=st.party||{},priv=PRIV[p.privacy]?p.privacy:'approval',n=st.members.length,lead=isLeader();
   let h='<div class="frp"><div class="frp-h"><b>👥 Seu grupo • '+n+'/4</b><small>'+(lead?'Você é o líder':'Líder: '+esc((st.members.find(m=>m.user_id===p.leader_id)||{}).character_name||'—'))+'</small></div>';
+  const tb=dgOf(p.target_boss),low=tb?st.members.filter(m=>(Number(m.level)||1)<tb.level).map(m=>m.character_name):[];
+  h+='<div class="frp-dg"><span class="ic">'+(tb?tb.icon:'🎯')+'</span><div class="tx"><small>DUNGEON DO GRUPO</small>'+(tb?'<b>'+esc(dgLabel(tb))+' • Nv. '+tb.level+'+</b>':'<b class="none">'+(lead?'Escolha qual Dungeon o grupo vai fazer':'O líder ainda não escolheu')+'</b>')+'</div>'+(lead?'<button type="button" onclick="FRMParty.dgModal()">'+(tb?'Trocar':'Escolher')+'</button>':'')+'</div>';
+  if(low.length)h+='<div class="frp-hint" style="color:#ffb4a8">⚠️ Nível baixo para essa Dungeon: '+low.map(esc).join(', ')+'</div>';
   h+='<div class="frp-priv">'+Object.entries(PRIV).map(([k,v])=>'<button type="button" class="'+(k===priv?'on':'')+'" '+(lead?'onclick="FRMParty.setPrivacy(\''+k+'\')"':'disabled')+'>'+v[0]+' '+v[1]+'</button>').join('')+'</div><div class="frp-hint">'+PRIV[priv][2]+(lead?'':' (só o líder altera)')+'</div>';
   h+='<div class="frp-mem">'+st.members.map(memberCard).join('')+Array.from({length:Math.max(0,4-n)},()=>'<button type="button" class="frp-empty" onclick="FRMParty.inviteModal()">＋ Convidar</button>').join('')+'</div>';
   if(lead&&st.requests.length)h+='<div class="frp-req"><b>✋ Pedidos para entrar ('+st.requests.length+') • toque no retrato para ver o status</b>'+st.requests.map(r=>{const q=esc(r.character_name).replaceAll("'","&#39;");return '<div class="frp-r"><div class="pf" onclick="openPlayerMenu(\''+esc(r.user_id)+'\',\''+q+'\')">'+portrait(r,46)+'</div><div class="tx"><b>'+esc(r.character_name)+'</b><small>'+esc(r.class_name||'')+' • Nv.'+(Number(r.level)||1)+' • ⚡ PC '+fmt(r.power)+'</small></div><div class="bt"><button class="ok" onclick="FRMParty.accept(\''+esc(r.id)+'\')">Aceitar</button><button class="no" onclick="FRMParty.reject(\''+esc(r.id)+'\')">✕</button></div></div>'}).join('')+'</div>';
-  h+='<div class="frp-acts"><button type="button" class="frp-btn" onclick="FRMParty.callModal()">📣 Chamar jogadores</button><button type="button" class="frp-btn ghost" onclick="FRMParty.inviteModal()">➕ Convidar amigos</button>'+(lead?'<button type="button" class="frp-btn red full" onclick="FRMParty.disband()">Desfazer grupo</button>':'<button type="button" class="frp-btn red full" onclick="FRMParty.leave()">Sair do grupo</button>')+'</div></div>';
+  h+='<div class="frp-acts">'+(lead&&tb?'<button type="button" class="frp-btn red full" style="background:linear-gradient(180deg,#ff8a5b,#d1452f)" onclick="startCoopDungeon('+Number(p.target_boss)+')">⚔️ Iniciar '+esc(dgLabel(tb))+'</button>':'')+'<button type="button" class="frp-btn" onclick="FRMParty.callModal()">📣 Chamar jogadores</button><button type="button" class="frp-btn ghost" onclick="FRMParty.inviteModal()">➕ Convidar amigos</button>'+(lead?'<button type="button" class="frp-btn red full" onclick="FRMParty.disband()">Desfazer grupo</button>':'<button type="button" class="frp-btn red full" onclick="FRMParty.leave()">Sair do grupo</button>')+'</div></div>';
   return h;
 }
 let mountEl=null;
@@ -122,7 +135,7 @@ async function friends(){
   const {data:saves}=await sb.from('player_saves').select('user_id,character_name,class_name,level').in('user_id',ids);
   return ids.map(id=>Object.assign({user_id:id,character_name:'Amigo'},(saves||[]).find(s=>s.user_id===id)||{}));
 }
-function callText(){return '📣 '+(P.name||P.cls)+' procura jogadores para Dungeon! Grupo '+st.members.length+'/4 • '+PRIV[st.party?.privacy||'approval'][1]+' [grupo:'+st.party.id+']'}
+function callText(){const b=dgOf(st.party&&st.party.target_boss);return '📣 '+(P.name||P.cls)+' procura jogadores para '+(b?b.icon+' '+dgLabel(b)+' (Nv. '+b.level+'+)':'Dungeon')+'! Grupo '+st.members.length+'/4 • '+PRIV[st.party?.privacy||'approval'][1]+' [grupo:'+st.party.id+']'}
 
 window.FRMParty={
   mount,refresh,closeModal,
@@ -137,6 +150,12 @@ window.FRMParty={
       try{window.rmJourneyAction&&rmJourneyAction('party')}catch(e){}
     },'👥 Grupo criado!');
   },
+  dgModal(){
+    if(!isLeader())return;
+    const cur=st.party&&st.party.target_boss;
+    modal('<h3>🎯 Dungeon do grupo</h3><p>Aparece no painel e nas chamadas do chat. Jogadores abaixo do nível não conseguem entrar pela chamada.</p>'+DGS().map(({b,i})=>'<button type="button" class="opt" onclick="FRMParty.setDg('+i+')"'+(Number(cur)===i&&cur!==null?' style="border-color:#f6d886"':'')+'><span>'+b.icon+'</span><div>'+esc(dgLabel(b))+'<small>Nv. '+b.level+'+'+(b.expDungeon?' • 4 entradas por dia':' • 5 fases')+'</small></div></button>').join('')+(cur!==null&&cur!==undefined?'<button type="button" class="opt" onclick="FRMParty.setDg(null)"><span>✖️</span><div>Sem Dungeon definida</div></button>':''));
+  },
+  setDg(i){if(!isLeader())return;closeModal();const b=dgOf(i);act(()=>sb.from('parties').update({target_boss:b?Number(i):null}).eq('id',st.party.id),b?'🎯 Dungeon do grupo: '+dgLabel(b):'Dungeon do grupo removida.')},
   setPrivacy(k){if(!isLeader()||!PRIV[k])return;act(()=>sb.from('parties').update({privacy:k}).eq('id',st.party.id),PRIV[k][0]+' Grupo agora: '+PRIV[k][1])},
   kick(uid,name){if(!isLeader()||!confirm('Remover '+name+' do grupo?'))return;act(()=>sb.from('party_members').delete().eq('party_id',st.party.id).eq('user_id',uid),name+' saiu do grupo.')},
   promote(uid){if(!isLeader())return;const m=st.members.find(x=>x.user_id===uid);if(!m||!confirm('Passar a liderança para '+m.character_name+'?'))return;act(async()=>{const r=await sb.from('parties').update({leader_id:uid}).eq('id',st.party.id);if(!r.error)await sb.from('party_members').update({role:'member'}).eq('user_id',me());return r},'👑 '+m.character_name+' agora é o líder.')},
@@ -175,7 +194,8 @@ window.FRMParty={
     if(!online())return toast('Entre em uma conta online para jogar em grupo.');
     if(P&&P.level<20)return toast('Dungeons de grupo liberam no nível 20.');
     const mine=await getMyPartyMember();if(mine)return toast(mine.party_id===pid?'Você já está neste grupo.':'Saia do seu grupo atual antes de entrar em outro.');
-    const {data:p}=await sb.from('parties').select('id,privacy,leader_id').eq('id',pid).maybeSingle();if(!p)return toast('Esse grupo não existe mais.');
+    const {data:p}=await sb.from('parties').select('id,privacy,leader_id,target_boss').eq('id',pid).maybeSingle();if(!p)return toast('Esse grupo não existe mais.');
+    const tb=dgOf(p.target_boss);if(tb&&P.level<tb.level)return toast('Esse grupo vai fazer '+dgLabel(tb)+' (Nv. '+tb.level+'+). Você ainda é Nv. '+P.level+'.');
     const {count}=await sb.from('party_members').select('user_id',{count:'exact',head:true}).eq('party_id',pid);if(count>=4)return toast('O grupo está cheio.');
     const info={character_name:P.name||P.cls,class_name:currentClassName(),level:P.level,power:partyPower(),avatar:avatarOf(),char_slot:slotNo()};
     if(p.privacy==='open'){const r=await sb.from('party_members').insert(Object.assign({party_id:pid,user_id:me(),role:'member'},info));if(r.error)return toast(String(r.error.message).includes('PARTY_FULL')?'O grupo está cheio.':'Não foi possível entrar.');toast('👥 Você entrou no grupo!');showTab('dungeon');return}
