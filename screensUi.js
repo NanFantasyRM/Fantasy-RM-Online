@@ -445,7 +445,7 @@ async function renderDungeon(){
  const lv=Number(P.level||1),unlocked=lv>=20,A=typeof RM_DG_ART!=='undefined'?RM_DG_ART:{},weekend=typeof weekendMultiplier==='function'&&weekendMultiplier()===2;
  const petLeft=lv>=30?petDungeonEntriesLeft():0,expLeft=lv>=50?expDungeonEntriesLeft():0;
  let html='<div class="frs frs-dg">'+hero({kick:'✦ PORTAL DAS DUNGEONS ✦',title:'Dungeons',sub:unlocked?'Enfrente chefes sozinho ou com até 4 jogadores.':'🔒 Dungeons de chefe liberam no nível 20 (você está no '+lv+').',art:A[0]&&A[0].art?'<img src="'+esc(A[0].art)+'" alt="">':'',c:'239,68,68',extra:'<div class="frs-chips"><span class="frs-chip g">⚔️ Nv. 20+</span><span class="frs-chip">👥 Até 4 jogadores</span>'+(weekend?'<span class="frs-chip" style="color:#7ee2a8">✨ Evento 2× ativo</span>':'')+'</div>'});
- html+=sec('👥 Grupo')+'<div id="frsDgCoop"></div>';
+ html+=sec('👥 Grupo')+'<div id="frsPartyBox"></div><div id="frsDgCoop"></div>';
  html+=sec('✦ Modos especiais')+'<div class="frs-dglist">';
  html+=dgCard({kick:'DESAFIO INFINITO',name:'Torre Divina',desc:'Suba andar por andar e ganhe recompensas das deusas.',art:typeof gdArt==='function'?gdArt('torre divina'):'',c:'216,182,106',chips:['🗼 Andar '+(typeof divineFloor==='function'?divineFloor():1),'Nv. 60'],act:'<button class="frs-btn" onclick="showTab(\'divineTower\')">Acessar Torre</button><button class="frs-btn ghost" onclick="divineRewards()">🎁 Recompensas</button>'});
  html+=dgCard({kick:'DG DOS PETS',name:'Santuário das Feras',desc:'Derrote o Guardião Primordial e ganhe 🥚 Essência de Invocação (20% de chance de +1).',art:dungeonBosses[4]&&dungeonBosses[4].image,bg:A[4]&&A[4].bg,c:'56,189,248',lock:lv<30,tag:lv>=30?petLeft+'/4 hoje':'🔒 Nv. 30',act:'<button class="frs-btn" '+(lv>=30&&petLeft?'':'disabled')+' onclick="startPetDungeon()">'+(lv>=30?(petLeft?'🐾 Entrar':'Sem entradas hoje'):'🔒 Desbloqueia no Nv. 30')+'</button>'});
@@ -454,7 +454,9 @@ async function renderDungeon(){
  html+=dungeonBosses.map((b,i)=>({b,i})).filter(o=>!o.b.expDungeon&&!o.b.petDungeon).map(({b,i})=>{const ok=unlocked&&lv>=b.level,a=A[i]||{};return dgCard({kick:'CHEFE • NV. '+b.level+'+',name:b.name,art:b.image||a.art,bg:a.bg,icon:b.icon,c:a.color||'239,68,68',lock:!ok,tag:ok?'':'🔒 Nv. '+b.level,chips:['⚔️ Poder '+b.atk,'🎁 '+fmt(b.reward)+' ouro','💎 '+b.stones+' pedras'],act:'<button class="frs-btn'+(ok?' red':'')+'" '+(ok?'':'disabled')+' onclick="startCoopDungeon('+i+')">'+(ok?'⚔️ Iniciar / Entrar':'🔒 Bloqueado')+'</button>'})}).join('');
  tab.innerHTML=html+'</div></div>';
  const slot=document.getElementById('frsDgCoop');
- if(coop)slot.replaceWith(coop);else slot.outerHTML='<div class="frs-empty">Entre na sua conta online para jogar em grupo.</div>';
+ const session=coop&&/openCoopDungeon|expirada/.test(coop.innerHTML);
+ if(window.FRMParty){if(session)slot.replaceWith(coop);else slot.remove();FRMParty.mount(document.getElementById('frsPartyBox'))}
+ else{document.getElementById('frsPartyBox')?.remove();if(coop)slot.replaceWith(coop);else slot.outerHTML='<div class="frs-empty">Entre na sua conta online para jogar em grupo.</div>'}
  return r;
 }
 
