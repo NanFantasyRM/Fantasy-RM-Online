@@ -2793,7 +2793,7 @@ function saveGameLocalLegacy(silent=true){if(!P||!currentUser)return;try{let saf
 window.addEventListener('beforeunload',()=>{if(!characterDeleteInProgress)saveGame(true)});document.addEventListener('visibilitychange',()=>{if(document.hidden){if(!characterDeleteInProgress)saveGame(true)}else if(!characterDeleteInProgress)ensureBattleTimer()});setInterval(()=>{if(!characterDeleteInProgress)saveGame(true)},5000);
 const ONLINE_CONFIG={url:'https://cjweyiqnujufxqtqhmpw.supabase.co',anonKey:'sb_publishable_PEKM__PB9iNp5xjX2PcNkg_mz6SItA4'};
 let sb=null,onlineUser=null,cloudSaveTimer=null,characterDeleteInProgress=false;
-function onlineConfigured(){return ['fantasy-rm-online.vercel.app','fantasy-rm-online-git-hero-select-fantasy-rm-online.vercel.app'].includes(location.hostname)&&ONLINE_CONFIG.url.startsWith('https://')&&!!ONLINE_CONFIG.anonKey}
+function onlineConfigured(){return location.hostname==='fantasy-rm-online.vercel.app'&&ONLINE_CONFIG.url.startsWith('https://')&&!!ONLINE_CONFIG.anonKey}
 // Supabase owns token creation, validation and refresh. This adapter only chooses where it stores its session.
 function createOnlineAuthStorage() {
  const preferenceKey='fantasyRM_auth_storage';
@@ -5956,11 +5956,7 @@ function renderGoddesses(out=[]){if(!P)return;if(Number(P.level||1)<60)return rm
 function rmLayoutGoddessSnapshot(){if(!P||Number(P.level||0)<60)return null;const g=gdState(),counts={};for(const c of g.cards)counts[c.name]=(counts[c.name]||0)+1;return {invites:Math.max(0,Number(g.invites)||0),crystals:Math.max(0,Number(P.crystals)||0),free:gdFreeAvailable(g),pity:Number(g.pity)||0,counts,rates:gdRates.slice(),history:Array.isArray(g.layoutSummonHistory)?g.layoutSummonHistory:[]}}
 function rmLayoutGoddessSummon(n){if(document.getElementById('rmNewLayoutFrame')?.dataset.kind!=='goddess')return;return gdSummon(n,true)}
 function rmLayoutGoddessBuy(n){if(![1,10].includes(n)||document.getElementById('rmNewLayoutFrame')?.dataset.kind!=='goddess'||!gdAccess())return;gdBuy();gdBuySet(n)}
-</script><script src="/portrait-frames.catalog.js"></script><script src="/portrait-system.js?v=2026-12-03r"></script><script src="/screensUi.js?v=2026-12-03coop3"></script><script src="/serverNews.js?v=2026-12-03c"></script><script src="/tabSheet.js?v=2026-12-03d"></script><script src="/creatorUi.js?v=2026-12-03h"></script><script type="module" src="/animated-frames-bridge.js"></script><script>/* TEMPORÁRIO (só na prévia hero-select): ?demo=1 mostra a seleção de heróis com dados de exemplo, sem login */
-(function(){if(location.hostname!=='fantasy-rm-online-git-hero-select-fantasy-rm-online.vercel.app'||!/[?&]demo=1/.test(location.search))return;
-addEventListener('load',()=>setTimeout(async()=>{const rows={player_saves:{player:{name:'Nanzin',cls:'Assassino',level:21,rankPower:1280}},player_character_slots:[{slot:2,player:{name:'Ial',cls:'Mago',classBranch:'Cleric',level:63,rankPower:1468}}]};
-const q=t=>{const o={select(){return o},eq(){return o},maybeSingle(){return Promise.resolve({data:rows[t],error:null})},then(r,j){return Promise.resolve({data:rows[t],error:null}).then(r,j)}};return o};
-sb={from:q,rpc:()=>Promise.resolve({data:null,error:null}),auth:{signOut:async()=>({})}};onlineUser={id:'demo'};P=null;const _orig=window.chooseCharacterSlot;window.chooseCharacterSlot=(n)=>characterSlotRows[n]?.player?toast('Demonstração: aqui você entraria no reino.'):_orig(n);window.confirmAvatarClass=()=>toast('Demonstração: aqui o personagem seria criado.');await showCharacterSlots()},1500))})();</script></body></html>
+</script><script src="/portrait-frames.catalog.js"></script><script src="/portrait-system.js?v=2026-12-03r"></script><script src="/screensUi.js?v=2026-12-03coop3"></script><script src="/serverNews.js?v=2026-12-03c"></script><script src="/tabSheet.js?v=2026-12-03d"></script><script src="/creatorUi.js?v=2026-12-03h"></script><script type="module" src="/animated-frames-bridge.js"></script></body></html>
 <!-- redeploy production: hero title alignment -->
 
 <!-- vercel reconnect trigger 2026-10-02 -->
