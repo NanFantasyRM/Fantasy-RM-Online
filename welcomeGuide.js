@@ -12,7 +12,7 @@ const CSS=`
 #frwModal .box{width:min(430px,100%);max-height:92vh;display:flex;flex-direction:column;border-radius:20px;border:1px solid rgba(233,196,106,.5);background:radial-gradient(120% 70% at 50% 0,rgba(233,196,106,.16),transparent 60%),linear-gradient(170deg,#1a2a52,#0a1228);box-shadow:0 20px 60px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06);color:#e8eefc;font-family:'Nunito Sans',system-ui,sans-serif;overflow:hidden}
 #frwModal .top{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 0}
 #frwModal .top small{font:800 10.5px 'Nunito Sans';letter-spacing:.16em;color:#f6d886}
-#frwModal .skip{border:0;background:transparent;color:#9fb0cf;font:700 12px 'Nunito Sans';cursor:pointer;padding:4px}
+#frwModal .skip{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#e8eefc;font:800 12px 'Nunito Sans';cursor:pointer;padding:6px 12px;border-radius:999px}
 #frwModal .pg{padding:8px 18px 4px;overflow:auto;flex:1}
 #frwModal .ic{width:64px;height:64px;margin:6px auto 8px;border-radius:18px;display:grid;place-items:center;font-size:34px;background:radial-gradient(circle at 50% 35%,rgba(233,196,106,.3),rgba(6,11,25,.8) 75%);border:1.5px solid rgba(233,196,106,.55);box-shadow:0 0 18px rgba(233,196,106,.25)}
 #frwModal .ic.pt{width:auto;height:auto;background:none;border:0;box-shadow:none;margin:14px auto 22px}
@@ -68,36 +68,22 @@ const CLASS_TIPS={
 };
 function classBox(){
   const c=CLASS_TIPS[P.cls]||CLASS_TIPS.Guerreiro;
-  return '<div class="cls"><b style="color:#f6d886">'+c.icon+' '+esc(P.cls)+'</b> • '+c.role+'<br>'+c.main.map(m=>m[0]+' <b>'+m[1]+'</b> — '+m[2]).join('<br>')+'<br><span style="color:#9fb0cf">Coloque a maior parte dos pontos no status principal. Se estiver morrendo muito, reforce ❤️ HP ou 🛡️ DEF.</span></div>';
+  return '<div class="cls"><b style="color:#f6d886">'+c.icon+' Melhores para '+esc(P.cls)+':</b><br>'+c.main.map(m=>m[0]+' <b>'+m[1]+'</b> — '+m[2]).join('<br>')+'</div>';
 }
 function heroIcon(){try{return '<div class="ic pt">'+rmPortraitHtml({cls:P.cls,avatar:P.avatar||null},{size:72})+'</div>'}catch(e){return '<div class="ic">🛡️</div>'}}
 
 function pages(){
   const nm=esc(P.name||P.cls);
   return [
-    {ic:'👋',t:'Bem-vindo a Atheria!',l:'Olá, <b>'+nm+'</b>! Eu sou o <b>Mensageiro do Reino</b> e vou te mostrar como evoluir rápido.',items:[
-      ['⚔️','<b>O combate é automático.</b> Seu herói enfrenta os monstros sozinho e avança de estágio.'],
-      ['👑','A cada estágio aparece um <b>chefe</b>. Derrote-o para liberar os próximos.'],
-      ['⭐','Ao subir de nível você ganha <b>5 pontos de status</b> e <b>1 ponto de skill</b>.']]},
-    {ic:'✨',t:'Suas Skills',l:'Você já começa com as habilidades da sua classe. Elas causam muito mais dano que o ataque básico.',items:[
-      ['🔁','Em <b>Herói → Skills</b>, deixe <b>Ataque automático</b> ligado para o herói usar as skills sozinho.'],
-      ['🧩','Em <b>Montar build</b> você escolhe até <b>6 skills</b> para os slots de combate.'],
-      ['🛡️','Skills marcadas como <b>COUNTER</b> interrompem os <b>ataques carregados</b> dos inimigos. Use antes da barra encher!'],
-      ['💧','Cada skill gasta <b>MP</b> e tem tempo de recarga.']],go:['Abrir Skills',"showTab('character');setCharacterSubTab('skills')"]},
-    {ic:'⬆️',t:'Upar Skills',l:'Cada nível que você sobe dá <b>1 ponto de skill</b>.',items:[
-      ['👆','Em <b>Herói → Skills</b>, toque na skill e em <b>APRIMORAR</b> para gastar o ponto.'],
-      ['🔟','Cada skill vai até o <b>nível 10</b>: mais dano e efeitos mais fortes.'],
-      ['💎','Errou a escolha? A <b>Pedra de Reset de Skills</b> devolve todos os pontos.']],go:['Upar minhas Skills',"showTab('character');setCharacterSubTab('skills')"]},
-    {ic:'📊',t:'Pontos de Status',l:'Cada nível dá <b>5 pontos</b>. Distribua em <b>Herói → Status</b> tocando no <b>＋</b> de cada atributo.',items:[],cls:true,go:['Distribuir pontos',"showTab('character');setCharacterSubTab('status')"]},
-    {ic:'🎒',t:'Equipamentos',l:'Os monstros deixam itens. Eles são a maior fonte de poder do herói.',items:[
-      ['🛡️','Abra a <b>Mochila</b> e equipe os itens da sua classe: Arma, Armadura, Elmo, Botas e Anel.'],
-      ['🌈','A cor mostra a raridade: <b>Branco → Verde → Azul → Roxo → Amarelo</b> e acima.'],
-      ['🔨','Use o <b>filtro de quebra</b> para transformar itens fracos em recursos automaticamente.']],go:['Abrir Mochila',"showTab('bag')"]},
-    {ic:'🗺️',t:'Seu caminho',l:'Metas para os primeiros dias:',items:[
-      ['📜','<b>Missões Diárias</b>: complete todo dia para ganhar recompensas. Vamos te lembrar!'],
-      ['🏰','<b>Nv. 20</b>: Dungeons (sozinho ou em grupo), Boss Mundial e <b>Subclasse</b>.'],
-      ['👑','<b>Nv. 40</b>: Evolução de classe • <b>Nv. 60</b>: Santuário das Deusas.'],
-      ['📖','Use o botão <b>Tutorial</b> para missões guiadas passo a passo.']],go:['Ver Missões Diárias',"showTab('quests')"]}
+    {ic:'👋',t:'Bem-vindo a Atheria!',l:'Olá, <b>'+nm+'</b>! Sou o <b>Mensageiro do Reino</b>. São só 4 passos rápidos.',items:[
+      ['⚔️','O combate é <b>automático</b>: seu herói luta sozinho e avança de estágio.'],
+      ['🎒','Equipe os itens que os monstros deixam na <b>Mochila</b>.']]},
+    {ic:'✨',t:'Skills',l:'A cada nível você ganha <b>1 ponto de skill</b>.',items:[
+      ['🔁','Em <b>Herói → Skills</b>, deixe o <b>Ataque automático</b> ligado.'],
+      ['⬆️','Toque em <b>APRIMORAR</b> para upar (até o nível 10).']],go:['Abrir Skills',"showTab('character');setCharacterSubTab('skills')"]},
+    {ic:'📊',t:'Status',l:'A cada nível você ganha <b>5 pontos</b>. Use o <b>＋</b> em <b>Herói → Status</b>.',items:[],cls:true,go:['Distribuir pontos',"showTab('character');setCharacterSubTab('status')"]},
+    {ic:'📜',t:'Missões Diárias',l:'Complete todo dia para ganhar recompensas. Eu te aviso!',items:[
+      ['🏰','<b>Nv. 20</b> libera Dungeons, Boss Mundial e Subclasse.']],go:['Ver Missões',"showTab('quests')"]}
   ];
 }
 let idx=0,list=[];
@@ -114,7 +100,7 @@ function open(){
   if(!ready())return;inject();document.getElementById('frwModal')?.remove();
   list=pages();idx=0;
   const m=document.createElement('div');m.id='frwModal';
-  m.innerHTML='<div class="box" role="dialog" aria-label="Boas-vindas"><div class="top"><small></small><button type="button" class="skip">Pular ✕</button></div><div class="pg"></div><div class="ft"><button type="button" class="nb prev">‹ Voltar</button><div class="dots"></div><button type="button" class="nb next"></button></div></div>';
+  m.innerHTML='<div class="box" role="dialog" aria-label="Boas-vindas"><div class="top"><small></small><button type="button" class="skip">Pular guia ✕</button></div><div class="pg"></div><div class="ft"><button type="button" class="nb prev">‹ Voltar</button><div class="dots"></div><button type="button" class="nb next"></button></div></div>';
   document.body.appendChild(m);
   m.querySelector('.skip').onclick=close;
   m.querySelector('.prev').onclick=()=>{if(idx>0){idx--;render()}};
