@@ -274,7 +274,8 @@
       try { inRaid = !!raidArenaSessionId; } catch (e) {}
       try { inCoop = !!coopDungeonViewing; } catch (e) {}
       if (inRaid || inCoop) return orig.apply(this, arguments);
-      openBuildTab(slot);
+      /* o botão Build (sem slot) abre o montador sem slot escolhido; o "+" vazio já escolhe o slot */
+      openBuildTab(pillClick ? -1 : slot);
     };
     b.__frsPreset = true;
     A.build = b;
@@ -297,6 +298,11 @@
       u.__frsPreset = true; A.upgrade = u;
     }
   }
+  var pillClick = false;
+  document.addEventListener('click', function (ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest('[data-frm-act="build"]') : null;
+    pillClick = !!b && !b.hasAttribute('data-slot');
+  }, true);
   function hook() {
     hookSkillsTab();
     hookCharacter();
