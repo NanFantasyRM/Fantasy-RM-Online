@@ -1,0 +1,10 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {auditPlayer} from './player-audit.mjs';
+const valid=()=>({level:1,stage:1,player:{level:1,stage:1,gold:0,crystals:10,bag:[],equip:{},pets:[]}});
+test('valid save',()=>assert.deepEqual(auditPlayer(valid()),[]));
+test('negative currency',()=>{const r=valid();r.player.gold=-1;assert.ok(auditPlayer(r).some(a=>a.field==='gold'))});
+test('invalid inventory',()=>{const r=valid();r.player.bag={};assert.ok(auditPlayer(r).some(a=>a.field==='bag'))});
+test('progression mismatch',()=>{const r=valid();r.level=2;assert.ok(auditPlayer(r).some(a=>a.reason==='summary_mismatch'))});
+test('missing save',()=>assert.equal(auditPlayer({})[0].reason,'invalid_save'));
+test('invalid equipment',()=>{const r=valid();r.player.equip=[];assert.ok(auditPlayer(r).some(a=>a.field==='equip'))});
