@@ -32,6 +32,17 @@
 const TAU = Math.PI * 2;
 const R = (a, b) => a + Math.random() * (b - a);
 const hsl = (h, s = 100, l = 60, a = 1) => `hsla(${((h % 360) + 360) % 360},${s}%,${l}%,${Math.max(0, Math.min(1, a))})`;
+/* Efeitos desenhados (spritesheets) registrados para todas as instâncias: registerSheet('Gelo', [{...}, {...}]) */
+export const SHEETS = {};
+const IMGS = new Map();
+/* carregamento leve: as imagens só baixam quando a skill é usada pela 1ª vez, ou aos poucos depois que o jogo abriu */
+const QUEUE = [];
+function imgFor(src) { let img = IMGS.get(src); if (!img) { img = new Image(); img.decoding = 'async'; IMGS.set(src, img); QUEUE.push(src); } return img; }
+export function loadSheetImg(img, src) { if (!img.src) img.src = src; }
+export function registerSheet(name, cfgs) {
+  SHEETS[slug(name)] = [].concat(cfgs).map(c => c.src ? { ...c, img: imgFor(c.src) } : { ...c });
+}
+if (typeof window !== 'undefined') setTimeout(function drip() { const src = QUEUE.shift(); if (!src) return; const img = IMGS.get(src); if (img && !img.src) { img.onload = img.onerror = () => setTimeout(drip, 400); img.src = src; } else drip(); }, 8000);
 export const slug = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
 
 /* sprite de brilho (gradiente radial) em cache: deixa partículas macias em vez de bolinhas duras */
@@ -167,16 +178,20 @@ export class SkillFX {
     const S = this.S; this.gy = (this.ground ?? 22 * S) / S;
     const f = o.from || { x: 70 * S, y: 150 * S }, t = o.to || f, a = { x: f.x / S, y: f.y / S }, b = { x: t.x / S, y: t.y / S };
     const lv = k.lv || 1, sup = this.isSupport(name), hue = k.p.h ?? (k.p.hs ? k.p.hs[0] : 50), boost = [1, 1, 1.25, 1.6][lv] * Math.sqrt(this.I);
-    const wu = [0, .12, .2, .45][lv] * (sup ? .6 : 1) * (o.windup ?? 1), dir = Math.sign(b.x - a.x) || 1, g = { a, b, s: o.scale || 1 }, sh = this.sheets[slug(name)];
-    this.boost = boost; this.charge(a.x, a.y, wu, hue, lv); this.kick(o.casterId, 0, 0, -.1);
-    if (lv === 3 && this.cinematic) { this.banner = { text: k.name, t: 0, d: wu + .95, h: hue }; this.dimT = Math.max(this.dimT, wu + .85); this.dimH = hue; this.zt = .05; this.focus = { x: (a.x + b.x) / 2 * S, y: (a.y + b.y) / 2 * S }; }
+    const wu = [0, .12, .2, .45][lv] * (sup ? .6 : 1) * (o.windup ?? 1), dir = Math.sign(b.x - a.x) || 1, g = { a, b, s: o.scale || 1 }, shs = [].concat(this.sheets[slug(name)] || SHEETS[slug(name)] || []), sh = shs.find(x => x.replace) || shs[0];
+    shs.forEach(cf => { if (cf.img && !cf.img.src) cf.img.src = cf.src; });
+    const art = shs.length > 0;
+    this.boost = boost; if (!art) this.charge(a.x, a.y, wu, hue, lv); this.kick(o.casterId, 0, 0, -.1);
+    if (lv === 3 && this.cinematic) { this.banner = { text: k.name, t: 0, d: wu + .95, h: hue }; if (!art) this.dimT = Math.max(this.dimT, wu + .85); this.dimH = hue; this.zt = .05; this.focus = { x: (a.x + b.x) / 2 * S, y: (a.y + b.y) / 2 * S }; }
     this.at(wu, () => {
       this.boost = boost; this.ult = lv === 3; this.zt = 0; this.flH = hue; this.cast = { t: o.targetId, dir };
       this.kick(o.casterId, (['melee', 'dash', 'shadow'].includes(k.t) || k.p.lunge || k.p.mode === 'swing') ? dir * (16 + lv * 8) : -dir * 4, 0, .18);
-      if (lv >= 2) this.ring(a.x, a.y + this.gy, 8, 50 * boost, .4, hue, 3, 70, .35);
-      if (lv === 3) { this.fl = Math.max(this.fl, .3); }
-      if (!(sh && sh.replace)) { T[k.t].call(this, g, k.p); if (k.p.ico && k.t !== 'icon') this.iconFx(g, k.p, true); }
-      if (sh) this.sheet(sh, a, b);
+      if (!art && lv >= 2) this.ring(a.x, a.y + this.gy, 8, 50 * boost, .4, hue, 3, 70, .35);
+      if (!art && lv === 3) { this.fl = Math.max(this.fl, .3); }
+      const lead = shs.reduce((m, c) => Math.max(m, c.bolt ? (c.delay || 0) + (c.dur || .26) : c.where === 'path' ? (c.delay || 0) + .5 : 0), 0), code = () => { T[k.t].call(this, g, k.p); if (k.p.ico && k.t !== 'icon') this.iconFx(g, k.p, true); };
+      if (!shs.length) code();
+      else shs.forEach(cf => { if (cf.bolt) return; const D = cf.dur || .6, t = (cf.delay || 0) + (cf.where === 'path' ? .55 : cf.where === 'caster' ? .3 : .5) * D; this.at(t, () => this.spriteImpact(cf, a, b)); });
+      shs.forEach(cf => { const go = () => cf.bolt ? this.bolt(cf, a, b) : this.sheet(cf, a, b, dir); cf.delay ? this.at(cf.delay, go) : go(); });
     });
     return true;
   }
@@ -228,15 +243,60 @@ export class SkillFX {
   }
 
   bindSheet(name, cfg) { const img = new Image(); img.src = cfg.src; this.sheets[slug(name)] = { ...cfg, img }; }
-  sheet(cf, a, b) {
-    const D = cf.travel || cf.frames / (cf.fps || 24), where = cf.where || 'target';
+  /* efeito novo que acompanha as artes: clarão, ondas no chão, faíscas e tremor na cor do efeito */
+  spriteImpact(cf, a, b) {
+    const h = cf.h ?? 50, sz = cf.size || 1.4, rad = sz * 18, self = cf.where === 'caster', p = self ? a : b, gy = this.gy;
+    if (self) {
+      this.ring(p.x, p.y + gy, 6, rad * 1.2, .45, h, 2, 72, .3);
+      this.run(.5, (dt, k) => { if (Math.random() < .35) this.emit(p.x + R(-rad * .6, rad * .6), p.y + gy - R(0, 6), 1, { h: [h - 10, h + 10], s: [18, 50], a: [-Math.PI * .6, -Math.PI * .4], l: [.4, .7], r: [1.2, 2.4], drag: .97 }); }, 0);
+      return;
+    }
+    this.run(.2, 0, (c, k) => { c.globalCompositeOperation = 'lighter'; blob(c, p.x, p.y, rad * (.35 + .6 * k), h, 70, (1 - k) * .5); });
+    this.ring(p.x, p.y + gy * .92, 6, rad * 1.4, .35, h, 2, 70, .3);
+    this.emit(p.x, p.y, Math.round(4 + sz * 2), { h: [h - 12, h + 12], s: [60, 160], l: [.2, .4], r: [1.2, 2.6], g: 160, drag: .96 });
+    this.shake = Math.max(this.shake, 1 + sz);
+    if (this.onHit) try { this.onHit({ to: this.cast?.t, power: sz / 1.4 }); } catch (e) {}
+  }
+  /* projétil de energia do herói até o alvo (cor da skill), antes do impacto desenhado */
+  bolt(cf, a, b) {
+    const h = cf.h ?? 50, D = cf.dur || .26, r0 = (cf.size || 1) * 9, from = { x: a.x, y: a.y - 4 }, to = { x: b.x, y: b.y - 4 };
+    const pos = k => { const e = 1 - Math.pow(1 - k, 2); return { x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e - Math.sin(e * Math.PI) * (cf.arc || 10) }; };
+    this.run(D, (dt, k) => { const p = pos(k); this.emit(p.x, p.y, 2, { h: [h - 10, h + 10], s: [10, 40], l: [.15, .35], r: [1.5, 3.5] }); }, (c, k) => {
+      c.globalCompositeOperation = 'lighter';
+      for (let i = 7; i >= 0; i--) { const kk = Math.max(0, k - i * .035), p = pos(kk); blob(c, p.x, p.y, r0 * (1 - i * .09), h, 60 + (i ? 0 : 20), (1 - i / 8) * .85); }
+    });
+    this.at(D, () => { this.ring(to.x, to.y, 4, 26 * (cf.size || 1), .3, h, 3); this.shake = Math.max(this.shake, 3); });
+  }
+  sheet(cf, a, b, dir = 1) {
+    const n = cf.frames || 5, where = cf.where || 'target', D = cf.dur || cf.travel || (cf.fps ? n / cf.fps : .6);
+    const W = cf.weights || (n === 5 ? [.75, .9, 1, 1.35, 1.1] : Array(n).fill(1)), tot = W.reduce((x, y) => x + y, 0);
     this.run(D, 0, (c, k) => {
-      const img = cf.img; if (!img.complete || !img.naturalWidth) return;
-      const fi = Math.min(Math.floor(k * cf.frames), cf.frames - 1), cols = cf.cols || cf.frames, sx = (fi % cols) * cf.fw, sy = Math.floor(fi / cols) * cf.fh;
-      const p = where === 'travel' ? { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k } : where === 'caster' ? a : b, sc = (cf.scale || 1) / this.S;
-      c.translate(p.x, p.y + (cf.oy || 0) / this.S); if (where === 'travel') c.rotate(Math.atan2(b.y - a.y, b.x - a.x));
+      const img = cf.img; if (!img || !img.complete || !img.naturalWidth) return;
+      let acc = 0, fi = n - 1; for (let i = 0; i < n; i++) { acc += W[i] / tot; if (k < acc) { fi = i; break; } }
+      const cols = cf.cols || n, sx = (fi % cols) * cf.fw, sy = Math.floor(fi / cols) * cf.fh;
+      const sc = cf.size ? cf.size * 48 / cf.fh : (cf.scale || 1) / this.S, dw = cf.fw * sc, dh = cf.fh * sc;
+      const kt = Math.min(1, k * (cf.lead || 1.25));
+      if (where === 'path') {   // sai do herói (quadros 1-2), viaja (3) e explode no alvo (4-5)
+        const sc2 = cf.size ? cf.size * 48 / cf.fh : 1, dw2 = cf.fw * sc2, dh2 = cf.fh * sc2;
+        let q, f, x, yy, s2 = 1, al = 1;
+        if (k < .3) { q = k / .3; f = q < .5 ? 0 : 1; x = a.x + (b.x - a.x) * .08; yy = a.y; s2 = .55 + .25 * q; }
+        else if (k < .55) { q = (k - .3) / .25; const e = q * q; f = 2; x = a.x + (b.x - a.x) * (.08 + .92 * e); yy = a.y + (b.y - a.y) * e; s2 = .8; }
+        else { q = (k - .55) / .45; f = q < .5 ? 3 : 4; x = b.x; yy = b.y; s2 = 1; al = q > .7 ? (1 - q) / .3 : 1; }
+        const fy = cf.feet && (k < .3 || k >= .55) ? this.gy - dh2 * s2 / 2 + 4 : 0;
+        c.globalAlpha = (cf.alpha ?? 1) * al; c.translate(x, yy + fy); if (dir < 0) c.scale(-1, 1);
+        if (k >= .3 && k < .55) { for (let i = 1; i <= 3; i++) { c.globalAlpha = .18 * (4 - i) * al; c.drawImage(cf.img, 2 * cf.fw, 0, cf.fw, cf.fh, -dw2 * s2 / 2 - i * 14 * dir * dir, -dh2 * s2 / 2, dw2 * s2, dh2 * s2); } c.globalAlpha = (cf.alpha ?? 1) * al; }
+        c.drawImage(cf.img, f * cf.fw, 0, cf.fw, cf.fh, -dw2 * s2 / 2, -dh2 * s2 / 2, dw2 * s2, dh2 * s2);
+        return;
+      }
+      const p = where === 'travel' ? { x: a.x + (b.x - a.x) * kt, y: a.y + (b.y - a.y) * kt } : where === 'caster' ? a : where === 'mid' ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } : b;
+      const y = cf.feet ? this.gy - dh / 2 + (cf.sink || 4) : (cf.oy || 0);
+      c.globalAlpha = (cf.alpha ?? 1) * (k > .82 ? Math.max(0, (1 - k) / .18) : k < .06 ? k / .06 : 1);
+      c.translate(p.x + (cf.ox || 0) * dir, p.y + y);
+      if (where === 'travel') { c.rotate(Math.atan2(b.y - a.y, b.x - a.x) * (cf.rot ?? 0)); if (dir < 0) c.scale(-1, 1); }
+      else if (dir < 0 && cf.flip !== false) c.scale(-1, 1);
       if (cf.add) c.globalCompositeOperation = 'lighter';
-      c.drawImage(img, sx, sy, cf.fw, cf.fh, -cf.fw * sc / 2, -cf.fh * sc / 2, cf.fw * sc, cf.fh * sc);
+      c.drawImage(img, sx, sy, cf.fw, cf.fh, -dw / 2, -dh / 2, dw, dh);
+      if (cf.glow) { c.globalCompositeOperation = 'lighter'; c.globalAlpha *= cf.glow; c.drawImage(img, sx, sy, cf.fw, cf.fh, -dw / 2, -dh / 2, dw, dh); }
     });
   }
 
