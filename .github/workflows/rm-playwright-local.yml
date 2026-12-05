@@ -1,0 +1,97 @@
+name: RM Playwright - local test
+on:
+  push:
+    branches: [guardian-rm]
+    paths:
+      - '.github/workflows/rm-playwright-local.yml'
+      - 'index.html'
+      - 'bot/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  entry:
+    if: github.repository == 'NanFantasyRM/Fantasy-RM-Online' && github.ref == 'refs/heads/guardian-rm'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        bot: [sentinel, tester]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --ignore-scripts playwright@1.56.1
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Open local game and record entry
+        env:
+          RM_BOT: ${{ matrix.bot }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p bot/reports/local
+          python3 -m http.server 8785 --bind 127.0.0.1 >"$RUNNER_TEMP/rm-local-http.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 1 --fail --silent --output /dev/null http://127.0.0.1:8785/
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { readFile, stat } from 'node:fs/promises';
+          import { chromium } from 'playwright';
+
+          const local = 'http://127.0.0.1:8785';
+          const testDb = 'https://syowzuezyhpowklpyntl.supabase.co';
+          const dir = 'bot/reports/local';
+          const bot = process.env.RM_BOT;
+          const html = await readFile('index.html', 'utf8');
+          assert.deepEqual([...new Set(html.match(/https:\/\/[a-z0-9]+\.supabase\.co/g))], [testDb]);
+
+          const browser = await chromium.launch();
+          try {
+            const context = await browser.newContext({
+              serviceWorkers: 'block',
+              viewport: { width: 1280, height: 800 },
+              recordVideo: { dir, size: { width: 1280, height: 800 } },
+            });
+            await context.route('**/*', async route => {
+              const request = route.request();
+              const origin = new URL(request.url()).origin;
+              // The entry test is deliberately unauthenticated and offline beyond loopback.
+              if (origin !== local || !['GET', 'HEAD'].includes(request.method())) return route.abort();
+              const response = await route.fetch({ maxRedirects: 0 });
+              if (response.status() >= 300 && response.status() < 400) return route.abort();
+              await route.fulfill({ response });
+            });
+            await context.routeWebSocket('**/*', socket => socket.close());
+            const page = await context.newPage();
+            const video = page.video();
+            const response = await page.goto(local + '/', { waitUntil: 'domcontentloaded', timeout: 25000 });
+            const title = await page.title();
+            assert.equal(response?.status(), 200);
+            assert.match(title, /^Fantasy RM Online(?:\s*\|.*)?$/);
+            await page.locator('input#pass[type="password"]').waitFor({ state: 'visible', timeout: 15000 });
+            await page.screenshot({ path: dir + '/' + bot + '.png' });
+            await context.close();
+            await video.saveAs(dir + '/' + bot + '.webm');
+            const png = await stat(dir + '/' + bot + '.png');
+            const webm = await stat(dir + '/' + bot + '.webm');
+            assert.ok(png.size > 0 && webm.size > 0);
+            console.log(JSON.stringify({ bot, http: response.status(), title, passwordField: true, pngBytes: png.size, webmBytes: webm.size }));
+          } finally {
+            await browser.close();
+          }
+          JS
+      - name: Store evidence in the private repository
+        if: github.event.repository.private == true && success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rm-local-entry-${{ matrix.bot }}
+          path: |
+            bot/reports/local/${{ matrix.bot }}.png
+            bot/reports/local/${{ matrix.bot }}.webm
+          retention-days: 7
+          if-no-files-found: error
