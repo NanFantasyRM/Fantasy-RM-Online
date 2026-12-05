@@ -165,7 +165,7 @@ try {
       console.error('Executor de teste indisponível. Nenhuma credencial foi exibida.');
       if (once) process.exitCode = 1;
     }
-    if (!stopping && !once) await sleep(15000, undefined, { signal: shutdown.signal }).catch(() => {});
+    if (!stopping && !once) await sleep(60000, undefined, { signal: shutdown.signal }).catch(() => {});
   } while (!stopping && !once);
 } finally {
   await lock.close();
