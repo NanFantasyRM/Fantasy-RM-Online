@@ -157,7 +157,62 @@ $('tasks').onclick=async()=>{
   }catch{modal('Tarefas','Não foi possível consultar a fila.',bot)}
 };
 $('report').onclick=()=>send('Último relatório');
-$('settings').onclick=()=>{if(window.confirm('Encerrar sessão?'))logout()};
+$('settings').onclick=()=>{
+  if(!signedIn)return;
+  const dialog=document.createElement('dialog');
+  const heading=document.createElement('h2');
+  heading.textContent='Credenciais dos executores de teste';
+  const select=document.createElement('select');
+  select.setAttribute('aria-label','Executor');
+  select.add(new Option('Sentinel RM','sentinel'));
+  select.add(new Option('Tester RM','tester'));
+  const issue=document.createElement('button');
+  issue.textContent='Emitir ou renovar';
+  const revoke=document.createElement('button');
+  revoke.textContent='Revogar';
+  const signOut=document.createElement('button');
+  signOut.textContent='Encerrar sessão';
+  const close=document.createElement('button');
+  close.textContent='Fechar';
+  const status=document.createElement('p');
+  status.setAttribute('role','status');
+  const secret=document.createElement('textarea');
+  secret.readOnly=true;
+  secret.hidden=true;
+  secret.setAttribute('aria-label','Credencial mostrada uma única vez');
+  const hex=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+  async function configure(revoking){
+    const bot=select.value;
+    if(!window.confirm((revoking?'Revogar':'Substituir')+' a credencial de '+select.selectedOptions[0].text+'?'))return;
+    issue.disabled=revoke.disabled=select.disabled=close.disabled=signOut.disabled=true;
+    secret.value='';
+    secret.hidden=true;
+    status.textContent='Aguarde…';
+    try{
+      const token=revoking?'':hex(crypto.getRandomValues(new Uint8Array(32)));
+      const digest=revoking?null:hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))));
+      await rpc('rm_preview_worker_configure',{p_bot:bot,p_sha256:digest});
+      if(!dialog.open||!signedIn)return;
+      if(revoking){status.textContent='Credencial revogada.';return}
+      secret.value=token;
+      secret.hidden=false;
+      status.textContent='Válida por 24 horas. Salve o valor no gerenciador de segredos do executor antes de fechar.';
+    }catch{
+      status.textContent='Não foi possível confirmar a alteração. Verifique sua sessão com segundo fator e tente novamente.';
+    }finally{
+      issue.disabled=revoke.disabled=select.disabled=close.disabled=signOut.disabled=false;
+    }
+  }
+  issue.onclick=()=>configure(false);
+  revoke.onclick=()=>configure(true);
+  close.onclick=()=>dialog.close();
+  signOut.onclick=()=>{dialog.close();logout()};
+  dialog.addEventListener('cancel',e=>{if(issue.disabled)e.preventDefault()});
+  dialog.addEventListener('close',()=>{secret.value='';dialog.remove()});
+  dialog.append(heading,select,issue,revoke,status,secret,close,signOut);
+  document.body.append(dialog);
+  dialog.showModal();
+};
 async function logout(){
   signedIn=false;history={};render();
   sessionStorage.removeItem(recoveryKey);
