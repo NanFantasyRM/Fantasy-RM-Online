@@ -209,7 +209,46 @@ $('settings').onclick=()=>{
   signOut.onclick=()=>{dialog.close();logout()};
   dialog.addEventListener('cancel',e=>{if(issue.disabled)e.preventDefault()});
   dialog.addEventListener('close',()=>{secret.value='';dialog.remove()});
-  dialog.append(heading,select,issue,revoke,status,secret,close,signOut);
+  const evidence=document.createElement('button');
+  evidence.textContent='Ver evidências';
+  const gallery=document.createElement('section');
+  select.addEventListener('change',()=>gallery.replaceChildren());
+  evidence.onclick=async()=>{
+    const bot=select.value;
+    evidence.disabled=true;
+    gallery.textContent='Carregando evidências…';
+    try{
+      const rows=await rpc('rm_evidence_list',{p_bot:bot});
+      if(!dialog.open||select.value!==bot)return;
+      gallery.replaceChildren();
+      if(!rows.length){gallery.textContent='Nenhuma evidência disponível para este bot.';return}
+      for(const row of rows){
+        const button=document.createElement('button');
+        button.textContent=(row.media_type==='image/png'?'Captura':'Vídeo')+' · execução '+row.run_id;
+        const item=document.createElement('div');
+        item.append(button,document.createTextNode(' '+new Date(row.captured_at).toLocaleString('pt-BR')));
+        button.onclick=async()=>{
+          button.disabled=true;
+          try{
+            const {data,error}=await db.storage.from('rm-bot-evidence').createSignedUrl(row.path,60);
+            if(error)throw error;
+            if(!dialog.open||!item.isConnected)return;
+            item.querySelector('img,video')?.remove();
+            const media=document.createElement(row.media_type==='image/png'?'img':'video');
+            media.style.maxWidth='100%';
+            if(media.tagName==='VIDEO')media.controls=true;
+            else media.alt='Captura da execução '+row.run_id;
+            media.src=data.signedUrl;
+            item.append(media);
+          }catch{button.textContent='Falha ao abrir. Tentar novamente.'}
+          finally{button.disabled=false}
+        };
+        gallery.append(item);
+      }
+    }catch{gallery.textContent='Não foi possível carregar as evidências.'}
+    finally{evidence.disabled=false}
+  };
+  dialog.append(heading,select,issue,revoke,evidence,status,secret,gallery,close,signOut);
   document.body.append(dialog);
   dialog.showModal();
 };
