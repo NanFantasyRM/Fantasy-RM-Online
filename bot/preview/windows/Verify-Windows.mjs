@@ -47,7 +47,23 @@ try{
     await page.goto(origin+'/',{waitUntil:'domcontentloaded'});
     await page.locator('input#pass[type="password"]').waitFor({state:'visible'});
   }
-  console.log('DPAPI, credential rotation on disk, two loopback ports and Chromium passed.');
+  await writePrivateState(file,{active:'a'.repeat(64)});
+  process.env.RM_BOT='sentinel';
+  process.env.RM_AUTOMATION_CREDENTIAL_FILE=file;
+  process.argv.push('--once');
+  const fetchReal=globalThis.fetch;
+  let requests=0;
+  try{
+    globalThis.fetch=async (url,options)=>{
+      assert.match(String(url),/^https:\/\/syowzuezyhpowklpyntl\.supabase\.co\/functions\/v1\/rm-automation-media$/);
+      assert.equal(options.headers['x-rm-action'],'session');
+      requests++;
+      return new Response(null,{status:403});
+    };
+    await import('../automatic-media.mjs');
+    assert.equal(requests,1);
+  }finally{globalThis.fetch=fetchReal}
+  console.log('DPAPI, credential rotation on disk, two loopback ports, Chromium and fail-closed worker passed.');
 }finally{
   await browser?.close();
   workers.forEach(worker=>worker.kill());
