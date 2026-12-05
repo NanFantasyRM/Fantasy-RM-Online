@@ -1,14 +1,15 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { chmod, lstat, mkdtemp, open, readFile, rename, rm, writeFile } from 'node:fs/promises';
-import { dirname, isAbsolute, join } from 'node:path';
+import { lstat, mkdtemp, open, readFile, rm } from 'node:fs/promises';
+import { isAbsolute, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
+import { checkPrivateState, readPrivateState, writePrivateState } from './private-state.mjs';
 import { closeGame, enterGame, gameCredential, gameStep, installGameRouting } from './game-session.mjs';
 
 const broker = 'https://syowzuezyhpowklpyntl.supabase.co/functions/v1/rm-automation-media';
-const local = 'http://127.0.0.1:8785';
+const local = 'http://127.0.0.1:'+(process.env.RM_LOCAL_PORT==='8786'?'8786':'8785');
 const { RM_BOT: bot, RM_AUTOMATION_CREDENTIAL_FILE: statePath } = process.env;
 const once = process.argv.includes('--once');
 const gamePath = process.env.RM_GAME_CREDENTIAL_FILE;
@@ -18,12 +19,7 @@ if (!['sentinel', 'tester'].includes(bot) || !statePath || !isAbsolute(statePath
   throw new Error('Informe o bot e o caminho absoluto do arquivo privado de credencial.');
 }
 process.umask(0o077);
-for (const path of [dirname(statePath), statePath]) {
-  const info = await lstat(path);
-  if (info.isSymbolicLink() || (info.mode & 0o077) !== 0 || info.uid !== process.getuid()) {
-    throw new Error('O arquivo e a pasta da credencial devem ser privados e pertencer ao executor.');
-  }
-}
+await checkPrivateState(statePath);
 const lockPath = statePath + '.lock';
 const lock = await open(lockPath, 'wx', 0o600);
 let stopping = false;
@@ -47,30 +43,15 @@ async function call(action, token, headers = {}, body) {
   return response.json();
 }
 
-async function save(state) {
-  const temp = statePath + '.' + randomBytes(8).toString('hex');
-  try {
-    await writeFile(temp, JSON.stringify(state), { mode: 0o600, flag: 'wx' });
-    const file = await open(temp, 'r+');
-    try { await file.sync(); } finally { await file.close(); }
-    await rename(temp, statePath);
-    await chmod(statePath, 0o600);
-    const directory = await open(dirname(statePath), 'r');
-    try { await directory.sync(); } finally { await directory.close(); }
-  } finally {
-    await rm(temp, { force: true });
-  }
-}
-
 async function session() {
-  const state = JSON.parse(await readFile(statePath, 'utf8'));
+  const state = await readPrivateState(statePath);
   if (!tokenPattern.test(state.active ?? '') || (state.pending && !tokenPattern.test(state.pending))) {
     throw new Error('Credencial inválida.');
   }
   if (state.pending) {
     const pending = await call('session', state.pending);
     if (pending?.bot === bot) {
-      await save({ active: state.pending });
+      await writePrivateState(statePath,{ active: state.pending });
       return state.pending;
     }
   }
@@ -80,12 +61,12 @@ async function session() {
   if (Date.parse(current.expires_at) - Date.now() > 55 * 60 * 1000) return state.active;
 
   const next = state.pending ?? randomBytes(32).toString('hex');
-  await save({ active: state.active, pending: next });
+  await writePrivateState(statePath,{ active: state.active, pending: next });
   const renewed = await call('rotate', state.active, {
     'x-rm-next-digest': createHash('sha256').update(next).digest('hex'),
   });
   if (renewed?.bot !== bot) return null;
-  await save({ active: next });
+  await writePrivateState(statePath,{ active: next });
   return next;
 }
 

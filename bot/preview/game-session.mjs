@@ -1,6 +1,5 @@
 import { createHmac } from 'node:crypto';
-import { lstat, readFile } from 'node:fs/promises';
-import { dirname, isAbsolute } from 'node:path';
+import { readPrivateState } from './private-state.mjs';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 const bots = {
@@ -8,7 +7,7 @@ const bots = {
   tester: { email: 'testerfantasyrmteste@gmail.com', cls: 'Assassino' },
 };
 const database = 'https://syowzuezyhpowklpyntl.supabase.co';
-const local = 'http://127.0.0.1:8785';
+const local = 'http://127.0.0.1:'+(process.env.RM_LOCAL_PORT==='8786'?'8786':'8785');
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
@@ -34,15 +33,7 @@ export function gameTotp(secret, timestamp = Date.now()) {
 }
 
 export async function gameCredential(path) {
-  if (!isAbsolute(path)) throw new Error('Use um caminho absoluto para a credencial de jogo.');
-  for (const [target, directory] of [[dirname(path),true],[path,false]]) {
-    const info = await lstat(target);
-    if (info.uid !== process.getuid() || (info.mode & 0o077) !== 0 ||
-      !(directory ? info.isDirectory() : info.isFile())) {
-      throw new Error('A credencial de jogo deve pertencer ao executor e ser privada.');
-    }
-  }
-  const value = JSON.parse(await readFile(path, 'utf8'));
+  const value = await readPrivateState(path);
   if (typeof value.password !== 'string' || !value.password ||
       !uuid.test(value.factorId ?? '') || !/^[a-f0-9]{64}$/.test(value.serviceToken ?? '')) {
     throw new Error('Credencial de jogo incompleta.');
@@ -148,3 +139,4 @@ export async function closeGame(page) {
     // The server lease also expires independently of the browser.
   }
 }
+

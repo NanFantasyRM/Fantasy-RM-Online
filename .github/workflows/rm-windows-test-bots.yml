@@ -1,0 +1,45 @@
+name: RM Windows launcher validation
+on:
+  push:
+    branches: [guardian-rm]
+    paths:
+      - 'Instalar-Bots-Teste.cmd'
+      - 'Gerenciar-Bots-Teste.cmd'
+      - 'bot/preview/windows/**'
+      - 'bot/preview/private-state.mjs'
+      - '.github/workflows/rm-windows-test-bots.yml'
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check scripts and disabled startup settings
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Get-ChildItem bot/preview/windows -Filter *.ps1 | ForEach-Object {
+            $tokens = $null
+            $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName,[ref]$tokens,[ref]$errors)
+            if ($errors.Count) { throw ($errors | Out-String) }
+          }
+          $settings = New-ScheduledTaskSettingsSet -Disable -RestartCount 20 -RestartInterval (New-TimeSpan -Minutes 1)
+          $trigger = New-ScheduledTaskTrigger -AtStartup
+          if ($settings.Enabled -or $settings.RestartCount -ne 20 -or !$trigger.Enabled) { throw 'Unexpected scheduled task settings' }
+      - name: Install pinned browser runtime
+        shell: powershell
+        run: |
+          npm.cmd install --no-save --ignore-scripts --no-audit --no-fund playwright@1.56.1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node node_modules/playwright/cli.js install chromium
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Validate native DPAPI and loopback browser
+        run: node bot/preview/windows/Verify-Windows.mjs
