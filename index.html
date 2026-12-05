@@ -2836,7 +2836,12 @@ async function rmTestConfigureGameSession(){
  if(error||!['player','isolated','disabled'].includes(mode))throw new Error('Não foi possível verificar o acesso ao jogo de teste.');
  if(mode==='player')return;
  try{
-  if(mode==='disabled')throw new Error('Conta de automação desabilitada.');
+  if(mode==='disabled'){
+   const email=onlineUser?.email?.toLowerCase();
+   if(email==='guardianfantasyrmteste@gmail.com')throw new Error('A conta identificada é Guardian RM. Use Entrar como Sentinel ou Entrar como Tester para a validação.');
+   const label=Object.entries(rmManualBotAccounts).find(([,address])=>address===email)?.[0];
+   throw new Error(label?'A janela de acesso de '+label+' está encerrada.':'Esta conta de automação não tem acesso ao jogo de teste.');
+  }
   let assurance=await sb.auth.mfa.getAuthenticatorAssuranceLevel();
   if(assurance.error)throw assurance.error;
   if(assurance.data?.currentLevel!=='aal2'){
@@ -2855,6 +2860,34 @@ async function rmTestConfigureGameSession(){
   throw error;
  }
 }
+const rmManualBotAccounts={
+ sentinel:'sentinelfantasyrmteste@gmail.com',
+ tester:'testerfantasyrmteste@gmail.com'
+};
+const rmManualBotChoice=new URLSearchParams(location.search).get('bot');
+const rmManualBotEmail=Object.hasOwn(rmManualBotAccounts,rmManualBotChoice)?rmManualBotAccounts[rmManualBotChoice]:null;
+function rmTestSetupBotLoginLinks(){
+ const box=document.getElementById('onlineState');
+ const input=document.getElementById('user');
+ if(!box||!input||!onlineConfigured())return;
+ const nav=document.createElement('nav');
+ nav.setAttribute('aria-label','Contas de validação');
+ nav.style.cssText='display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:10px';
+ for(const [id,label] of [['sentinel','Entrar como Sentinel'],['tester','Entrar como Tester']]){
+  const link=document.createElement('a');
+  link.href='?bot='+id;
+  link.textContent=label;
+  link.style.color='#e6c477';
+  if(rmManualBotChoice===id)link.setAttribute('aria-current','page');
+  nav.append(link);
+ }
+ box.after(nav);
+ if(rmManualBotEmail){
+  input.value=rmManualBotEmail;
+  input.readOnly=true;
+ }
+}
+window.addEventListener('DOMContentLoaded',rmTestSetupBotLoginLinks,{once:true});
 function onlineConfigured(){return location.hostname!=='fantasy-rm-online.vercel.app'&&location.hostname.endsWith('-fantasy-rm-online.vercel.app')&&ONLINE_CONFIG.url==='https://syowzuezyhpowklpyntl.supabase.co'&&ONLINE_CONFIG.url.startsWith('https://')&&!!ONLINE_CONFIG.anonKey}
 // Supabase owns token creation, validation and refresh. This adapter only chooses where it stores its session.
 function createOnlineAuthStorage() {
@@ -2902,9 +2935,10 @@ const onlineAuthStorage=createOnlineAuthStorage();
 let onlineAuthBusy=false;
 function initOnline(){if(!onlineConfigured()||!window.supabase)return false;try{if(!sb)sb=window.supabase.createClient(ONLINE_CONFIG.url,ONLINE_CONFIG.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:onlineAuthStorage}});document.getElementById('onlineState').textContent='☁️ Servidor online configurado';return true}catch(e){console.warn(e);return false}}
 let worldAnnouncementTimer=null,worldAnnouncementLast=0,worldAnnouncementShownAt=0;async function checkWorldAnnouncement(){if(!sb||!onlineUser)return;let box=document.getElementById('worldAnnouncement');if(!box)return;let now=new Date().toISOString(),{data,error}=await sb.from('world_announcements').select('id,message,expires_at').gt('expires_at',now).order('created_at',{ascending:false}).limit(1).maybeSingle();if(error||!data){box.classList.add('hidden');worldAnnouncementLast=0;return}let repeat=String(data.message||'').startsWith('[REPEAT] '),msg=repeat?String(data.message).slice(9):data.message,ts=Date.now();if(data.id!==worldAnnouncementLast){worldAnnouncementLast=data.id;worldAnnouncementShownAt=ts;box.innerHTML='<span class="worldAnnouncementText">👑 [ANÚNCIO MUNDIAL] '+escapeHtml(msg)+'</span>';box.classList.remove('hidden');return}if(repeat){let elapsed=ts-worldAnnouncementShownAt;if(elapsed>=60000){worldAnnouncementShownAt=ts;box.innerHTML='<span class="worldAnnouncementText">👑 [ANÚNCIO MUNDIAL] '+escapeHtml(msg)+'</span>';box.classList.remove('hidden')}else if(elapsed>=10000)box.classList.add('hidden')}else{box.innerHTML='<span class="worldAnnouncementText">👑 [ANÚNCIO MUNDIAL] '+escapeHtml(msg)+'</span>';box.classList.remove('hidden')}}function startWorldAnnouncementWatch(){if(worldAnnouncementTimer)clearInterval(worldAnnouncementTimer);checkWorldAnnouncement();worldAnnouncementTimer=setInterval(checkWorldAnnouncement,5000)}
-async function restoreOnlineSession(){if(onlineAuthBusy||!initOnline())return;onlineAuthBusy=true;try{document.getElementById('onlineState').textContent='☁️ Verificando sessão salva...';let {data,error}=await sb.auth.getSession();if(error)throw error;let session=data?.session;if(!session?.user){document.getElementById('onlineState').textContent='☁️ Servidor online configurado';return}onlineUser=session.user;startWorldAnnouncementWatch();document.getElementById('onlineState').textContent='☁️ Conta reconhecida. Entrando...';await enterOnlineAccount(onlineUser.email||'')}catch(e){console.warn('Falha ao restaurar sessão:',e);document.getElementById('onlineState').textContent='☁️ Servidor online configurado'}finally{onlineAuthBusy=false}}
+async function restoreOnlineSession(){if(onlineAuthBusy||!initOnline())return;onlineAuthBusy=true;try{document.getElementById('onlineState').textContent='☁️ Verificando sessão salva...';let {data,error}=await sb.auth.getSession();if(error)throw error;let session=data?.session;if(!session?.user){document.getElementById('onlineState').textContent='☁️ Servidor online configurado';return}if(rmManualBotEmail && session.user.email?.toLowerCase()!==rmManualBotEmail){await sb.auth.signOut({scope:'local'});document.getElementById('onlineState').textContent='Use a senha da conta selecionada.';return}onlineUser=session.user;startWorldAnnouncementWatch();document.getElementById('onlineState').textContent='☁️ Conta reconhecida. Entrando...';await enterOnlineAccount(onlineUser.email||'')}catch(e){console.warn('Falha ao restaurar sessão:',e);document.getElementById('onlineState').textContent='☁️ Servidor online configurado'}finally{onlineAuthBusy=false}}
 window.addEventListener('load',()=>restoreOnlineSession());
 async function registerOnline(){
+ if(rmManualBotEmail)return toast('Use a conta de teste existente.');
  if(onlineAuthBusy)return;
  if(!initOnline())return toast('Supabase ainda não configurado. Use config.js/ONLINE_CONFIG.');
  const email=document.getElementById('user').value.trim(),passwordField=document.getElementById('pass');
@@ -2923,7 +2957,7 @@ async function registerOnline(){
  }catch(e){toast(e.message||'Não foi possível criar a conta.')}
  finally{finishStorage(sessionCreated);onlineAuthBusy=false}
 }
-async function login(){if(onlineAuthBusy)return;let email=document.getElementById('user').value.trim(),password=document.getElementById('pass').value,btn=document.querySelector('#login .primary'),state=document.getElementById('onlineState');if(!onlineConfigured())return toast('Servidor indisponível neste endereço.');if(!initOnline())return toast('Não foi possível iniciar a autenticação.');if(!email||!password)return toast('Digite e-mail e senha.');
+async function login(){if(onlineAuthBusy)return;let email=rmManualBotEmail||document.getElementById('user').value.trim(),password=document.getElementById('pass').value,btn=document.querySelector('#login .primary'),state=document.getElementById('onlineState');if(!onlineConfigured())return toast('Servidor indisponível neste endereço.');if(!initOnline())return toast('Não foi possível iniciar a autenticação.');if(!email||!password)return toast('Digite e-mail e senha.');
  onlineAuthBusy=true;
  const finishStorage=onlineAuthStorage.select(document.getElementById('rememberLogin').checked);
  let sessionCreated=false;
