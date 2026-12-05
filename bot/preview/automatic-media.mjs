@@ -74,6 +74,7 @@ async function session() {
   }
   const current = await call('session', state.active);
   if (current?.bot !== bot) return null;
+  if (once) return state.active;
   if (Date.parse(current.expires_at) - Date.now() > 55 * 60 * 1000) return state.active;
 
   const next = state.pending ?? randomBytes(32).toString('hex');
