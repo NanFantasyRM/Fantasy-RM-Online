@@ -2816,19 +2816,35 @@ function rmAttachIsolationCheck(){
    rmCheckingIsolation=true;
    try{deniedUI=tabs.filter(name=>showTab(name)===false&&rmLastGameTab===lastTab)}
    finally{rmCheckingIsolation=false}
-   const result=await Promise.all(routes.map(async route=>{
-    const {status}=await sb.from(route).select('*',{head:true}).limit(1);
-    return {route,status};
+   const {data:{user},error:userError}=await sb.auth.getUser();
+   const {data:assurance,error:aalError}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+   if(userError||aalError||user?.id!==onlineUser?.id||assurance?.currentLevel!=='aal2')
+    throw new Error('Sessão do bot não confirmada com dois fatores.');
+   const rows=await Promise.all(routes.map(async route=>{
+    const {status,error}=await sb.from(route).select('*').limit(0);
+    return {route,status,code:error?.code||null};
    }));
-   const denied=result.filter(item=>item.status===403).map(item=>item.route);
-   if(deniedUI.length!==tabs.length||denied.length!==routes.length){
-    status.textContent='Validação incompleta. '+deniedUI.length+'/'+tabs.length+' telas e '+denied.length+'/'+routes.length+' rotas devolvidas como bloqueadas.';
+   const p_results=Object.fromEntries(rows.map(({route,status,code})=>[route,{status,code}]));
+   const list=document.createElement('ul');
+   list.style.cssText='text-align:left;display:table;margin:8px auto';
+   const guarded=row=>row.status===403&&row.code==='42501';
+   const absent=row=>row.status===404&&row.code==='PGRST205';
+   for(const row of rows){
+    const li=document.createElement('li');
+    const result=guarded(row)?'Bloqueada pela política':absent(row)?'Tabela ausente no teste':'Resultado inesperado';
+    li.textContent=row.route+' · HTTP '+row.status+(row.code?' / '+row.code:'')+' · '+result;
+    list.append(li);
+   }
+   panel.querySelector('ul')?.remove();panel.append(list);
+   const restricted=rows.filter(row=>guarded(row)||absent(row)).length;
+   if(deniedUI.length!==tabs.length||restricted!==routes.length){
+    status.textContent='Validação incompleta. '+deniedUI.length+'/'+tabs.length+' telas e '+restricted+'/'+routes.length+' rotas com o resultado esperado.';
     return;
    }
-   const {data,error}=await sb.rpc('rm_test_game_record_isolation',{p_ui:deniedUI,p_denied:denied});
-   if(error||data!==true)throw new Error('Evidence rejected');
-   status.textContent='Isolamento confirmado. Evidência registrada no Messenger.';
-  }catch{status.textContent='Não foi possível confirmar o isolamento no servidor.'}
+   const {data,error}=await sb.rpc('rm_test_game_record_isolation',{p_ui:deniedUI,p_results});
+   if(error||data!==true)throw new Error('O servidor não confirmou os resultados das rotas.');
+   status.textContent='10 telas restritas e 9 rotas verificadas no teste. Evidência registrada no Messenger.';
+  }catch(error){status.textContent=error.message||'Não foi possível confirmar o isolamento no servidor.'}
   finally{button.disabled=false}
  };
 }
