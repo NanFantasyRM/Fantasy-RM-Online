@@ -71,7 +71,7 @@ try{
     await context.close();
     if(video){
       await video.saveAs(dir+'/raw.webm');
-      execFileSync('ffmpeg',['-v','error','-sseof','-'+duration,'-i',dir+'/raw.webm','-t',String(duration),'-c:v','libvpx-vp9','-deadline','realtime',dir+'/entry.webm'],{stdio:'ignore',timeout:30000});
+      execFileSync('ffmpeg',['-v','error','-i',dir+'/raw.webm','-t',String(duration),'-c:v','copy',dir+'/entry.webm'],{stdio:'ignore',timeout:30000});
       const seconds=Number(execFileSync('ffprobe',['-v','error','-show_entries','format=duration','-of','csv=p=0',dir+'/entry.webm'],{timeout:5000}).toString().trim());
       if(!Number.isFinite(seconds)||Math.abs(seconds-duration)>0.25)throw new Error('Duração inesperada');
     }
