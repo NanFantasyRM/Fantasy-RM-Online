@@ -45,6 +45,7 @@ if(task.bot!==bot||duration===undefined||task.id!==taskId.toLowerCase()||!uuid.t
 console.log('Tarefa recebida: '+task.id+' · '+task.kind);
 let dir;
 let stage='preparação';
+let recordedSeconds;
 try{
   dir=await mkdtemp(RUNNER_TEMP+'/rm-request-'+task.id+'-');
   stage='abertura do Chromium';
@@ -74,6 +75,8 @@ try{
       execFileSync('ffmpeg',['-v','error','-i',dir+'/raw.webm','-t',String(duration),'-c:v','copy',dir+'/entry.webm'],{stdio:'ignore',timeout:30000});
       const seconds=Number(execFileSync('ffprobe',['-v','error','-show_entries','format=duration','-of','csv=p=0',dir+'/entry.webm'],{timeout:5000}).toString().trim());
       if(!Number.isFinite(seconds)||Math.abs(seconds-duration)>0.25)throw new Error('Duração inesperada');
+      recordedSeconds=seconds.toFixed(3).replace('.',',');
+      console.log('Duração medida pelo FFprobe: '+recordedSeconds+' s');
     }
   }finally{await browser.close()}
   stage='upload privado';
@@ -90,7 +93,9 @@ try{
   if(!upload.ok){console.error('Storage retornou HTTP '+upload.status);throw new Error('Upload rejeitado')}
   stage='confirmação no Messenger';
   const done=await rpc('rm_media_finish',{p_id:task.id,p_lease:task.lease,p_ok:true,
-    p_detail:'Arquivo privado da tela de entrada local recebido.'});
+    p_detail:recordedSeconds
+      ? 'Vídeo privado da tela de entrada local recebido. Duração medida: '+recordedSeconds+' s.'
+      : 'Arquivo privado da tela de entrada local recebido.'});
   if(done!==true)throw new Error('Conclusão recusada');
   console.log('Tarefa concluída: '+task.id+' · '+filename+' · '+data.length+' bytes');
 }catch{
