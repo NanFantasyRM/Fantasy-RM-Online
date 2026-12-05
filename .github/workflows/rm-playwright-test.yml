@@ -44,8 +44,44 @@ jobs:
               { redirect: 'manual', signal: AbortSignal.timeout(10000),
                 headers: { 'x-vercel-trusted-oidc-idp-token': token } }
             );
+            const { iss, aud, sub, repository, ref, environment, workflow_ref } =
+              JSON.parse(Buffer.from(token.split('.')[1], 'base64url'));
+            core.info(JSON.stringify({ iss, aud, sub, repository, ref, environment, workflow_ref }));
             core.info('Preview HTTP ' + response.status);
+            const location = response.headers.get('location');
+            if (location) {
+              const target = new URL(location, response.url);
+              core.info('Redirect destination: ' + target.origin + target.pathname);
+            }
             if (response.status !== 200) throw new Error('Trusted OIDC preview check failed');
+            const { chromium } = require('playwright');
+            const browser = await chromium.launch();
+            try {
+              const origin = new URL(response.url).origin;
+              const context = await browser.newContext({ serviceWorkers: 'block' });
+              await context.route('**/*', async route => {
+                const request = route.request();
+                if (new URL(request.url()).origin !== origin ||
+                    !['GET', 'HEAD'].includes(request.method())) return route.abort();
+                const result = await route.fetch({
+                  headers: { ...request.headers(), 'x-vercel-trusted-oidc-idp-token': token },
+                  maxRedirects: 0,
+                  timeout: 10000,
+                });
+                const headers = result.headers();
+                delete headers.location;
+                await route.fulfill({ response: result, headers });
+              });
+              const page = await context.newPage();
+              const entry = await page.goto(response.url, { waitUntil: 'domcontentloaded', timeout: 20000 });
+              if (entry?.status() !== 200 || !(await page.title()).startsWith('Fantasy RM Online')) {
+                throw new Error('Playwright did not load the game entry');
+              }
+              await page.locator('input#pass[type="password"]').waitFor({ state: 'visible', timeout: 10000 });
+              core.info('Playwright verified the game entry and visible password field');
+            } finally {
+              await browser.close();
+            }
             core.setOutput('token', token);
       - name: Execute an existing preview task
         if: vars.RM_TEST_EXECUTE == 'true'
