@@ -13,6 +13,7 @@ jobs:
   entry:
     if: github.repository == 'NanFantasyRM/Fantasy-RM-Online' && github.ref == 'refs/heads/guardian-rm'
     runs-on: ubuntu-24.04
+    environment: rm-test-${{ matrix.bot }}
     timeout-minutes: 10
     strategy:
       fail-fast: false
@@ -85,13 +86,11 @@ jobs:
             await browser.close();
           }
           JS
-      - name: Store evidence in the private repository
-        if: github.event.repository.private == true && success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: rm-local-entry-${{ matrix.bot }}
-          path: |
-            bot/reports/local/${{ matrix.bot }}.png
-            bot/reports/local/${{ matrix.bot }}.webm
-          retention-days: 7
-          if-no-files-found: error
+      - name: Send evidence to private test Storage
+        if: vars.RM_EVIDENCE_UPLOAD == 'true' && success()
+        env:
+          RM_BOT: ${{ matrix.bot }}
+          RM_EVIDENCE_EMAIL: ${{ secrets.RM_EVIDENCE_EMAIL }}
+          RM_EVIDENCE_PASSWORD: ${{ secrets.RM_EVIDENCE_PASSWORD }}
+          RM_TEST_PUBLISHABLE_KEY: ${{ vars.RM_TEST_PUBLISHABLE_KEY }}
+        run: node bot/preview/upload-evidence.mjs
