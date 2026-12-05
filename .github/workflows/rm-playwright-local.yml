@@ -81,7 +81,7 @@ jobs:
             const png = await stat(dir + '/' + bot + '.png');
             const webm = await stat(dir + '/' + bot + '.webm');
             assert.ok(png.size > 0 && webm.size > 0);
-            console.log(JSON.stringify({ bot, http: response.status(), title, passwordField: true, pngBytes: png.size, webmBytes: webm.size }));
+            console.log(JSON.stringify({ bot, runId: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT, http: response.status(), title, passwordField: true, pngBytes: png.size, webmBytes: webm.size }));
           } finally {
             await browser.close();
           }
