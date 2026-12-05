@@ -11,11 +11,12 @@ pasta de credenciais separada. O executor usa apenas o broker e o jogo de teste.
 - Disponibilize Node.js 22 ou superior, Python 3, curl, FFmpeg e FFprobe.
   Instale a versão de Playwright usada no workflow de teste e seu Chromium em
   `/opt/fantasy-rm-test/chromium`.
-- Prepare o usuário de serviço sem acesso interativo `rm-test`. O checkout e o
-  Chromium devem ser legíveis por ele. Copie os arquivos de unidade para a pasta
-  de unidades do sistema.
+- Prepare os usuários e grupos sem acesso interativo `rm-test`, para o
+  servidor local, e `rm-media-sentinel` e `rm-media-tester`, para os executores.
+  O checkout deve ser legível pelos três, e o Chromium pelos executores. Copie
+  os arquivos de unidade para a pasta de unidades do sistema.
 - Em cada diretório `/var/lib/rm-media-sentinel` ou `/var/lib/rm-media-tester`,
-  proprietário `rm-test` e modo `0700`, a credencial inicial fica em
+  proprietário igual ao usuário do respectivo bot e modo `0700`, a credencial inicial fica em
   `credential.json`, com modo `0600` e formato `{"active":"<credencial>"}`.
   O gerenciador renova a credencial e persiste a próxima antes de trocar o hash.
   A credencial inicial é provisionada uma vez para cada bot. Nunca use a mesma

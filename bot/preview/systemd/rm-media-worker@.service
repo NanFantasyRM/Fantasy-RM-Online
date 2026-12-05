@@ -6,8 +6,8 @@ After=network-online.target rm-test-game.service
 StartLimitIntervalSec=0
 
 [Service]
-User=rm-test
-Group=rm-test
+User=rm-media-%i
+Group=rm-media-%i
 WorkingDirectory=/opt/fantasy-rm-test
 Environment=RM_BOT=%i
 Environment=RM_AUTOMATION_CREDENTIAL_FILE=/var/lib/rm-media-%i/credential.json
