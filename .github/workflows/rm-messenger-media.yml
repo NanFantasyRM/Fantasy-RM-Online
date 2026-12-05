@@ -28,6 +28,15 @@ jobs:
           node-version: '22'
       - run: npm install --no-save --ignore-scripts playwright@1.56.1
       - run: npx --no-install playwright install --with-deps chromium
+      - name: Install video tools when missing
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install --yes --no-install-recommends ffmpeg
+          fi
+          command -v ffmpeg
+          command -v ffprobe
       - name: Execute the approved Messenger request
         env:
           RM_BOT: ${{ steps.request.outputs.bot }}
@@ -38,8 +47,6 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          command -v ffmpeg
-          command -v ffprobe
           python3 -m http.server 8785 --bind 127.0.0.1 >"$RUNNER_TEMP/rm-media-http.log" 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
