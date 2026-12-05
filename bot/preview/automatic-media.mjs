@@ -5,11 +5,13 @@ import { dirname, isAbsolute, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
+import { closeGame, enterGame, gameCredential, gameStep, installGameRouting } from './game-session.mjs';
 
 const broker = 'https://syowzuezyhpowklpyntl.supabase.co/functions/v1/rm-automation-media';
 const local = 'http://127.0.0.1:8785';
 const { RM_BOT: bot, RM_AUTOMATION_CREDENTIAL_FILE: statePath } = process.env;
 const once = process.argv.includes('--once');
+const gamePath = process.env.RM_GAME_CREDENTIAL_FILE;
 const tokenPattern = /^[a-f0-9]{64}$/;
 const durations = { screenshot: 0, record_15: 15, record_30: 30 };
 if (!['sentinel', 'tester'].includes(bot) || !statePath || !isAbsolute(statePath)) {
@@ -87,58 +89,124 @@ async function session() {
   return next;
 }
 
+const gameTabs = ['inventory','equipment','skills','dungeons'];
+
+async function gameEvidence(context, page, dir, output, duration) {
+  await gameStep(page,'character');
+  if (!duration) {
+    const entries=[];
+    for (const step of gameTabs) {
+      await gameStep(page,step);
+      entries.push((await page.screenshot({type:'jpeg',quality:85})).toString('base64'));
+    }
+    const board=await context.newPage();
+    await board.setContent('<body style="margin:0"><canvas width="1280" height="800"></canvas></body>');
+    await board.evaluate(async entries => {
+      const ctx=document.querySelector('canvas').getContext('2d');
+      const labels=['Inventário','Equipamentos','Habilidades','Dungeons'];
+      for(const [index,encoded] of entries.entries()){
+        const pic=new Image();
+        pic.src='data:image/jpeg;base64,'+encoded;
+        await pic.decode();
+        const x=index%2*640, y=Math.floor(index/2)*400;
+        ctx.drawImage(pic,x,y,640,400);
+        ctx.fillStyle='#10121e';
+        ctx.fillRect(x,y,640,26);
+        ctx.fillStyle='#fff';
+        ctx.font='16px sans-serif';
+        ctx.fillText(labels[index],x+8,y+18);
+      }
+    },entries);
+    await board.locator('canvas').screenshot({path:output});
+    await board.close();
+    return;
+  }
+  const rate=4;
+  const total=duration*rate;
+  const interval=1000/rate;
+  const start=performance.now();
+  let current=-1;
+  for(let index=0;index<total;index++){
+    await sleep(Math.max(0,start+index*interval-performance.now()),undefined,{signal:shutdown.signal});
+    const next=Math.min(3,Math.floor(index*4/total));
+    if(next!==current){await gameStep(page,gameTabs[next]);current=next}
+    await page.screenshot({path:join(dir,'frame-'+String(index).padStart(3,'0')+'.jpg'),quality:76,timeout:5000});
+  }
+  execFileSync('ffmpeg',[
+    '-v','error','-framerate',String(rate),'-i',join(dir,'frame-%03d.jpg'),
+    '-c:v','libvpx','-deadline','realtime','-cpu-used','8','-pix_fmt','yuv420p',output,
+  ],{stdio:'ignore',timeout:20000});
+}
+
+function videoDuration(output,duration){
+  const seconds=Number(execFileSync('ffprobe',[
+    '-v','error','-show_entries','format=duration','-of','csv=p=0',output,
+  ],{timeout:5000}).toString().trim());
+  if(!Number.isFinite(seconds)||Math.abs(seconds-duration)>0.25)throw new Error('Duração inesperada.');
+  return seconds.toFixed(3);
+}
+
 async function capture(task, token) {
   const duration = durations[task.kind];
   if (typeof duration !== 'number') throw new Error('Tipo de tarefa inválido.');
   const headers = { 'x-rm-task': task.task_id, 'x-rm-lease': task.lease_id };
   let dir;
   let browser;
+  let gamePage;
   try {
     if (await call('capture', token, headers) !== true) return;
     dir = await mkdtemp(join(tmpdir(), 'rm-media-'));
     browser = await chromium.launch();
+    const game = gamePath ? await gameCredential(gamePath) : null;
     const context = await browser.newContext({
       acceptDownloads: false, serviceWorkers: 'block',
       viewport: { width: 1280, height: 800 },
-      ...(duration ? { recordVideo: { dir, size: { width: 1280, height: 800 } } } : {}),
+      ...(duration && !game ? { recordVideo: { dir, size: { width: 1280, height: 800 } } } : {}),
     });
-    await context.route('**/*', route => {
-      const req = route.request();
-      return new URL(req.url()).origin === local && ['GET', 'HEAD'].includes(req.method())
-        ? route.continue() : route.abort();
-    });
-    await context.routeWebSocket('**/*', socket => socket.close());
-    const page = await context.newPage();
-    const video = page.video();
-    const response = await page.goto(local + '/', { waitUntil: 'domcontentloaded', timeout: 20000 });
-    if (response?.status() !== 200 || !(await page.title()).startsWith('Fantasy RM Online')) {
-      throw new Error('Entrada de teste indisponível.');
-    }
-    const origins = new Set((await response.text()).match(/https:\/\/[a-z0-9]+\.supabase\.co/g));
-    if (origins.size !== 1 || !origins.has(new URL(broker).origin)) {
-      throw new Error('A página local não pertence ao ambiente de teste.');
-    }
-    await page.locator('input#pass[type="password"]').waitFor({ state: 'visible', timeout: 10000 });
     const output = join(dir, duration ? 'entry.webm' : 'entry.png');
     let measured;
-    if (duration) {
-      await sleep((duration + 1) * 1000, undefined, { signal: shutdown.signal });
+    if (game) {
+      await installGameRouting(context);
+      gamePage=await context.newPage();
+      const roster=await call('game-roster',game.serviceToken);
+      if(!Array.isArray(roster))throw new Error('Identidade de jogo recusada.');
+      await enterGame(gamePage,bot,game,roster);
+      await gameEvidence(context,gamePage,dir,output,duration);
+      if(duration)measured=videoDuration(output,duration);
+      await closeGame(gamePage);
+      gamePage=null;
       await context.close();
-      const raw = join(dir, 'raw.webm');
-      await video.saveAs(raw);
-      execFileSync('ffmpeg', ['-v', 'error', '-i', raw, '-t', String(duration), '-c:v', 'copy', output], {
-        stdio: 'ignore', timeout: 15000,
+    }else{
+      await context.route('**/*', route => {
+        const req = route.request();
+        return new URL(req.url()).origin === local && ['GET', 'HEAD'].includes(req.method())
+          ? route.continue() : route.abort();
       });
-      const seconds = Number(execFileSync('ffprobe', [
-        '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', output,
-      ], { timeout: 5000 }).toString().trim());
-      if (!Number.isFinite(seconds) || Math.abs(seconds - duration) > 0.25) {
-        throw new Error('Duração inesperada.');
+      await context.routeWebSocket('**/*', socket => socket.close());
+      const page = await context.newPage();
+      const video = page.video();
+      const response = await page.goto(local + '/', { waitUntil: 'domcontentloaded', timeout: 20000 });
+      if (response?.status() !== 200 || !(await page.title()).startsWith('Fantasy RM Online')) {
+        throw new Error('Entrada de teste indisponível.');
       }
-      measured = seconds.toFixed(3);
-    } else {
-      await page.screenshot({ path: output, timeout: 10000 });
-      await context.close();
+      const origins = new Set((await response.text()).match(/https:\/\/[a-z0-9]+\.supabase\.co/g));
+      if (origins.size !== 1 || !origins.has(new URL(broker).origin)) {
+        throw new Error('A página local não pertence ao ambiente de teste.');
+      }
+      await page.locator('input#pass[type="password"]').waitFor({ state: 'visible', timeout: 10000 });
+      if (duration) {
+        await sleep((duration + 1) * 1000, undefined, { signal: shutdown.signal });
+        await context.close();
+        const raw = join(dir, 'raw.webm');
+        await video.saveAs(raw);
+        execFileSync('ffmpeg', ['-v', 'error', '-i', raw, '-t', String(duration), '-c:v', 'copy', output], {
+          stdio: 'ignore', timeout: 15000,
+        });
+        measured = videoDuration(output,duration);
+      } else {
+        await page.screenshot({ path: output, timeout: 10000 });
+        await context.close();
+      }
     }
     if ((await lstat(output)).size > 10 * 1024 * 1024) throw new Error('Mídia excede o limite.');
     const result = await call('upload', token, {
@@ -152,6 +220,7 @@ async function capture(task, token) {
     console.error('Tarefa interrompida: ' + task.task_id);
     if (once) process.exitCode = 1;
   } finally {
+    if(gamePage)await closeGame(gamePage);
     try { await browser?.close(); } finally {
       if (dir) await rm(dir, { recursive: true, force: true });
     }

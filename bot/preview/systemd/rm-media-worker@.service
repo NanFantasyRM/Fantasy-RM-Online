@@ -11,6 +11,7 @@ Group=rm-media-%i
 WorkingDirectory=/opt/fantasy-rm-test
 Environment=RM_BOT=%i
 Environment=RM_AUTOMATION_CREDENTIAL_FILE=/var/lib/rm-media-%i/credential.json
+EnvironmentFile=-/var/lib/rm-media-%i/game.env
 Environment=PLAYWRIGHT_BROWSERS_PATH=/opt/fantasy-rm-test/chromium
 StateDirectory=rm-media-%i
 StateDirectoryMode=0700

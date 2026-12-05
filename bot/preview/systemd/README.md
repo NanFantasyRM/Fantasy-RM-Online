@@ -36,3 +36,20 @@ reexecução indevida. Após o retorno, o executor consome os próximos pedidos.
 Uma indisponibilidade mais longa que a validade da credencial exige
 reprovisionamento autorizado. O tempo de resposta depende da conectividade e
 do intervalo de consulta de um minuto por bot.
+
+## Jogo em sessão de serviço de leitura
+
+O modo de captura dentro do jogo usa as contas de teste fixas do Sentinel e
+Tester. Requer um fator TOTP dedicado para cada executor, vinculado à conta
+correspondente. A configuração manual do Google Authenticator continua ativa.
+
+Provisione na pasta privada de cada bot um arquivo de modo `0600`, fora do Git,
+em formato JSON com `password`, `factorId`, `totp` e `serviceToken`. O último
+é a credencial de escopo `game_login`, independente da credencial de fila.
+Em `game.env`, informe somente `RM_GAME_CREDENTIAL_FILE` com o caminho absoluto
+do arquivo privado. Nunca inclua valores secretos em logs ou no Messenger.
+
+O modo deve ser validado com habilitação temporária no banco de teste. O executor
+usa MFA real e vincula sua sessão ao próprio bot por até quatro minutos. O
+backend permite leitura apenas dos salvamentos do próprio bot e registra as
+ações de navegação previstas. O navegador encerra a sessão após a mídia.
