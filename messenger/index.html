@@ -136,7 +136,7 @@ async function logout(){
 $('logout').onclick=logout;
 $('auth').addEventListener('cancel',e=>e.preventDefault());
 async function authenticate(){
-  if(!(await rpc('rm_messenger_access',{p_require_mfa:false})))throw new Error('Conta sem acesso administrativo.');
+  if(!(await rpc('rm_messenger_access',{p_require_mfa:false})))throw Object.assign(new Error('Conta sem acesso administrativo.'),{code:'messenger_admin_denied'});
   const {data:{session},error:sessionError}=await db.auth.getSession();
   if(sessionError || !session)throw new Error('Sessão inválida.');
   if(sessionStorage.getItem(recoveryKey)===session.user.id){
@@ -157,12 +157,12 @@ async function authenticate(){
       const {error}=await db.auth.mfa.unenroll({factorId:entry.id});
       if(error)throw error;
     }
-    const {data,error}=await db.auth.mfa.enroll({factorType:'totp',issuer:'Fantasy RM Messenger'});
+    const {data:enrollment,error}=await db.auth.mfa.enroll({factorType:'totp',issuer:'Fantasy RM Messenger'});
     if(error)throw error;
-    factorId=data.id;
+    factorId=enrollment.id;
     $('mfaHeading').textContent='Configurar Google Authenticator';
-    if(data.totp.qr_code?.startsWith('data:image/svg+xml')){$('totpQR').src=data.totp.qr_code;$('totpQR').hidden=false;}
-    $('enrollText').textContent='No Google Authenticator, adicione uma conta usando a chave de configuração abaixo e digite o código gerado. '+data.totp.secret;
+    if(enrollment.totp.qr_code?.startsWith('data:image/svg+xml')){$('totpQR').src=enrollment.totp.qr_code;$('totpQR').hidden=false;}
+    $('enrollText').textContent='No Google Authenticator, adicione uma conta usando a chave de configuração abaixo e digite o código gerado. '+enrollment.totp.secret;
   }
   $('loginForm').hidden=true;$('mfaForm').hidden=false;$('logout').hidden=false;
 }
@@ -222,7 +222,7 @@ $('passwordSetup').onsubmit=async e=>{
     sessionStorage.removeItem(recoveryKey);
     $('passwordSetup').reset();
     $('passwordSetup').hidden=true;
-    try{await authenticate()}catch{await logout()}
+    try{await authenticate()}catch{await logout();$('authStatus').textContent='Senha salva. Entre com a nova senha para configurar o Google Authenticator.'}
   }finally{button.disabled=false}
 };
 $('loginForm').onsubmit=async e=>{
@@ -234,7 +234,12 @@ $('loginForm').onsubmit=async e=>{
     if(error)throw error;
     $('password').value='';
     await authenticate();
-  }catch{await logout();$('authStatus').textContent='Credenciais inválidas ou conta sem acesso administrativo.'}
+  }catch(error){
+    await logout();
+    $('authStatus').textContent=error.code==='invalid_credentials' ? 'E-mail ou senha incorretos.'
+      : error.code==='messenger_admin_denied' ? 'Esta conta não tem acesso administrativo ao Messenger.'
+      : 'Não foi possível preparar o Google Authenticator. Tente entrar novamente.';
+  }
   finally{$('signIn').disabled=false}
 };
 $('mfaForm').onsubmit=async e=>{
