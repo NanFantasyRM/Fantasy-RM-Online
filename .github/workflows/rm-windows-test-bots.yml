@@ -20,7 +20,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '26'
       - name: Check scripts and disabled startup settings
         shell: powershell
         run: |
@@ -43,3 +43,6 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Validate native DPAPI and loopback browser
         run: node bot/preview/windows/Verify-Windows.mjs
+      - name: Run the full Windows PowerShell 5.1 installer and check all four tasks
+        shell: powershell
+        run: ./bot/preview/windows/Verify-Install.ps1

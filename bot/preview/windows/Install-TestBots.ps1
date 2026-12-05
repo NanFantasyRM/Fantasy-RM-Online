@@ -99,8 +99,12 @@ try {
     Update-ExecutablePath
     if (!(Get-Command node.exe -CommandType Application -ErrorAction SilentlyContinue)) { Install-Package 'OpenJS.NodeJS.LTS' }
     $node = Require-App 'node.exe'
-    & $node.Source -e 'if (Number(process.versions.node.split(".")[0]) < 22) process.exit(1)'
-    if ($LASTEXITCODE -ne 0) { throw 'Atualize o Node.js para a versao 22 ou superior.' }
+    $nodeVersion = & $node.Source --version
+    $nodeVersionExit = $LASTEXITCODE
+    $versionMatch = [regex]::Match(([string]$nodeVersion).Trim(), '^v(?<major>[0-9]+)\.[0-9]+\.[0-9]+(?:[-+][0-9A-Za-z.+-]+)?$')
+    if ($nodeVersionExit -ne 0 -or !$versionMatch.Success -or [int]$versionMatch.Groups['major'].Value -lt 22) {
+        throw 'Atualize o Node.js para a versao 22 ou superior.'
+    }
     if (!(Get-Command ffmpeg.exe -CommandType Application -ErrorAction SilentlyContinue) -or !(Get-Command ffprobe.exe -CommandType Application -ErrorAction SilentlyContinue)) { Install-Package 'Gyan.FFmpeg' }
     [void](Require-App 'ffmpeg.exe')
     [void](Require-App 'ffprobe.exe')
@@ -112,7 +116,7 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Falha ao instalar Playwright.' }
         & $node.Source 'node_modules\playwright\cli.js' install chromium
         if ($LASTEXITCODE -ne 0) { throw 'Falha ao instalar Chromium.' }
-        & $node.Source -e 'require("playwright").chromium.launch().then(b=>b.close()).catch(()=>process.exit(1))'
+        & $node.Source (Join-Path $installRoot 'bot\preview\windows\Check-Chromium.mjs')
         if ($LASTEXITCODE -ne 0) { throw 'Chromium nao abriu no teste local.' }
     } finally { Pop-Location }
     foreach ($bot in @('sentinel','tester')) { Register-Bot $bot $installRoot $stateRoot }
