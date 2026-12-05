@@ -18,7 +18,7 @@ const durations = { screenshot: 0, record_15: 15, record_30: 30 };
 if (!['sentinel', 'tester'].includes(bot) || !statePath || !isAbsolute(statePath)) {
   throw new Error('Informe o bot e o caminho absoluto do arquivo privado de credencial.');
 }
-process.umask(0o077);
+if (process.platform !== 'win32') process.umask(0o077);
 await checkPrivateState(statePath);
 const lockPath = statePath + '.lock';
 const lock = await open(lockPath, 'wx', 0o600);
