@@ -63,9 +63,9 @@ jobs:
               const origin = new URL(request.url()).origin;
               // The entry test is deliberately unauthenticated and offline beyond loopback.
               if (origin !== local || !['GET', 'HEAD'].includes(request.method())) return route.abort();
-              const response = await route.fetch({ maxRedirects: 0 });
-              if (response.status() >= 300 && response.status() < 400) return route.abort();
-              await route.fulfill({ response });
+              // Serve loopback assets through Chromium so closing the recording
+              // cannot interrupt a separate Playwright API request.
+              await route.continue();
             });
             await context.routeWebSocket('**/*', socket => socket.close());
             const page = await context.newPage();
