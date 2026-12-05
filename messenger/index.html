@@ -255,15 +255,15 @@ $('settings').onclick=()=>{
   if(!signedIn)return;
   const dialog=document.createElement('dialog');
   const heading=document.createElement('h2');
-  heading.textContent='Credenciais dos executores de teste';
+  heading.textContent='Executores de teste';
   const select=document.createElement('select');
   select.setAttribute('aria-label','Executor');
   select.add(new Option('Sentinel RM','sentinel'));
   select.add(new Option('Tester RM','tester'));
   const issue=document.createElement('button');
-  issue.textContent='Emitir ou renovar';
+  issue.textContent='Emitir credencial de verificação HTTP';
   const revoke=document.createElement('button');
-  revoke.textContent='Revogar';
+  revoke.textContent='Revogar credencial de verificação HTTP';
   const signOut=document.createElement('button');
   signOut.textContent='Encerrar sessão';
   const close=document.createElement('button');
@@ -303,6 +303,30 @@ $('settings').onclick=()=>{
   signOut.onclick=()=>{dialog.close();logout()};
   dialog.addEventListener('cancel',e=>{if(issue.disabled)e.preventDefault()});
   dialog.addEventListener('close',()=>{secret.value='';dialog.remove()});
+  const controls=document.createElement('div');
+  controls.className='tools';
+  for(const [action,label] of [['pause','Pausar automação'],['resume','Retomar automação'],['disable','Desativar e revogar acesso']]){
+    const control=document.createElement('button');
+    control.textContent=label;
+    control.onclick=async()=>{
+      const bot=select.value;
+      if(action==='disable'&&!window.confirm('Desativar '+select.selectedOptions[0].text+' e revogar suas credenciais de automação?'))return;
+      const buttons=Array.from(controls.querySelectorAll('button'));
+      buttons.forEach(button=>button.disabled=true);
+      select.disabled=true;
+      try{
+        await rpc('rm_automation_admin_configure',{p_bot:bot,p_action:action});
+        status.textContent='Controle aplicado a '+bot+'.';
+        await refresh();
+      }catch{
+        status.textContent='Operação indisponível para o estado atual do bot ou para esta sessão.';
+      }finally{
+        buttons.forEach(button=>button.disabled=false);
+        select.disabled=false;
+      }
+    };
+    controls.append(control);
+  }
   const evidence=document.createElement('button');
   evidence.textContent='Ver evidências';
   const gallery=document.createElement('section');
@@ -342,7 +366,7 @@ $('settings').onclick=()=>{
     }catch{gallery.textContent='Não foi possível carregar as evidências.'}
     finally{evidence.disabled=false}
   };
-  dialog.append(heading,select,issue,revoke,evidence,status,secret,gallery,close,signOut);
+  dialog.append(heading,select,controls,issue,revoke,evidence,status,secret,gallery,close,signOut);
   document.body.append(dialog);
   dialog.showModal();
 };
