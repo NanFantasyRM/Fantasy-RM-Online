@@ -2831,7 +2831,7 @@ function rmAttachIsolationCheck(){
    const absent=row=>row.status===404&&row.code==='PGRST205';
    for(const row of rows){
     const li=document.createElement('li');
-    const result=guarded(row)?'Bloqueada pela política':absent(row)?'Tabela ausente no teste':'Resultado inesperado';
+    const result=guarded(row)?'Bloqueada pela política':absent(row)?'Pendente: tabela ausente no teste':'Resultado inesperado';
     li.textContent=row.route+' · HTTP '+row.status+(row.code?' / '+row.code:'')+' · '+result;
     list.append(li);
    }
@@ -2843,15 +2843,23 @@ function rmAttachIsolationCheck(){
    }
    const {data,error}=await sb.rpc('rm_test_game_record_isolation',{p_ui:deniedUI,p_results});
    if(error||data!==true)throw new Error('O servidor não confirmou os resultados das rotas.');
-   status.textContent='10 telas restritas e 9 rotas verificadas no teste. Evidência registrada no Messenger.';
+   const protectedCount=rows.filter(guarded).length;
+   const pendingCount=rows.filter(absent).length;
+   status.textContent='10 telas restritas · '+protectedCount+' rotas protegidas · '+pendingCount+' rotas pendentes por tabela ausente. Evidência registrada no Messenger.';
   }catch(error){status.textContent=error.message||'Não foi possível confirmar o isolamento no servidor.'}
   finally{button.disabled=false}
  };
 }
 const rmTestSharedTabs=new Set(['world','ranking','pvp','chat','admin','guild','party','friends','mail','monthly','loginRewards']);
+const rmBotRestrictedStyle=document.createElement('style');
+rmBotRestrictedStyle.textContent=[...rmTestSharedTabs].flatMap(name=>
+ ["showTab","kingdomTownGo"].flatMap(fn=>["'",'"'].map(quote=>
+ '.rm-isolated-bot [onclick*='+JSON.stringify(fn+'('+quote+name+quote)+']'
+ ))).join(',')+'{display:none!important}';
+document.head.append(rmBotRestrictedStyle);
 function rmTestBlocksSharedFeature(){
  if(!rmTestIsolatedSession)return false;
- if(!rmCheckingIsolation)toast('Recurso compartilhado indisponível para contas de automação de teste.');
+ if(!rmCheckingIsolation)window.alert('Esta funcionalidade não está disponível para a identidade de automação conectada.');
  return true;
 }
 async function rmTestVerifyManualFactor(factorId){
@@ -3016,7 +3024,7 @@ async function login(){if(onlineAuthBusy)return;let email=rmManualBotEmail||docu
  const finishStorage=onlineAuthStorage.select(document.getElementById('rememberLogin').checked);
  let sessionCreated=false;
  let oldText=btn?.textContent||'ENTRAR ONLINE';try{if(btn){btn.disabled=true;btn.textContent='CONECTANDO...'}if(state)state.textContent='☁️ Entrando na conta...';let {data,error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;if(!data?.session||!data.user)throw new Error('Sessão não retornada pelo servidor');sessionCreated=true;document.getElementById('pass').value='';onlineUser=data.user;if(state)state.textContent='☁️ Login aceito. Carregando personagem...';await rmTestConfigureGameSession();await Promise.race([enterOnlineAccount(email,true),new Promise((_,reject)=>setTimeout(()=>reject(new Error('TIMEOUT_PLAYER')),10000))])}catch(e){console.warn('Login:',e);let msg=e?.message||String(e);if(msg==='TIMEOUT_PLAYER')msg='Login aceito, mas o personagem demorou para carregar. Tente novamente.';if(state)state.textContent='⚠️ '+msg;toast(msg)}finally{finishStorage(sessionCreated);onlineAuthBusy=false;if(btn){btn.disabled=false;btn.textContent=oldText}}}
-function setScreenMode(mode){if(mode==='game')rmAttachIsolationCheck();document.body.classList.remove('login-mode','select-mode','game-mode');document.body.classList.add(mode+'-mode')}
+function setScreenMode(mode){document.body.classList.toggle('rm-isolated-bot',mode==='game'&&rmTestIsolatedSession);if(mode==='game')rmAttachIsolationCheck();document.body.classList.remove('login-mode','select-mode','game-mode');document.body.classList.add(mode+'-mode')}
 function resetCombatOnGameStart(){D={active:false,bossIndex:0,bar:5};W={active:false,bar:7};coopDungeonViewing=null;raidArenaSessionId=null;coopArenaSession=null;coopAttackLocked=false;raidAttackLocked=false;lastCombatAttackAt=0;if(coopDungeonTimer){clearInterval(coopDungeonTimer);coopDungeonTimer=null}if(coopArenaTimer){clearInterval(coopArenaTimer);coopArenaTimer=null}if(coopAutoAttackTimer){clearInterval(coopAutoAttackTimer);coopAutoAttackTimer=null}if(raidTimer){clearInterval(raidTimer);raidTimer=null}document.getElementById('coopArena')?.classList.add('hidden');document.getElementById('raidArena')?.classList.add('hidden');document.getElementById('coopExitFloat')?.classList.add('hidden');let startStats=calcStats();P.hp=startStats.hp;P.mp=startStats.mp;lastHpRegenAt=0;P.buff=P.buff||{};P.buffStages=P.buffStages||{};P.skillCooldowns={};if(timer){clearInterval(timer);timer=null}spawn();timer=setInterval(tick,900)}
 async function enterOnlineAccount(email,configured=false){if(!configured)await rmTestConfigureGameSession();currentUser=onlineUser.id;let blocked=false;try{blocked=await Promise.race([checkMyBan(),new Promise(resolve=>setTimeout(()=>resolve(false),1800))])}catch(e){console.warn('Ban check:',e)}if(blocked)return;loadAdminStatus().catch(e=>console.warn('Admin status:',e));let {data,error}=await sb.from('player_saves').select('player,updated_at').eq('user_id',onlineUser.id).maybeSingle();if(error)console.warn(error);if(onlineUser){void registerSevenDayLogin();await showCharacterSlots();void showUpdateNews();void refreshWeekendClock();return}if(data?.player){P=data.player;P.bag=Array.isArray(P.bag)?P.bag:[];P.equip=P.equip||{};P.skillLv=P.skillLv||{};P.buff=P.buff||{};P.buffStages=P.buffStages||{};P.skillCooldowns={};D={active:false,bossIndex:0,bar:5};W={active:false,bar:7};normalizeEquipment();normalizeSpentStatPoints();prepareOfflineReward(data.updated_at?Date.parse(data.updated_at):Date.now());P.hp=Math.max(1,Math.min(P.hp||P.hpMax,P.hpMax));P.mp=Math.max(0,Math.min(P.mp??P.mpMax,P.mpMax));setScreenMode('game');document.getElementById('login').classList.add('hidden');document.getElementById('select').classList.add('hidden');document.getElementById('game').classList.remove('hidden');document.getElementById('runner').innerHTML=avatarHtml(P.avatar||defaultAvatar(P.cls),P.cls,true);resetCombatOnGameStart();showTab('character');update();toast('☁️ Progresso recuperado da nuvem! • Combate reiniciado.');setTimeout(showOfflineReward,500)}else{setScreenMode('select');document.getElementById('login').classList.add('hidden');document.getElementById('game').classList.add('hidden');document.getElementById('select').classList.remove('hidden');renderChars();toast('Conta online conectada. Crie seu primeiro herói!')}}
 let activeCharacterSlot=1,characterSlotRows={},characterSlotAvailable=false;
