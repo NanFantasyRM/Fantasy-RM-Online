@@ -2794,10 +2794,48 @@ window.addEventListener('beforeunload',()=>{if(!characterDeleteInProgress)saveGa
 const ONLINE_CONFIG={url:'https://syowzuezyhpowklpyntl.supabase.co',anonKey:'sb_publishable_YeCYx50aTf2aDBhbY-56vA_hHU-nN3Z'};
 let sb=null,onlineUser=null,cloudSaveTimer=null,characterDeleteInProgress=false;
 let rmTestIsolatedSession=false;
+let rmCheckingIsolation=false;
+function rmAttachIsolationCheck(){
+ const game=document.getElementById('game');
+ if(!rmTestIsolatedSession||!game||document.getElementById('rmIsolationCheck'))return;
+ const panel=document.createElement('div');
+ panel.id='rmIsolationCheck';
+ panel.style.cssText='padding:10px;text-align:center';
+ const button=document.createElement('button'),status=document.createElement('span');
+ button.className='smallbtn';button.textContent='Validar isolamento';
+ status.setAttribute('role','status');status.style.marginLeft='8px';
+ panel.append(button,status);game.prepend(panel);
+ button.onclick=async()=>{
+  button.disabled=true;
+  status.textContent='Validando sessão e restrições…';
+  try{
+   const tabs=['friends','chat','pvp','guild','party','ranking','mail','monthly','loginRewards','world'];
+   const routes=['player_friends','world_chat','private_messages','pvp_ranking','guilds','player_trades','parties','dungeon_sessions','global_ranking'];
+   const lastTab=rmLastGameTab;
+   let deniedUI;
+   rmCheckingIsolation=true;
+   try{deniedUI=tabs.filter(name=>showTab(name)===false&&rmLastGameTab===lastTab)}
+   finally{rmCheckingIsolation=false}
+   const result=await Promise.all(routes.map(async route=>{
+    const {status}=await sb.from(route).select('*',{head:true}).limit(1);
+    return {route,status};
+   }));
+   const denied=result.filter(item=>item.status===403).map(item=>item.route);
+   if(deniedUI.length!==tabs.length||denied.length!==routes.length){
+    status.textContent='Validação incompleta. '+deniedUI.length+'/'+tabs.length+' telas e '+denied.length+'/'+routes.length+' rotas devolvidas como bloqueadas.';
+    return;
+   }
+   const {data,error}=await sb.rpc('rm_test_game_record_isolation',{p_ui:deniedUI,p_denied:denied});
+   if(error||data!==true)throw new Error('Evidence rejected');
+   status.textContent='Isolamento confirmado. Evidência registrada no Messenger.';
+  }catch{status.textContent='Não foi possível confirmar o isolamento no servidor.'}
+  finally{button.disabled=false}
+ };
+}
 const rmTestSharedTabs=new Set(['world','ranking','pvp','chat','admin','guild','party','friends','mail','monthly','loginRewards']);
 function rmTestBlocksSharedFeature(){
  if(!rmTestIsolatedSession)return false;
- toast('Recurso compartilhado indisponível para contas de automação de teste.');
+ if(!rmCheckingIsolation)toast('Recurso compartilhado indisponível para contas de automação de teste.');
  return true;
 }
 async function rmTestVerifyManualFactor(factorId){
@@ -2962,7 +3000,7 @@ async function login(){if(onlineAuthBusy)return;let email=rmManualBotEmail||docu
  const finishStorage=onlineAuthStorage.select(document.getElementById('rememberLogin').checked);
  let sessionCreated=false;
  let oldText=btn?.textContent||'ENTRAR ONLINE';try{if(btn){btn.disabled=true;btn.textContent='CONECTANDO...'}if(state)state.textContent='☁️ Entrando na conta...';let {data,error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;if(!data?.session||!data.user)throw new Error('Sessão não retornada pelo servidor');sessionCreated=true;document.getElementById('pass').value='';onlineUser=data.user;if(state)state.textContent='☁️ Login aceito. Carregando personagem...';await rmTestConfigureGameSession();await Promise.race([enterOnlineAccount(email,true),new Promise((_,reject)=>setTimeout(()=>reject(new Error('TIMEOUT_PLAYER')),10000))])}catch(e){console.warn('Login:',e);let msg=e?.message||String(e);if(msg==='TIMEOUT_PLAYER')msg='Login aceito, mas o personagem demorou para carregar. Tente novamente.';if(state)state.textContent='⚠️ '+msg;toast(msg)}finally{finishStorage(sessionCreated);onlineAuthBusy=false;if(btn){btn.disabled=false;btn.textContent=oldText}}}
-function setScreenMode(mode){document.body.classList.remove('login-mode','select-mode','game-mode');document.body.classList.add(mode+'-mode')}
+function setScreenMode(mode){if(mode==='game')rmAttachIsolationCheck();document.body.classList.remove('login-mode','select-mode','game-mode');document.body.classList.add(mode+'-mode')}
 function resetCombatOnGameStart(){D={active:false,bossIndex:0,bar:5};W={active:false,bar:7};coopDungeonViewing=null;raidArenaSessionId=null;coopArenaSession=null;coopAttackLocked=false;raidAttackLocked=false;lastCombatAttackAt=0;if(coopDungeonTimer){clearInterval(coopDungeonTimer);coopDungeonTimer=null}if(coopArenaTimer){clearInterval(coopArenaTimer);coopArenaTimer=null}if(coopAutoAttackTimer){clearInterval(coopAutoAttackTimer);coopAutoAttackTimer=null}if(raidTimer){clearInterval(raidTimer);raidTimer=null}document.getElementById('coopArena')?.classList.add('hidden');document.getElementById('raidArena')?.classList.add('hidden');document.getElementById('coopExitFloat')?.classList.add('hidden');let startStats=calcStats();P.hp=startStats.hp;P.mp=startStats.mp;lastHpRegenAt=0;P.buff=P.buff||{};P.buffStages=P.buffStages||{};P.skillCooldowns={};if(timer){clearInterval(timer);timer=null}spawn();timer=setInterval(tick,900)}
 async function enterOnlineAccount(email,configured=false){if(!configured)await rmTestConfigureGameSession();currentUser=onlineUser.id;let blocked=false;try{blocked=await Promise.race([checkMyBan(),new Promise(resolve=>setTimeout(()=>resolve(false),1800))])}catch(e){console.warn('Ban check:',e)}if(blocked)return;loadAdminStatus().catch(e=>console.warn('Admin status:',e));let {data,error}=await sb.from('player_saves').select('player,updated_at').eq('user_id',onlineUser.id).maybeSingle();if(error)console.warn(error);if(onlineUser){void registerSevenDayLogin();await showCharacterSlots();void showUpdateNews();void refreshWeekendClock();return}if(data?.player){P=data.player;P.bag=Array.isArray(P.bag)?P.bag:[];P.equip=P.equip||{};P.skillLv=P.skillLv||{};P.buff=P.buff||{};P.buffStages=P.buffStages||{};P.skillCooldowns={};D={active:false,bossIndex:0,bar:5};W={active:false,bar:7};normalizeEquipment();normalizeSpentStatPoints();prepareOfflineReward(data.updated_at?Date.parse(data.updated_at):Date.now());P.hp=Math.max(1,Math.min(P.hp||P.hpMax,P.hpMax));P.mp=Math.max(0,Math.min(P.mp??P.mpMax,P.mpMax));setScreenMode('game');document.getElementById('login').classList.add('hidden');document.getElementById('select').classList.add('hidden');document.getElementById('game').classList.remove('hidden');document.getElementById('runner').innerHTML=avatarHtml(P.avatar||defaultAvatar(P.cls),P.cls,true);resetCombatOnGameStart();showTab('character');update();toast('☁️ Progresso recuperado da nuvem! • Combate reiniciado.');setTimeout(showOfflineReward,500)}else{setScreenMode('select');document.getElementById('login').classList.add('hidden');document.getElementById('game').classList.add('hidden');document.getElementById('select').classList.remove('hidden');renderChars();toast('Conta online conectada. Crie seu primeiro herói!')}}
 let activeCharacterSlot=1,characterSlotRows={},characterSlotAvailable=false;
@@ -4291,7 +4329,7 @@ function kingdomTownGo(t,el){
  kingdomTownBusy=true;el.classList.add('kingdomActivating');
  setTimeout(()=>{try{showTab(t)}finally{kingdomTownBusy=false}},420);
 }
-function showTab(t){if(rmTestSharedTabs.has(t)&&rmTestBlocksSharedFeature())return;if(t!=='divineTower')divineStop();if(t!=='goddessCollection')document.getElementById('gdCollectionOverlay')?.remove();rmLastGameTab=t;try{rmJourneyAction(t)}catch(e){};setTimeout(()=>setMusicMode(),30);updateAudioButton();if(coopDungeonViewing&&t!=='dungeon'){toast('🚪 Use Sair / Resetar DG antes de trocar de tela.');t='dungeon'}if(t!=='dungeon'){document.getElementById('coopExitFloat')?.classList.add('hidden');coopDungeonViewing=null;if(coopDungeonTimer){clearInterval(coopDungeonTimer);coopDungeonTimer=null}if(coopAutoAttackTimer){clearInterval(coopAutoAttackTimer);coopAutoAttackTimer=null}}if(t!=='world'&&raidTimer){clearInterval(raidTimer);raidTimer=null}document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));if(t==='divineTower')renderDivineTower();if(t==='town'){renderKingdomTown();requestAnimationFrame(()=>{const town=document.querySelector('.kingdomActions');if(town){const y=window.scrollY+town.getBoundingClientRect().top-12;window.scrollTo({top:Math.max(0,y),behavior:'instant'});}});}if(t==='character')renderCharacter();if(t==='status')renderStatus();if(t==='bag')renderBag();if(t==='skills')renderSkills();if(t==='shop')renderShop();if(t==='summons')renderSummons();if(t==='goddesses')renderGoddesses();if(t==='goddessCollection')renderGoddessCollection();if(t==='dungeon')renderDungeon();if(t==='world')renderWorld();if(t==='ranking')renderRanking();if(t==='pvp')renderPvp();if(t==='chat')renderWorldChat();if(t==='admin')renderAdminPanel();if(t==='guild')renderGuild();if(t==='party')renderParty();if(t==='friends')renderFriends();if(t==='quests')renderQuests();if(t==='monthly')monthlyCalendar();if(t==='loginRewards')sevenDayRewards();if(t==='class')renderClass();if(t==='titles')renderTitles();if(t==='mail')renderMail();if(innerWidth<901){right.classList.remove('show')} }
+function showTab(t){if(rmTestSharedTabs.has(t)&&rmTestBlocksSharedFeature())return false;if(t!=='divineTower')divineStop();if(t!=='goddessCollection')document.getElementById('gdCollectionOverlay')?.remove();rmLastGameTab=t;try{rmJourneyAction(t)}catch(e){};setTimeout(()=>setMusicMode(),30);updateAudioButton();if(coopDungeonViewing&&t!=='dungeon'){toast('🚪 Use Sair / Resetar DG antes de trocar de tela.');t='dungeon'}if(t!=='dungeon'){document.getElementById('coopExitFloat')?.classList.add('hidden');coopDungeonViewing=null;if(coopDungeonTimer){clearInterval(coopDungeonTimer);coopDungeonTimer=null}if(coopAutoAttackTimer){clearInterval(coopAutoAttackTimer);coopAutoAttackTimer=null}}if(t!=='world'&&raidTimer){clearInterval(raidTimer);raidTimer=null}document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));if(t==='divineTower')renderDivineTower();if(t==='town'){renderKingdomTown();requestAnimationFrame(()=>{const town=document.querySelector('.kingdomActions');if(town){const y=window.scrollY+town.getBoundingClientRect().top-12;window.scrollTo({top:Math.max(0,y),behavior:'instant'});}});}if(t==='character')renderCharacter();if(t==='status')renderStatus();if(t==='bag')renderBag();if(t==='skills')renderSkills();if(t==='shop')renderShop();if(t==='summons')renderSummons();if(t==='goddesses')renderGoddesses();if(t==='goddessCollection')renderGoddessCollection();if(t==='dungeon')renderDungeon();if(t==='world')renderWorld();if(t==='ranking')renderRanking();if(t==='pvp')renderPvp();if(t==='chat')renderWorldChat();if(t==='admin')renderAdminPanel();if(t==='guild')renderGuild();if(t==='party')renderParty();if(t==='friends')renderFriends();if(t==='quests')renderQuests();if(t==='monthly')monthlyCalendar();if(t==='loginRewards')sevenDayRewards();if(t==='class')renderClass();if(t==='titles')renderTitles();if(t==='mail')renderMail();if(innerWidth<901){right.classList.remove('show')} }
 function classStatGuide(){let guides={Arqueiro:'🏹 <b>Status principais do Arqueiro</b><br>🔮 <b>INT</b> — aumenta o dano mágico.<br>💨 <b>AGI</b> — aumenta a velocidade de ataque.',Guerreiro:'⚔️ <b>Status principais do Guerreiro</b><br>💪 <b>FOR/ATK</b> — aumenta o dano físico.<br>🛡️ <b>DEF</b> ou ❤️ <b>HP</b> — escolha entre mais resistência ou mais vida.',Assassino:'🗡️ <b>Status principais do Assassino</b><br>💪 <b>FOR/ATK</b> — aumenta o dano físico.<br>💨 <b>AGI</b> — favorece críticos e aumenta a velocidade de ataque.',Mago:'🧙 <b>Status principais do Mago</b><br>🔮 <b>INT</b> — aumenta o dano mágico e o MP.'};return guides[P?.cls]||''}
 function gearVisualIcon(slot,x){let map={Arma:'⚔️',Armadura:'🥋',Elmo:'🪖',Botas:'🥾',Anel:'💍'};if(slot==='Arma'){let n=String(x?.name||'').toLowerCase();if(n.includes('arco'))return '🏹';if(n.includes('cajado'))return '🪄';if(n.includes('adaga'))return '🗡️'}return map[slot]||'◇'}
 function enchantGlowClass(x){let e=Number(x?.enchant||0);return e>=20?'glow5':e>=15?'glow4':e>=10?'glow3':e>=5?'glow2':e>=1?'glow1':''}
