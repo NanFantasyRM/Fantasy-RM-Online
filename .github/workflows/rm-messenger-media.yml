@@ -1,0 +1,47 @@
+name: RM Messenger media - test
+on:
+  push:
+    branches: [guardian-rm]
+permissions:
+  contents: read
+jobs:
+  messenger-media:
+    if: github.repository == 'NanFantasyRM/Fantasy-RM-Online' && github.ref == 'refs/heads/guardian-rm' && (startsWith(github.event.head_commit.message, '[rm-media:sentinel:') || startsWith(github.event.head_commit.message, '[rm-media:tester:'))
+    runs-on: ubuntu-24.04
+    environment: rm-test-${{ startsWith(github.event.head_commit.message, '[rm-media:sentinel:') && 'sentinel' || 'tester' }}
+    timeout-minutes: 10
+    steps:
+      - name: Read the scoped request
+        id: request
+        env:
+          RM_MEDIA_REQUEST: ${{ github.event.head_commit.message }}
+        run: |
+          set -euo pipefail
+          pattern='^\[rm-media:(sentinel|tester):([a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12})\]$'
+          [[ "$RM_MEDIA_REQUEST" =~ $pattern ]]
+          printf 'bot=%s\ntask_id=%s\n' "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --ignore-scripts playwright@1.56.1
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Execute the approved Messenger request
+        env:
+          RM_BOT: ${{ steps.request.outputs.bot }}
+          RM_MEDIA_TASK_ID: ${{ steps.request.outputs.task_id }}
+          RM_EVIDENCE_EMAIL: ${{ secrets.RM_EVIDENCE_EMAIL }}
+          RM_EVIDENCE_PASSWORD: ${{ secrets.RM_EVIDENCE_PASSWORD }}
+          RM_TEST_PUBLISHABLE_KEY: ${{ vars.RM_TEST_PUBLISHABLE_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          command -v ffmpeg
+          command -v ffprobe
+          python3 -m http.server 8785 --bind 127.0.0.1 >"$RUNNER_TEMP/rm-media-http.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 1 --fail --silent --output /dev/null http://127.0.0.1:8785/
+          node bot/preview/run-media-task.mjs

@@ -1,14 +1,15 @@
-import { readFile, mkdir } from 'node:fs/promises';
+import { readFile, mkdtemp, rm } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { execFileSync } from 'node:child_process';
 
 const database = 'https://syowzuezyhpowklpyntl.supabase.co';
 const local = 'http://127.0.0.1:8785';
-const { RM_BOT: bot, GITHUB_RUN_ID: run, GITHUB_RUN_ATTEMPT: attempt,
+const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+const { RM_MEDIA_TASK_ID: taskId, RM_BOT: bot, GITHUB_RUN_ID: run, GITHUB_RUN_ATTEMPT: attempt,
   RM_EVIDENCE_EMAIL: email, RM_EVIDENCE_PASSWORD: password,
   RM_TEST_PUBLISHABLE_KEY: apikey, RUNNER_TEMP } = process.env;
 if (!['sentinel','tester'].includes(bot) || !/^\d+$/.test(run ?? '') ||
-    !/^\d+$/.test(attempt ?? '') || !email || !password || !RUNNER_TEMP ||
+    !uuid.test(taskId ?? '') || !/^\d+$/.test(attempt ?? '') || !email || !password || !RUNNER_TEMP ||
     !/^sb_publishable_[A-Za-z0-9_-]+$/.test(apikey ?? '')) {
   throw new Error('Configuração do executor de mídia inválida.');
 }
@@ -29,17 +30,23 @@ async function rpc(name,body){
   if(!response.ok)throw new Error(name+' retornou HTTP '+response.status);
   return response.json();
 }
-const [task]=await rpc('rm_media_claim',{p_run:run,p_attempt:Number(attempt)});
-if(!task){console.log('Nenhuma tarefa autorizada disponível.');process.exit(0)}
+console.log('Aguardando autorização: '+bot+' · tarefa '+taskId+' · execução '+run+' · tentativa '+attempt);
+const deadline=Date.now()+120000;
+let task;
+do{
+  [task]=await rpc('rm_media_claim',{p_run:run,p_attempt:Number(attempt),p_task_id:taskId,p_bot:bot});
+  if(task)break;
+  await new Promise(resolve=>setTimeout(resolve,5000));
+}while(Date.now()<deadline);
+if(!task)throw new Error('Tarefa indisponível ou execução sem autorização.');
 const durations={screenshot:0,record_15:15,record_30:30};
 const duration=durations[task.kind];
-const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
-if(task.bot!==bot||duration===undefined||!uuid.test(task.id)||!uuid.test(task.lease))throw new Error('Tarefa fora do escopo.');
+if(task.bot!==bot||duration===undefined||task.id!==taskId.toLowerCase()||!uuid.test(task.lease))throw new Error('Tarefa fora do escopo.');
 console.log('Tarefa recebida: '+task.id+' · '+task.kind);
-const dir=RUNNER_TEMP+'/rm-request-'+task.id;
+let dir;
 let stage='preparação';
 try{
-  await mkdir(dir,{mode:0o700});
+  dir=await mkdtemp(RUNNER_TEMP+'/rm-request-'+task.id+'-');
   stage='abertura do Chromium';
   const browser=await chromium.launch();
   try{
@@ -70,10 +77,13 @@ try{
     }
   }finally{await browser.close()}
   stage='upload privado';
+  if(await rpc('rm_media_upload_ready',{p_id:task.id,p_lease:task.lease})!==true){
+    throw new Error('Autorização para upload indisponível');
+  }
   const filename=duration?'entry.webm':'entry.png';
   const data=await readFile(dir+'/'+filename);
   if(!data.length)throw new Error('Arquivo vazio');
-  const upload=await fetch(database+'/storage/v1/object/rm-bot-evidence/'+[bot,run,attempt,filename].join('/'),{
+  const upload=await fetch(database+'/storage/v1/object/rm-bot-evidence/'+[bot,run,attempt,filename.replace('entry.','request.')].join('/'),{
     method:'POST',redirect:'error',signal:AbortSignal.timeout(20000),
     headers:{...headers,'content-type':duration?'video/webm':'image/png','x-upsert':'false'},body:data,
   });
@@ -86,4 +96,6 @@ try{
 }catch{
   try{await rpc('rm_media_finish',{p_id:task.id,p_lease:task.lease,p_ok:false,p_detail:'Falha na etapa: '+stage+'.'})}catch{}
   throw new Error('Execução interrompida na etapa: '+stage);
+}finally{
+  if(dir)await rm(dir,{recursive:true,force:true});
 }

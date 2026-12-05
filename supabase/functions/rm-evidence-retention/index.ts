@@ -31,7 +31,7 @@ Deno.serve(async (request) => {
             const path = prefix + '/' + entry.name;
             if (!entry.id && /^(sentinel|tester)\/[0-9]+(?:\/[0-9]+)?$/.test(path)) {
               pending.push(path);
-            } else if (entry.id && /^(sentinel|tester)\/[0-9]+\/[0-9]+\/entry\.(png|webm)$/.test(path)
+            } else if (entry.id && /^(sentinel|tester)\/[0-9]+\/[0-9]+\/(?:entry|request)\.(png|webm)$/.test(path)
               && Date.parse(entry.created_at) < cutoff) {
               expired.push(path);
             }
