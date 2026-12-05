@@ -27,6 +27,10 @@ Deno.serve(async (request) => {
       });
       return session ? Response.json(session) : new Response(null, { status: 403 });
     }
+    if (action === 'game-roster') {
+      const roster = await rpc('rm_automation_game_roster', { p_token: token });
+      return roster.length ? Response.json(roster) : new Response(null, { status: 403 });
+    }
     if (action === 'claim') return Response.json(await rpc('rm_automation_media_claim', { p_token: token }));
 
     const id = request.headers.get('x-rm-task') ?? '';
@@ -73,6 +77,8 @@ Deno.serve(async (request) => {
     if (offset !== size || !magic.every((value, index) => bytes[index] === value)) {
       return new Response(null, { status: 415 });
     }
+    const reservation = await rpc('rm_automation_media_reserve', { ...args, p_bytes: bytes.length });
+    if (reservation !== target) return new Response(null, { status: 409 });
     const stored = await fetch(project + '/storage/v1/object/rm-bot-evidence/' + target, {
       method: 'POST', redirect: 'error', signal: AbortSignal.timeout(20000),
       headers: { apikey: key, authorization: 'Bearer ' + key, 'content-type': mime, 'x-upsert': 'false' },
