@@ -114,6 +114,10 @@ async function capture(task, token) {
     if (response?.status() !== 200 || !(await page.title()).startsWith('Fantasy RM Online')) {
       throw new Error('Entrada de teste indisponível.');
     }
+    const origins = new Set((await response.text()).match(/https:\/\/[a-z0-9]+\.supabase\.co/g));
+    if (origins.size !== 1 || !origins.has(new URL(broker).origin)) {
+      throw new Error('A página local não pertence ao ambiente de teste.');
+    }
     await page.locator('input#pass[type="password"]').waitFor({ state: 'visible', timeout: 10000 });
     const output = join(dir, duration ? 'entry.webm' : 'entry.png');
     let measured;
@@ -172,3 +176,4 @@ try {
   await lock.close();
   await rm(lockPath, { force: true });
 }
+

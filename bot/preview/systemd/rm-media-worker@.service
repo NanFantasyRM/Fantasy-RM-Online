@@ -1,0 +1,30 @@
+[Unit]
+Description=Fantasy RM test Messenger worker (%i)
+Wants=network-online.target
+Requires=rm-test-game.service
+After=network-online.target rm-test-game.service
+StartLimitIntervalSec=0
+
+[Service]
+User=rm-test
+Group=rm-test
+WorkingDirectory=/opt/fantasy-rm-test
+Environment=RM_BOT=%i
+Environment=RM_AUTOMATION_CREDENTIAL_FILE=/var/lib/rm-media-%i/credential.json
+Environment=PLAYWRIGHT_BROWSERS_PATH=/opt/fantasy-rm-test/chromium
+StateDirectory=rm-media-%i
+StateDirectoryMode=0700
+ExecStartPre=/usr/bin/curl --silent --fail --max-time 10 --output /dev/null http://127.0.0.1:8785/
+StandardOutput=journal
+ExecStartPre=/usr/bin/rm -f /var/lib/rm-media-%i/credential.json.lock
+ExecStart=/usr/bin/env node /opt/fantasy-rm-test/bot/preview/automatic-media.mjs
+Restart=always
+RestartSec=20
+TimeoutStopSec=25
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

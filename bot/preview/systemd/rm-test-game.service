@@ -1,0 +1,17 @@
+[Unit]
+Description=Fantasy RM test game loopback server
+After=network.target
+
+[Service]
+User=rm-test
+Group=rm-test
+WorkingDirectory=/opt/fantasy-rm-test
+ExecStart=/usr/bin/python3 -m http.server 8785 --bind 127.0.0.1
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+
+[Install]
+WantedBy=multi-user.target
