@@ -115,16 +115,20 @@ export async function enterGame(page, bot, secret, roster) {
   await page.waitForFunction(({slot,cls,name})=>
     activeCharacterSlot===slot && P?.cls===cls && P?.name===name && document.body.classList.contains('rm-isolated-bot'),
   {slot:character.slot,cls:expected.cls,name:character.name},{timeout:12000});
+  await page.evaluate(() => { if (timer) { clearInterval(timer); timer=null; } });
 }
 
 export async function gameStep(page, step) {
   const tabs = { inventory:'bag',equipment:'character',skills:'skills',dungeons:'dungeon' };
-  const checks = { inventory:/Mochila|Inventário/i,equipment:/Equipamentos|Equipado/i,skills:/Habilidades/i,dungeons:/Dungeon|Masmorra/i };
+  const checks = { inventory:/Mochila|Inventário/i,skills:/Habilidades/i,dungeons:/Dungeon|Masmorra/i };
   if (step in tabs) {
     // Use the same fixed tab dispatcher as the game navigation. No chat input
     // becomes JavaScript and no game mutation or combat is invoked.
     await page.evaluate(tabName => showTab(tabName),tabs[step]);
-    await page.locator('#tab').getByText(checks[step]).first().waitFor({timeout:12000});
+    if(step==='equipment'){
+      await page.evaluate(() => setCharacterSubTab('status'));
+      await page.locator('#tab .gearSlot').first().waitFor({timeout:12000});
+    }else await page.locator('#tab').getByText(checks[step]).first().waitFor({timeout:12000});
   }
   const ok = await page.evaluate(async action => {
     const {data,error}=await sb.rpc('rm_test_game_service_note',{p_action:action});
