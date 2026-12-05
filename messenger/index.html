@@ -114,7 +114,7 @@ async function send(text){
   pending[bot.id]=1;
   render();
   try{
-    await rpc('rm_messenger_send',{p_bot:bot.id,p_body:text,p_request:crypto.randomUUID()});
+    await rpc('rm_messenger_ask',{p_bot:bot.id,p_body:text,p_request:crypto.randomUUID()});
     if($('draft').value===text)$('draft').value='';
     await refresh();
   }catch{modal('Envio indisponível','A solicitação não pôde ser confirmada.',bot)}
