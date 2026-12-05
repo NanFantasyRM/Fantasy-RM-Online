@@ -87,7 +87,7 @@ jobs:
           }
           JS
       - name: Send evidence to private test Storage
-        if: vars.RM_EVIDENCE_UPLOAD == 'true' && success()
+        if: success() && vars.RM_EVIDENCE_UPLOAD == 'true' && vars.RM_EVIDENCE_RUN_ID == format('{0}', github.run_id)
         env:
           RM_BOT: ${{ matrix.bot }}
           RM_EVIDENCE_EMAIL: ${{ secrets.RM_EVIDENCE_EMAIL }}
