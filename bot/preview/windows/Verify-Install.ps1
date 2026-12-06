@@ -50,30 +50,18 @@ try {
         Write-Host "Registrada: $name [$($task.State)] $($task.Principal.UserId)"
     }
     foreach ($bot in @('sentinel','tester')) {
-        $diagnostic = "Fantasy RM Diagnostico Chrome - $bot"
         $worker = Join-Path $env:ProgramFiles 'FantasyRM-TestBots\bot\preview\windows\Run-Worker.ps1'
         $argsString = '-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + $worker + '" -CheckChrome -Bot ' + $bot
-        try {
-            $action = New-ScheduledTaskAction -Execute (Join-Path $PSHOME 'powershell.exe') -Argument $argsString
-            Register-ScheduledTask -TaskName $diagnostic -User "$env:COMPUTERNAME\rm-media-$bot" -Password $global:RmChromeFixturePasswords[$bot] -Action $action -RunLevel Limited | Out-Null
-            $previous = (Get-ScheduledTaskInfo -TaskName $diagnostic).LastRunTime
-            Start-ScheduledTask -TaskName $diagnostic
-            $done = $false
-            for ($attempt=0; $attempt -lt 45; $attempt++) {
-                Start-Sleep -Seconds 2
-                $info = Get-ScheduledTaskInfo -TaskName $diagnostic
-                if ($info.LastRunTime -gt $previous -and (Get-ScheduledTask -TaskName $diagnostic).State -ne 'Running') {
-                    if ($info.LastTaskResult -ne 0) { throw "Diagnostico Chrome de $bot retornou $($info.LastTaskResult)." }
-                    $done = $true
-                    break
-                }
-            }
-            if (!$done) { throw "Tempo excedido no diagnostico Chrome de $bot." }
-            Write-Host "Chrome headless, PNG e WebM conferidos em segundo plano: $bot"
-        } finally {
-            Stop-ScheduledTask -TaskName $diagnostic -ErrorAction SilentlyContinue
-            Unregister-ScheduledTask -TaskName $diagnostic -Confirm:$false -ErrorAction SilentlyContinue
+        $password = ConvertTo-SecureString $global:RmChromeFixturePasswords[$bot] -AsPlainText -Force
+        $credential = [pscredential]::new("$env:COMPUTERNAME\rm-media-$bot",$password)
+        Start-Service seclogon
+        $process = Start-Process (Join-Path $PSHOME 'powershell.exe') -ArgumentList $argsString -Credential $credential -LoadUserProfile -WindowStyle Hidden -PassThru
+        if (!$process.WaitForExit(90000)) {
+            $process.Kill()
+            throw "Tempo excedido no diagnostico Chrome de $bot."
         }
+        if ($process.ExitCode -ne 0) { throw "Diagnostico Chrome de $bot retornou $($process.ExitCode)." }
+        Write-Host "Chrome headless, PNG e WebM conferidos em segundo plano: $bot"
         $root = Join-Path $env:ProgramData "FantasyRM-TestBots\$bot"
         if ((Test-Path (Join-Path $root 'queue.dpapi')) -or
             (Test-Path (Join-Path $root 'game.dpapi'))) { throw 'Foram emitidas credenciais indevidamente.' }
