@@ -60,7 +60,11 @@ try {
             $process.Kill()
             throw "Tempo excedido no diagnostico Chrome de $bot."
         }
-        if ($process.ExitCode -ne 0) { throw "Diagnostico Chrome de $bot retornou $($process.ExitCode)." }
+        $marker = Join-Path $env:ProgramData "FantasyRM-TestBots\$bot\chrome-diagnostic.txt"
+        if (!(Test-Path -LiteralPath $marker)) { throw "Diagnostico Chrome de $bot sem comprovante." }
+        $result = (Get-Content -LiteralPath $marker -Raw).Trim()
+        if ($result -ne '0') { throw "Diagnostico Chrome de $bot retornou $result." }
+        Remove-Item -LiteralPath $marker -Force
         Write-Host "Chrome headless, PNG e WebM conferidos em segundo plano: $bot"
         $root = Join-Path $env:ProgramData "FantasyRM-TestBots\$bot"
         if ((Test-Path (Join-Path $root 'queue.dpapi')) -or
