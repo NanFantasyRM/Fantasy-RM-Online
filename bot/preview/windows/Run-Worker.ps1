@@ -19,7 +19,9 @@ try {
     $env:NODE_OPTIONS = ''
     if ($CheckChrome) {
         & $node.Source (Join-Path $PSScriptRoot 'Check-Chromium.mjs') --capture
-        exit $LASTEXITCODE
+        $result = $LASTEXITCODE
+        Set-Content -LiteralPath (Join-Path $state 'chrome-diagnostic.txt') -Value $result -Encoding Ascii
+        exit $result
     }
     if (!(Test-Path $env:RM_AUTOMATION_CREDENTIAL_FILE) -or !(Test-Path $env:RM_GAME_CREDENTIAL_FILE)) {
         throw 'Credenciais dedicadas ainda nao provisionadas.'
