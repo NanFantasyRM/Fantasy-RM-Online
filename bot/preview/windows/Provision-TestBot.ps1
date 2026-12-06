@@ -1,6 +1,8 @@
 param([Parameter(Mandatory)][ValidateSet('sentinel','tester')][string]$Bot)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
+$script:ProvisionStage = 'Verificacao local'
+$script:SafeDetail = $null
 Add-Type -AssemblyName System.Security
 $project = 'https://syowzuezyhpowklpyntl.supabase.co'
 $publicKey = 'sb_publishable_YeCYx50aTf2aDBhbY-56vA_hHU-nN3Z'
@@ -10,6 +12,10 @@ $email = @{
     tester = 'testerfantasyrmteste@gmail.com'
 }[$Bot]
 
+function Stop-Provision([string]$SafeMessage) {
+    $script:SafeDetail = $SafeMessage
+    throw 'Provisionamento interrompido.'
+}
 function Read-Hidden([string]$Label) {
     $secure = Read-Host $Label -AsSecureString
     $pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
@@ -27,28 +33,51 @@ function Invoke-TestApi([string]$Method,[string]$Route,[hashtable]$Body,[string]
         $parameters.ContentType = 'application/json'
         $parameters.Body = ConvertTo-Json -InputObject $Body -Compress
     }
-    Invoke-RestMethod @parameters
+    try { Invoke-RestMethod @parameters }
+    catch {
+        $status = $null
+        try { if ($_.Exception.Response) { $status = [int]$_.Exception.Response.StatusCode } } catch {}
+        $knownCode = $null
+        try {
+            $code = ($_.ErrorDetails.Message | ConvertFrom-Json -ErrorAction Stop).error_code
+            if ($code -in @('invalid_credentials','mfa_verification_failed','mfa_challenge_expired','mfa_factor_not_found','over_request_rate_limit','insufficient_aal','factor_name_conflict')) {
+                $knownCode = $code
+            }
+        } catch {}
+        $safe = if ($status) { "Supabase respondeu HTTP $status." } else { 'A chamada nao recebeu uma resposta HTTP. Confira a conexao do Windows.' }
+        if ($knownCode) { $safe += " Codigo: $knownCode." }
+        Stop-Provision $safe
+    }
 }
 function Confirm-Factor([string]$Token,[string]$Id,[string]$Code) {
-    if ($Id -notmatch '^[0-9a-f-]{36}$' -or $Code -notmatch '^\d{6}$') { throw 'Fator ou codigo invalido.' }
+    $phase = $script:ProvisionStage
+    $script:ProvisionStage = $phase + ' - formato do codigo'
+    $Code = $Code.Trim()
+    if ($Id -notmatch '^[0-9a-f-]{36}$' -or $Code -notmatch '^\d{6}$') { Stop-Provision 'Fator ou codigo invalido.' }
     $base = '/auth/v1/factors/' + $Id
+    $script:ProvisionStage = $phase + ' - desafio'
     $challenge = Invoke-TestApi 'POST' ($base + '/challenge') @{} $Token
+    if (!$challenge.id) { Stop-Provision 'O desafio MFA nao retornou um identificador.' }
+    $script:ProvisionStage = $phase + ' - verificacao'
     $verified = Invoke-TestApi 'POST' ($base + '/verify') @{ challenge_id=$challenge.id; code=$Code } $Token
-    if (!$verified.access_token) { throw 'MFA recusado.' }
+    if (!$verified.access_token) { Stop-Provision 'MFA recusado.' }
     $verified.access_token
 }
 function Login-WithMfa([string]$Address,[string]$Password,[string]$Label) {
+    $script:ProvisionStage = "Login de $Label"
     $login = Invoke-TestApi 'POST' '/auth/v1/token?grant_type=password' @{ email=$Address; password=$Password } ''
-    if (!$login.access_token -or $login.user.email -ne $Address) { throw 'Conta divergente.' }
+    if (!$login.access_token -or $login.user.email -ne $Address) { Stop-Provision 'Conta divergente.' }
+    $script:ProvisionStage = "Listagem de fatores de $Label"
     $user = Invoke-TestApi 'GET' '/auth/v1/user' $null $login.access_token
     $factors = @($user.factors | Where-Object { $_.factor_type -eq 'totp' -and $_.status -eq 'verified' })
-    if ($factors.Count -eq 0) { throw 'Ative e confirme o Google Authenticator da conta antes de provisionar.' }
+    if ($factors.Count -eq 0) { Stop-Provision 'Ative e confirme o Google Authenticator da conta antes de provisionar.' }
     for ($i=0;$i -lt $factors.Count;$i++) {
         Write-Host ('[{0}] {1}' -f ($i+1),($factors[$i].friendly_name -replace '[\x00-\x1f]',''))
     }
     $choice = 0
     if (![int]::TryParse((Read-Host "Escolha o fator do Google Authenticator de $Label"),[ref]$choice) -or
-        $choice -lt 1 -or $choice -gt $factors.Count) { throw 'Selecao invalida.' }
+        $choice -lt 1 -or $choice -gt $factors.Count) { Stop-Provision 'Selecao invalida.' }
+    $script:ProvisionStage = "MFA de $Label"
     Confirm-Factor $login.access_token $factors[$choice-1].id (Read-Hidden "Codigo MFA de $Label")
 }
 function New-Token {
@@ -70,49 +99,55 @@ function Save-Private([string]$Name,[hashtable]$Value) {
         [IO.File]::WriteAllBytes($destination,$data)
     } finally { [Array]::Clear($plain,0,$plain.Length) }
 }
+$failed = $false
 $registrationAttempted = $false
 $localFilesWritten = $false
 $adminToken = $null
 $botToken = $null
 try {
     if ([Security.Principal.WindowsIdentity]::GetCurrent().Name.Split('\')[-1] -ne ('rm-media-' + $Bot)) {
-        throw 'Use a conta Windows dedicada para o provisionamento.'
+        Stop-Provision 'Use a conta Windows dedicada para o provisionamento.'
     }
     if ((Test-Path (Join-Path $state 'queue.dpapi')) -or (Test-Path (Join-Path $state 'game.dpapi'))) {
-        throw 'Ja existe provisionamento. Revogue a configuracao anterior antes de substituir.'
+        Stop-Provision 'Ja existe provisionamento. Revogue a configuracao anterior antes de substituir.'
     }
     Write-Host 'Teste. Os segredos ficam somente neste computador.'
     $password = Read-Hidden "Senha da conta de jogo de $Bot"
     $botToken = Login-WithMfa $email $password $Bot
     if ((Read-Host 'Cadastrar fator exclusivo do executor? Isso encerra outras sessoes desta conta de bot. [s/N]') -ne 's') {
-        throw 'Cadastro do fator dedicado cancelado.'
+        Stop-Provision 'Cadastro do fator dedicado cancelado.'
     }
+    $script:ProvisionStage = 'Cadastro do fator dedicado'
     $factor = Invoke-TestApi 'POST' '/auth/v1/factors' @{ factor_type='totp'; friendly_name=('Executor Windows ' + $Bot) } $botToken
     if ($factor.id -notmatch '^[0-9a-f-]{36}$' -or $factor.totp.secret -notmatch '^[A-Z2-7]{16,128}=*$') {
-        throw 'O servico nao retornou um fator TOTP valido.'
+        Stop-Provision 'O servico nao retornou um fator TOTP valido.'
     }
+    $script:ProvisionStage = 'Geracao local do codigo do fator dedicado'
     $env:Path = "$env:ProgramFiles\nodejs;$env:Path"
     $node = Get-Command node.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1
     $remaining = 30000 - ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() % 30000)
     if ($remaining -lt 7000) { Start-Sleep -Milliseconds ($remaining+250) }
     $factorCode = $factor.totp.secret | & $node.Source (Join-Path $PSScriptRoot 'Totp-FromStdin.mjs')
-    if ($LASTEXITCODE -ne 0) { throw 'Nao foi possivel validar o fator dedicado.' }
+    if ($LASTEXITCODE -ne 0) { Stop-Provision 'Nao foi possivel validar o fator dedicado.' }
+    $script:ProvisionStage = 'MFA do fator dedicado'
     $botToken = Confirm-Factor $botToken $factor.id ([string]$factorCode)
 
     $adminEmail = (Read-Host 'E-mail administrativo do Messenger de teste').Trim().ToLowerInvariant()
     $adminToken = Login-WithMfa $adminEmail (Read-Hidden 'Senha administrativa do Messenger de teste') 'administrador'
+    $script:ProvisionStage = 'Gravacao local com DPAPI'
     $queue = New-Token
     $game = New-Token
     $localFilesWritten = $true
     Save-Private 'queue.dpapi' @{ active=$queue }
     Save-Private 'game.dpapi' @{ password=$password; factorId=$factor.id; totp=$factor.totp.secret; serviceToken=$game }
+    $script:ProvisionStage = 'Registro das credenciais de servico'
     $registrationAttempted = $true
     $accepted = Invoke-TestApi 'POST' '/rest/v1/rpc/rm_automation_initial_provision' @{
         p_bot=$Bot;p_queue_digest=(Get-Digest $queue);p_game_digest=(Get-Digest $game)
     } $adminToken
     if ($accepted -ne $true) {
         $registrationAttempted = $false
-        throw 'O bot deve estar desativado e sem credenciais vigentes.'
+        Stop-Provision 'O bot deve estar desativado e sem credenciais vigentes.'
     }
     Write-Host 'Credenciais locais protegidas. O bot permanece no estado escolhido no servidor.'
 } catch {
@@ -122,12 +157,19 @@ try {
     if ($registrationAttempted) {
         Write-Host 'Os arquivos locais foram preservados. Confira se o registro concluiu antes de repetir.'
     }
-    Write-Host 'Provisionamento interrompido. Nenhum segredo foi exibido. Confira o acesso, MFA e as permissoes locais.'
-    exit 1
+    Write-Host ("Etapa que falhou: " + $script:ProvisionStage)
+    if ($script:SafeDetail) { Write-Host $script:SafeDetail }
+    else { Write-Host 'Falha local inesperada. Nenhuma mensagem bruta foi exibida.' }
+    $failed = $true
 } finally {
     foreach ($token in @($adminToken,$botToken)) {
         if ($token) {
             try { $null = Invoke-TestApi 'POST' '/auth/v1/logout?scope=local' @{} $token } catch {}
         }
     }
+}
+
+if ($failed) {
+    $null = Read-Host 'Pressione Enter para fechar esta janela'
+    exit 1
 }
