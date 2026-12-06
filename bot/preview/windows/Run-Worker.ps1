@@ -10,7 +10,7 @@ try {
 
     $machine = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment').Path
     $env:Path = "$machine;$env:ProgramFiles\nodejs;$env:ProgramFiles\WinGet\Links;$env:Path"
-    $node = Get-Command node.exe -CommandType Application -ErrorAction Stop
+    $node = Get-Command node.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1
     $env:RM_BOT = $Bot
     $env:RM_AUTOMATION_CREDENTIAL_FILE = Join-Path $state 'queue.dpapi'
     $env:RM_GAME_CREDENTIAL_FILE = Join-Path $state 'game.dpapi'
