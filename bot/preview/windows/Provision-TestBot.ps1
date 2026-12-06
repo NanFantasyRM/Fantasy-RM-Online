@@ -92,7 +92,7 @@ try {
         throw 'O servico nao retornou um fator TOTP valido.'
     }
     $env:Path = "$env:ProgramFiles\nodejs;$env:Path"
-    $node = Get-Command node.exe -CommandType Application -ErrorAction Stop
+    $node = Get-Command node.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1
     $remaining = 30000 - ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() % 30000)
     if ($remaining -lt 7000) { Start-Sleep -Milliseconds ($remaining+250) }
     $factorCode = $factor.totp.secret | & $node.Source (Join-Path $PSScriptRoot 'Totp-FromStdin.mjs')
