@@ -112,15 +112,17 @@ try {
     [void](Require-App 'ffmpeg.exe')
     [void](Require-App 'ffprobe.exe')
     $npm = Require-App 'npm.cmd'
-    $env:PLAYWRIGHT_BROWSERS_PATH = Join-Path $installRoot 'chromium'
     Push-Location -LiteralPath $installRoot
     try {
-        & $npm.Source install --no-save --ignore-scripts --no-audit --no-fund playwright@1.56.1
-        if ($LASTEXITCODE -ne 0) { throw 'Falha ao instalar Playwright.' }
-        & $node.Source 'node_modules\playwright\cli.js' install chromium
-        if ($LASTEXITCODE -ne 0) { throw 'Falha ao instalar Chromium.' }
+        $playwright = 'node_modules\playwright\package.json'
+        $installed = if (Test-Path -LiteralPath $playwright) { Get-Content -LiteralPath $playwright -Raw | ConvertFrom-Json }
+        if ($installed.version -ne '1.56.1') {
+            $env:PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD = '1'
+            & $npm.Source install --no-save --ignore-scripts --no-audit --no-fund playwright@1.56.1
+            if ($LASTEXITCODE -ne 0) { throw 'Falha ao instalar Playwright.' }
+        }
         & $node.Source (Join-Path $installRoot 'bot\preview\windows\Check-Chromium.mjs')
-        if ($LASTEXITCODE -ne 0) { throw 'Chromium nao abriu no teste local.' }
+        if ($LASTEXITCODE -ne 0) { throw 'Chrome indisponivel. Use o Google Chrome instalado para todos os usuarios do Windows.' }
     } finally { Pop-Location }
     foreach ($bot in @('sentinel','tester')) { Register-Bot $bot $installRoot $stateRoot }
     Write-Host 'Instalacao preparada. As tarefas de inicializacao continuam desativadas.'

@@ -4,7 +4,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { chromium } from 'playwright';
+import { launchMediaBrowser } from '../browser-runtime.mjs';
 import { readPrivateState,writePrivateState } from '../private-state.mjs';
 import { gameTotp } from '../game-session.mjs';
 
@@ -26,7 +26,7 @@ try{
       env:{...process.env,RM_BOT:bot},windowsHide:true,stdio:'ignore',
     }));
   }
-  browser=await chromium.launch();
+  browser=await launchMediaBrowser();
   const page=await browser.newPage();
   await page.route('**/*',route=>{
     const url=new URL(route.request().url());
@@ -63,7 +63,7 @@ try{
     await import('../automatic-media.mjs');
     assert.equal(requests,1);
   }finally{globalThis.fetch=fetchReal}
-  console.log('DPAPI, credential rotation on disk, two loopback ports, Chromium and fail-closed worker passed.');
+  console.log('DPAPI, credential rotation on disk, two loopback ports, system Chrome and fail-closed worker passed.');
 }finally{
   await browser?.close();
   workers.forEach(worker=>worker.kill());

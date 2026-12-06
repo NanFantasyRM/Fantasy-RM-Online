@@ -10,10 +10,13 @@ if (!(Get-Command ffmpeg.exe -CommandType Application -ErrorAction SilentlyConti
     if ($LASTEXITCODE -ne 0) { throw 'Falha ao preparar FFmpeg no executor descartavel.' }
     $env:Path = "$env:ChocolateyInstall\bin;$env:Path"
 }
+$script:fixturePasswords = @{}
 function Read-Host {
     param([string]$Prompt,[switch]$AsSecureString)
     if ($AsSecureString) {
-        return ConvertTo-SecureString ('Az!9-' + [guid]::NewGuid().ToString('N')) -AsPlainText -Force
+        if ($Prompt -notmatch 'rm-media-(sentinel|tester)') { throw 'Conta de diagnostico inesperada.' }
+        $script:fixturePasswords[$Matches[1]] = 'Az!9-' + [guid]::NewGuid().ToString('N')
+        return ConvertTo-SecureString $script:fixturePasswords[$Matches[1]] -AsPlainText -Force
     }
     if ($Prompt -like 'Provisionar localmente*') { return 'n' }
     throw 'Prompt inesperado no teste de instalacao.'
@@ -46,6 +49,30 @@ try {
         Write-Host "Registrada: $name [$($task.State)] $($task.Principal.UserId)"
     }
     foreach ($bot in @('sentinel','tester')) {
+        $diagnostic = "Fantasy RM Diagnostico Chrome - $bot"
+        $worker = Join-Path $env:ProgramFiles 'FantasyRM-TestBots\bot\preview\windows\Run-Worker.ps1'
+        $argsString = '-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + $worker + '" -CheckChrome -Bot ' + $bot
+        try {
+            $action = New-ScheduledTaskAction -Execute (Join-Path $PSHOME 'powershell.exe') -Argument $argsString
+            Register-ScheduledTask -TaskName $diagnostic -User "$env:COMPUTERNAME\rm-media-$bot" -Password $script:fixturePasswords[$bot] -Action $action -RunLevel Limited | Out-Null
+            $previous = (Get-ScheduledTaskInfo -TaskName $diagnostic).LastRunTime
+            Start-ScheduledTask -TaskName $diagnostic
+            $done = $false
+            for ($attempt=0; $attempt -lt 45; $attempt++) {
+                Start-Sleep -Seconds 2
+                $info = Get-ScheduledTaskInfo -TaskName $diagnostic
+                if ($info.LastRunTime -gt $previous -and (Get-ScheduledTask -TaskName $diagnostic).State -ne 'Running') {
+                    if ($info.LastTaskResult -ne 0) { throw "Diagnostico Chrome de $bot retornou $($info.LastTaskResult)." }
+                    $done = $true
+                    break
+                }
+            }
+            if (!$done) { throw "Tempo excedido no diagnostico Chrome de $bot." }
+            Write-Host "Chrome headless, PNG e WebM conferidos em segundo plano: $bot"
+        } finally {
+            Stop-ScheduledTask -TaskName $diagnostic -ErrorAction SilentlyContinue
+            Unregister-ScheduledTask -TaskName $diagnostic -Confirm:$false -ErrorAction SilentlyContinue
+        }
         $root = Join-Path $env:ProgramData "FantasyRM-TestBots\$bot"
         if ((Test-Path (Join-Path $root 'queue.dpapi')) -or
             (Test-Path (Join-Path $root 'game.dpapi'))) { throw 'Foram emitidas credenciais indevidamente.' }

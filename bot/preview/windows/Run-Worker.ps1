@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][ValidateSet('sentinel','tester')][string]$Bot,[switch]$Once)
+param([Parameter(Mandatory)][ValidateSet('sentinel','tester')][string]$Bot,[switch]$Once,[switch]$CheckChrome)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $state = Join-Path (Join-Path $env:ProgramData 'FantasyRM-TestBots') $Bot
@@ -14,10 +14,13 @@ try {
     $env:RM_BOT = $Bot
     $env:RM_AUTOMATION_CREDENTIAL_FILE = Join-Path $state 'queue.dpapi'
     $env:RM_GAME_CREDENTIAL_FILE = Join-Path $state 'game.dpapi'
-    $env:PLAYWRIGHT_BROWSERS_PATH = Join-Path $root 'chromium'
     $env:DEBUG = ''
     $env:PWDEBUG = '0'
     $env:NODE_OPTIONS = ''
+    if ($CheckChrome) {
+        & $node.Source (Join-Path $PSScriptRoot 'Check-Chromium.mjs') --capture
+        exit $LASTEXITCODE
+    }
     if (!(Test-Path $env:RM_AUTOMATION_CREDENTIAL_FILE) -or !(Test-Path $env:RM_GAME_CREDENTIAL_FILE)) {
         throw 'Credenciais dedicadas ainda nao provisionadas.'
     }

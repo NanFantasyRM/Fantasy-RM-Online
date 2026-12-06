@@ -4,7 +4,8 @@ import { lstat, mkdtemp, open, readFile, rm } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { chromium } from 'playwright';
+import { launchMediaBrowser, useSystemChrome } from './browser-runtime.mjs';
+import { recordFrames } from './record-frames.mjs';
 import { checkPrivateState, readPrivateState, writePrivateState } from './private-state.mjs';
 import { closeGame, enterGame, gameCredential, gameStep, installGameRouting } from './game-session.mjs';
 
@@ -102,21 +103,14 @@ async function gameEvidence(context, page, dir, output, duration) {
     await board.close();
     return;
   }
-  const rate=4;
-  const total=duration*rate;
-  const interval=1000/rate;
-  const start=performance.now();
   let current=-1;
-  for(let index=0;index<total;index++){
-    await sleep(Math.max(0,start+index*interval-performance.now()),undefined,{signal:shutdown.signal});
-    const next=Math.min(3,Math.floor(index*4/total));
-    if(next!==current){await gameStep(page,gameTabs[next]);current=next}
-    await page.screenshot({path:join(dir,'frame-'+String(index).padStart(3,'0')+'.jpg'),quality:76,timeout:5000});
-  }
-  execFileSync('ffmpeg',[
-    '-v','error','-framerate',String(rate),'-i',join(dir,'frame-%03d.jpg'),
-    '-c:v','libvpx','-deadline','realtime','-cpu-used','8','-pix_fmt','yuv420p',output,
-  ],{stdio:'ignore',timeout:20000});
+  await recordFrames(page,dir,output,duration,{
+    signal:shutdown.signal,
+    async beforeFrame(index,total){
+      const next=Math.min(3,Math.floor(index*4/total));
+      if(next!==current){await gameStep(page,gameTabs[next]);current=next}
+    },
+  });
 }
 
 function videoDuration(output,duration){
@@ -137,12 +131,12 @@ async function capture(task, token) {
   try {
     if (await call('capture', token, headers) !== true) return;
     dir = await mkdtemp(join(tmpdir(), 'rm-media-'));
-    browser = await chromium.launch();
+    browser = await launchMediaBrowser();
     const game = gamePath ? await gameCredential(gamePath) : null;
     const context = await browser.newContext({
       acceptDownloads: false, serviceWorkers: 'block',
       viewport: { width: 1280, height: 800 },
-      ...(duration && !game ? { recordVideo: { dir, size: { width: 1280, height: 800 } } } : {}),
+      ...(duration && !game && !useSystemChrome ? { recordVideo: { dir, size: { width: 1280, height: 800 } } } : {}),
     });
     const output = join(dir, duration ? 'entry.webm' : 'entry.png');
     let measured;
@@ -175,7 +169,11 @@ async function capture(task, token) {
         throw new Error('A página local não pertence ao ambiente de teste.');
       }
       await page.locator('input#pass[type="password"]').waitFor({ state: 'visible', timeout: 10000 });
-      if (duration) {
+      if (duration && useSystemChrome) {
+        await recordFrames(page,dir,output,duration,{signal:shutdown.signal});
+        measured=videoDuration(output,duration);
+        await context.close();
+      } else if (duration) {
         await sleep((duration + 1) * 1000, undefined, { signal: shutdown.signal });
         await context.close();
         const raw = join(dir, 'raw.webm');

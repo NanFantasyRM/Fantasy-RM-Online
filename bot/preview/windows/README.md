@@ -4,7 +4,7 @@ Use o Windows 10 ou 11 de 64 bits, o ZIP completo da branch `guardian-rm` e
 uma sessão com acesso administrativo local. Extraia o ZIP e abra
 `Instalar-Bots-Teste.cmd`. A instalação usa WinGet para as dependências ausentes.
 Ela verifica Node.js 22+, FFmpeg e FFprobe e instala a versão fixada de
-Playwright e seu Chromium. Tudo roda nativamente no Windows.
+Playwright se necessário. O executor usa o Google Chrome instalado para todos os usuários, pelo canal `chrome`, em segundo plano. A gravação usa o FFmpeg do sistema. O instalador preserva as dependências existentes e não baixa o Chromium.
 
 O instalador prepara contas locais padrão independentes:
 `rm-media-sentinel` e `rm-media-tester`. Escolha senhas locais próprias para
