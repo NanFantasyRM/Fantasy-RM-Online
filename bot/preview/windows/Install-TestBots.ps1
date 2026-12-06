@@ -11,7 +11,9 @@ function Update-ExecutablePath {
     $machine = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment').Path
     $env:Path = "$machine;$env:ProgramFiles\nodejs;$env:ProgramFiles\WinGet\Links;$env:Path"
 }
-function Require-App([string]$Name) { Get-Command $Name -CommandType Application -ErrorAction Stop }
+function Require-App([string]$Name) {
+    Get-Command $Name -CommandType Application -ErrorAction Stop | Select-Object -First 1
+}
 function Install-Package([string]$Id) {
     if ($SkipDependencies) { throw "Dependencia ausente: $Id." }
     $winget = Require-App 'winget.exe'
@@ -105,6 +107,7 @@ try {
     if ($nodeVersionExit -ne 0 -or !$versionMatch.Success -or [int]$versionMatch.Groups['major'].Value -lt 22) {
         throw 'Atualize o Node.js para a versao 22 ou superior.'
     }
+    Write-Host "Node.js selecionado: $nodeVersion"
     if (!(Get-Command ffmpeg.exe -CommandType Application -ErrorAction SilentlyContinue) -or !(Get-Command ffprobe.exe -CommandType Application -ErrorAction SilentlyContinue)) { Install-Package 'Gyan.FFmpeg' }
     [void](Require-App 'ffmpeg.exe')
     [void](Require-App 'ffprobe.exe')
