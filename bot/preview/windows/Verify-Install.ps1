@@ -10,13 +10,13 @@ if (!(Get-Command ffmpeg.exe -CommandType Application -ErrorAction SilentlyConti
     if ($LASTEXITCODE -ne 0) { throw 'Falha ao preparar FFmpeg no executor descartavel.' }
     $env:Path = "$env:ChocolateyInstall\bin;$env:Path"
 }
-$script:fixturePasswords = @{}
+$global:RmChromeFixturePasswords = @{}
 function Read-Host {
     param([string]$Prompt,[switch]$AsSecureString)
     if ($AsSecureString) {
         if ($Prompt -notmatch 'rm-media-(sentinel|tester)') { throw 'Conta de diagnostico inesperada.' }
-        $script:fixturePasswords[$Matches[1]] = 'Az!9-' + [guid]::NewGuid().ToString('N')
-        return ConvertTo-SecureString $script:fixturePasswords[$Matches[1]] -AsPlainText -Force
+        $global:RmChromeFixturePasswords[$Matches[1]] = 'Az!9-' + [guid]::NewGuid().ToString('N')
+        return ConvertTo-SecureString $global:RmChromeFixturePasswords[$Matches[1]] -AsPlainText -Force
     }
     if ($Prompt -like 'Provisionar localmente*') { return 'n' }
     throw 'Prompt inesperado no teste de instalacao.'
@@ -35,6 +35,7 @@ foreach ($bot in @('sentinel','tester')) {
 }
 try {
     & (Join-Path $PSScriptRoot 'Install-TestBots.ps1') -SkipDependencies
+    if ($LASTEXITCODE -ne 0) { throw 'O instalador falhou.' }
     foreach ($name in $names) {
         $task = Get-ScheduledTask -TaskName $name
         if ($task.State -eq 'Running') { throw "Tarefa iniciada indevidamente: $name" }
@@ -54,7 +55,7 @@ try {
         $argsString = '-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + $worker + '" -CheckChrome -Bot ' + $bot
         try {
             $action = New-ScheduledTaskAction -Execute (Join-Path $PSHOME 'powershell.exe') -Argument $argsString
-            Register-ScheduledTask -TaskName $diagnostic -User "$env:COMPUTERNAME\rm-media-$bot" -Password $script:fixturePasswords[$bot] -Action $action -RunLevel Limited | Out-Null
+            Register-ScheduledTask -TaskName $diagnostic -User "$env:COMPUTERNAME\rm-media-$bot" -Password $global:RmChromeFixturePasswords[$bot] -Action $action -RunLevel Limited | Out-Null
             $previous = (Get-ScheduledTaskInfo -TaskName $diagnostic).LastRunTime
             Start-ScheduledTask -TaskName $diagnostic
             $done = $false
@@ -87,4 +88,5 @@ try {
         $user = 'rm-media-' + $bot
         if (Get-LocalUser -Name $user -ErrorAction SilentlyContinue) { Remove-LocalUser -Name $user }
     }
+    Remove-Variable -Name RmChromeFixturePasswords -Scope Global -ErrorAction SilentlyContinue
 }
