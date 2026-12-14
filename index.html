@@ -2791,6 +2791,71 @@ function claimOfflineReward(){if(!P?.pendingOfflineReward)return document.getEle
 function loginLocalLegacy(){let u=document.getElementById('user').value.trim();if(!u)return toast('Digite um usuário para entrar.');currentUser=u;let raw=null;try{raw=localStorage.getItem(saveKey(u))}catch(e){}if(raw){try{let data=JSON.parse(raw);P=data.player;if(!P||!classes[P.cls])throw new Error('save inválido');P.bag=Array.isArray(P.bag)?P.bag:[];P.equip=P.equip||{};P.skillLv=P.skillLv||{};P.buff=P.buff||{};P.buffStages=P.buffStages||{};P.skillCooldowns={};D={active:false,bossIndex:0,bar:5};W={active:false,bar:7};normalizeEquipment();normalizeSpentStatPoints();prepareOfflineReward(data.savedAt);P.hp=Math.max(1,Math.min(P.hp||P.hpMax,P.hpMax));P.mp=Math.max(0,Math.min(P.mp??P.mpMax,P.mpMax));document.getElementById('login').classList.add('hidden');document.getElementById('game').classList.remove('hidden');runner.textContent=classes[P.cls].icon;resetCombatOnGameStart();showTab('character');update();toast('Bem-vindo de volta, '+u+'! Progresso recuperado. • Combate reiniciado.');setTimeout(showOfflineReward,500);return}catch(e){console.warn(e)}}document.getElementById('login').classList.add('hidden');document.getElementById('select').classList.remove('hidden');renderChars()}
 function saveGameLocalLegacy(silent=true){if(!P||!currentUser)return;try{let safe=JSON.parse(JSON.stringify(P));safe.skillCooldowns={};safe.lastActiveAt=Date.now();localStorage.setItem(saveKey(currentUser),JSON.stringify({version:SAVE_VERSION,user:currentUser,savedAt:Date.now(),player:safe}));let el=document.getElementById('saveState');if(el){el.classList.add('show','ok');clearTimeout(saveGame._t);saveGame._t=setTimeout(()=>el.classList.remove('show'),1100)}if(!silent)toast('Progresso salvo!')}catch(e){console.warn('Falha ao salvar',e)}}
 window.addEventListener('beforeunload',()=>{if(!characterDeleteInProgress)saveGame(true)});document.addEventListener('visibilitychange',()=>{if(document.hidden){if(!characterDeleteInProgress)saveGame(true)}else if(!characterDeleteInProgress)ensureBattleTimer()});setInterval(()=>{if(!characterDeleteInProgress)saveGame(true)},5000);
+// Capture recovery intent before Supabase consumes and clears the URL fragment.
+const rmRecoveryHash=new URLSearchParams(location.hash.slice(1));
+const rmRecoveryLink=rmRecoveryHash.get('type')==='recovery'||rmRecoveryHash.has('error_code');
+let rmRecoveryUntil=0;
+function rmRecoveryPanel(title){
+ document.getElementById('rmRecoveryPanel')?.remove();
+ const overlay=document.createElement('div');overlay.id='rmRecoveryPanel';
+ overlay.style.cssText='position:fixed;inset:0;z-index:2147483000;background:#050b18ed;display:grid;place-items:center;padding:18px;overflow:auto';
+ overlay.innerHTML='<section role="dialog" aria-modal="true" aria-labelledby="rmRecoveryTitle" class="card" style="width:min(100%,440px);padding:26px;color:#edf3ff"><h2 id="rmRecoveryTitle" style="color:#ffd36a;margin-top:0"></h2><form style="display:grid;gap:14px"></form><p role="status" aria-live="polite" style="line-height:1.6"></p><button type="button" class="smallbtn">Voltar para entrar</button></section>';
+ overlay.querySelector('h2').textContent=title;document.body.appendChild(overlay);
+ overlay.querySelector('button').onclick=()=>{if(rmRecoveryLink)location.replace(location.pathname);else overlay.remove()};
+ return {overlay,form:overlay.querySelector('form'),status:overlay.querySelector('[role="status"]')};
+}
+function rmRecoveryInput(form,label,type,autocomplete){
+ const wrap=document.createElement('label');wrap.textContent=label;
+ const input=document.createElement('input');input.type=type;input.required=true;input.autocomplete=autocomplete;
+ input.style.cssText='display:block;width:100%;margin-top:8px;padding:13px;border:1px solid #536b9c;border-radius:10px;background:#080f20;color:white';
+ wrap.appendChild(input);form.appendChild(wrap);return input;
+}
+function rmRecoveryButton(form,text){const b=document.createElement('button');b.type='submit';b.className='primary';b.textContent=text;form.appendChild(b);return b}
+function rmRecoveryError(error){
+ if(error?.status===429)return 'Muitas solicitações. Aguarde alguns minutos antes de tentar novamente.';
+ if(error?.code==='same_password')return 'Escolha uma senha diferente da anterior.';
+ if(error?.code==='weak_password')return 'Esta senha é muito fraca. Use uma senha mais longa com letras e números.';
+ return 'Não foi possível concluir. Tente novamente ou solicite um novo link de recuperação.';
+}
+function rmOpenRecoveryRequest(){
+ const {form,status}=rmRecoveryPanel('Recuperar senha');
+ const email=rmRecoveryInput(form,'E-mail da conta','email','email');email.value=document.getElementById('user').value.trim();
+ const button=rmRecoveryButton(form,'ENVIAR LINK');email.focus();
+ status.textContent='Informe o e-mail cadastrado para receber o link de recuperação.';
+ form.onsubmit=async e=>{e.preventDefault();if(button.disabled)return;
+ if(Date.now()<rmRecoveryUntil){status.textContent='Aguarde um minuto antes de solicitar outro e-mail.';return}
+ if(!initOnline()){status.textContent='Servidor indisponível. Tente novamente em instantes.';return}
+ button.disabled=true;button.textContent='ENVIANDO...';
+ try{const {error}=await sb.auth.resetPasswordForEmail(email.value.trim(),{redirectTo:location.origin+'/'});if(error)throw error;
+ rmRecoveryUntil=Date.now()+60000;status.textContent='Se este e-mail estiver cadastrado, você receberá um link para definir uma nova senha. Confira também o spam.';
+ }catch(error){status.textContent=rmRecoveryError(error)}finally{button.disabled=false;button.textContent='ENVIAR LINK'}
+ };
+}
+async function rmOpenNewPassword(){
+ const {form,status}=rmRecoveryPanel('Definir nova senha');status.textContent='Verificando link de recuperação...';
+ if(rmRecoveryHash.has('error_code')||!initOnline()){status.textContent='Este link expirou ou é inválido. Volte para entrar e solicite um novo link.';return}
+ try{
+ const {data,error}=await sb.auth.getSession();
+ if(error||!data?.session){status.textContent='Este link expirou ou já foi utilizado. Solicite um novo link em Esqueci a senha.';return}
+ // Remove credentials from the address bar after the SDK has consumed them.
+ history.replaceState(null,'',location.pathname);
+ const pass=rmRecoveryInput(form,'Nova senha (mínimo 6 caracteres)','password','new-password');pass.minLength=6;
+ const confirm=rmRecoveryInput(form,'Confirmar nova senha','password','new-password');confirm.minLength=6;
+ const button=rmRecoveryButton(form,'SALVAR NOVA SENHA');status.textContent='Digite e confirme sua nova senha.';pass.focus();
+ form.onsubmit=async e=>{e.preventDefault();if(button.disabled)return;
+ if(pass.value.length<6){status.textContent='A senha precisa ter pelo menos 6 caracteres.';return}
+ if(pass.value!==confirm.value){status.textContent='As senhas não coincidem.';return}
+ button.disabled=true;button.textContent='SALVANDO...';
+ try{const {error}=await sb.auth.updateUser({password:pass.value});if(error)throw error;
+ form.replaceChildren();status.textContent='Senha alterada com sucesso! Volte para entrar e use sua nova senha.';
+ await sb.auth.signOut({scope:'local'});
+ }catch(error){status.textContent=rmRecoveryError(error);button.disabled=false;button.textContent='SALVAR NOVA SENHA'}
+ };
+ }catch(error){status.textContent='Não foi possível validar o link. Solicite uma nova recuperação de senha.'}
+}
+
+
+
 const ONLINE_CONFIG={url:'https://cjweyiqnujufxqtqhmpw.supabase.co',anonKey:'sb_publishable_PEKM__PB9iNp5xjX2PcNkg_mz6SItA4'};
 let sb=null,onlineUser=null,cloudSaveTimer=null,characterDeleteInProgress=false;
 function onlineConfigured(){return location.hostname==='fantasy-rm-online.vercel.app'&&ONLINE_CONFIG.url.startsWith('https://')&&!!ONLINE_CONFIG.anonKey}
@@ -2840,7 +2905,7 @@ const onlineAuthStorage=createOnlineAuthStorage();
 let onlineAuthBusy=false;
 function initOnline(){if(!onlineConfigured()||!window.supabase)return false;try{if(!sb)sb=window.supabase.createClient(ONLINE_CONFIG.url,ONLINE_CONFIG.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:onlineAuthStorage}});document.getElementById('onlineState').textContent='☁️ Servidor online configurado';return true}catch(e){console.warn(e);return false}}
 let worldAnnouncementTimer=null,worldAnnouncementLast=0,worldAnnouncementShownAt=0;async function checkWorldAnnouncement(){if(!sb||!onlineUser)return;let box=document.getElementById('worldAnnouncement');if(!box)return;let now=new Date().toISOString(),{data,error}=await sb.from('world_announcements').select('id,message,expires_at').gt('expires_at',now).order('created_at',{ascending:false}).limit(1).maybeSingle();if(error||!data){box.classList.add('hidden');worldAnnouncementLast=0;return}let repeat=String(data.message||'').startsWith('[REPEAT] '),msg=repeat?String(data.message).slice(9):data.message,ts=Date.now();if(data.id!==worldAnnouncementLast){worldAnnouncementLast=data.id;worldAnnouncementShownAt=ts;box.innerHTML='<span class="worldAnnouncementText">👑 [ANÚNCIO MUNDIAL] '+escapeHtml(msg)+'</span>';box.classList.remove('hidden');return}if(repeat){let elapsed=ts-worldAnnouncementShownAt;if(elapsed>=60000){worldAnnouncementShownAt=ts;box.innerHTML='<span class="worldAnnouncementText">👑 [ANÚNCIO MUNDIAL] '+escapeHtml(msg)+'</span>';box.classList.remove('hidden')}else if(elapsed>=10000)box.classList.add('hidden')}else{box.innerHTML='<span class="worldAnnouncementText">👑 [ANÚNCIO MUNDIAL] '+escapeHtml(msg)+'</span>';box.classList.remove('hidden')}}function startWorldAnnouncementWatch(){if(worldAnnouncementTimer)clearInterval(worldAnnouncementTimer);checkWorldAnnouncement();worldAnnouncementTimer=setInterval(checkWorldAnnouncement,5000)}
-async function restoreOnlineSession(){if(onlineAuthBusy||!initOnline())return;onlineAuthBusy=true;try{document.getElementById('onlineState').textContent='☁️ Verificando sessão salva...';let {data,error}=await sb.auth.getSession();if(error)throw error;let session=data?.session;if(!session?.user){document.getElementById('onlineState').textContent='☁️ Servidor online configurado';return}onlineUser=session.user;startWorldAnnouncementWatch();document.getElementById('onlineState').textContent='☁️ Conta reconhecida. Entrando...';await enterOnlineAccount(onlineUser.email||'')}catch(e){console.warn('Falha ao restaurar sessão:',e);document.getElementById('onlineState').textContent='☁️ Servidor online configurado'}finally{onlineAuthBusy=false}}
+async function restoreOnlineSession(){if(rmRecoveryLink)return rmOpenNewPassword();if(onlineAuthBusy||!initOnline())return;onlineAuthBusy=true;try{document.getElementById('onlineState').textContent='☁️ Verificando sessão salva...';let {data,error}=await sb.auth.getSession();if(error)throw error;let session=data?.session;if(!session?.user){document.getElementById('onlineState').textContent='☁️ Servidor online configurado';return}onlineUser=session.user;startWorldAnnouncementWatch();document.getElementById('onlineState').textContent='☁️ Conta reconhecida. Entrando...';await enterOnlineAccount(onlineUser.email||'')}catch(e){console.warn('Falha ao restaurar sessão:',e);document.getElementById('onlineState').textContent='☁️ Servidor online configurado'}finally{onlineAuthBusy=false}}
 window.addEventListener('load',()=>restoreOnlineSession());
 async function registerOnline(){
  if(onlineAuthBusy)return;
@@ -2885,7 +2950,7 @@ async function showCharacterSlots(){
  renderCharacterSlotCarousel(1);
  const chars=document.getElementById('chars');if(chars)chars.style.display='none';
 }
-let rmAuthMode='login';function rmSetAuthMode(m){if(onlineAuthBusy)return;rmAuthMode=m;const su=m==='signup';document.getElementById('tabLogin').classList.toggle('on',!su);document.getElementById('tabSignup').classList.toggle('on',su);document.querySelector('#login .primary').textContent=su?'CRIAR CONTA':'ENTRAR NO REINO';document.getElementById('swap').textContent=su?'JÁ TENHO CONTA':'CRIAR CONTA';} async function rmResetPassword(){toast('Para recuperar a senha, contate o suporte do jogo.');} let focusedCharacterSlot=1;
+let rmAuthMode='login';function rmSetAuthMode(m){if(onlineAuthBusy)return;rmAuthMode=m;const su=m==='signup';document.getElementById('tabLogin').classList.toggle('on',!su);document.getElementById('tabSignup').classList.toggle('on',su);document.querySelector('#login .primary').textContent=su?'CRIAR CONTA':'ENTRAR NO REINO';document.getElementById('swap').textContent=su?'JÁ TENHO CONTA':'CRIAR CONTA';} async function rmResetPassword(){rmOpenRecoveryRequest();} let focusedCharacterSlot=1;
 function moveCharacterSlot(delta){renderCharacterSlotCarousel(((focusedCharacterSlot-1+delta+3)%3)+1)}
 function renderCharacterSlotCarousel(slot){
  focusedCharacterSlot=slot;const root=document.getElementById('rmHeroCarousel');if(!root)return;
